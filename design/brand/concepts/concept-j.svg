@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept J: pixel lanes</title>
+  <!-- buyer A: two time steps -->
+  <path fill="#3574E0" d="M8 12H20V24H8ZM24 12H36V24H24Z"/>
+  <!-- buyer B: one time step, starts later -->
+  <path fill="#B26A00" d="M24 40H36V52H24Z"/>
+  <!-- failure: the step where both write -->
+  <path fill="#D6336C" d="M44 8H56V56H44Z"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept L: chevrons</title>
+  <!-- the time axis: neutral, follows the text colour -->
+  <path fill="currentColor" d="M8 28H56a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8z"/>
+  <!-- buyer A: points down at the tick -->
+  <path fill="#3574E0" d="M12 8H22L32 18L42 8H52L32 28Z"/>
+  <!-- buyer B: points up at the same tick -->
+  <path fill="#B26A00" d="M52 56H42L32 46L22 56H12L32 36Z"/>
+  <!-- failure: the shared tick -->
+  <path fill="#D6336C" d="M32 24L40 32L32 40L24 32Z"/>
+</svg>

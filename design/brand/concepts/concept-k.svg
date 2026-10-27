@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept K: head-on</title>
+  <!-- buyer A: from the left -->
+  <path fill="#3574E0" d="M10 12h14v12H10a6 6 0 0 1 0-12z"/>
+  <!-- buyer B: from the right -->
+  <path fill="#B26A00" d="M40 40h14a6 6 0 0 1 0 12H40z"/>
+  <!-- failure: they meet on the same moment -->
+  <path fill="#D6336C" d="M28 12a4 4 0 0 1 8 0v40a4 4 0 0 1-8 0z"/>
+</svg>

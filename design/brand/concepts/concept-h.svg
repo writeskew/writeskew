@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept H: arrival</title>
+  <!-- buyer A: arrives at the write moment -->
+  <path fill="#3574E0" d="M10 12H38L48 18L38 24H10a6 6 0 0 1 0-12z"/>
+  <!-- buyer B: starts later, arrives at the same moment -->
+  <path fill="#B26A00" d="M22 40H38L48 46L38 52H22a6 6 0 0 1 0-12z"/>
+  <!-- failure: the moment both arrive -->
+  <path fill="#D6336C" d="M48 10a6 6 0 0 1 12 0v44a6 6 0 0 1-12 0z"/>
+</svg>

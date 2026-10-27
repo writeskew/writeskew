@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept M: skewed window</title>
+  <!-- buyer A -->
+  <path fill="#3574E0" d="M7 12H39L36 24H4Z"/>
+  <!-- buyer B: starts later -->
+  <path fill="#B26A00" d="M12 40H32L29 52H9Z"/>
+  <!-- failure: the shared write moment, slanted like the name -->
+  <path fill="#D6336C" d="M48 8H60L48 56H36Z"/>
+</svg>

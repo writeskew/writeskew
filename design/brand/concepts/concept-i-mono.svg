@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept I: playheads (one colour)</title>
+  <path fill="currentColor" d="M8 28H56a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8zM20 8H44V16L32 28L20 16ZM44 56H20V48L32 36L44 48ZM32 24L40 32L32 40L24 32Z"/>
+</svg>
