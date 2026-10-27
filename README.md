@@ -1,4 +1,9 @@
-# writeskew
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/brand/lockup-dark.svg">
+    <img src="design/brand/lockup.svg" alt="writeskew" height="48">
+  </picture>
+</h1>
 
 **Your tests send one request at a time. writeskew sends them together and shows what breaks.**
 

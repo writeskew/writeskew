@@ -1,0 +1,29 @@
+{
+ "palette": {
+  "a": "#C2259E",
+  "b": "#D4670A",
+  "f": "#D93D57"
+ },
+ "ink": {
+  "light": "#1A1D21",
+  "dark": "#E6EDF3"
+ },
+ "lockup": {
+  "x_height": 496,
+  "tile_side": 843.2,
+  "gap": 272.8,
+  "tile_top_at": 708,
+  "wedge_above_tile": 47.5,
+  "clear_space": 210.8,
+  "width": 5961.0,
+  "height": 901.2,
+  "tile_side_of_height": 0.936,
+  "x_height_of_height": 0.55
+ },
+ "mark_reach_of_side": 0.561,
+ "avatar_mark_px": 401.0,
+ "banner": {
+  "rows": 10,
+  "columns": 76
+ }
+}
