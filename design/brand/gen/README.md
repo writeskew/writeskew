@@ -13,8 +13,10 @@ Scripts that make the wild-round mark concepts in `../concepts/round-wild/`. Run
 | 7. Convergence tests | `python design/brand/gen/converge_sheet.py --next-regular <400.woff> --github <github.svg> --notion <notion.svg>` | Playwright; the two reference icons from `npm pack simple-icons` (CC0) | banners, social previews, `round-final/sheet.png` |
 | 8. D1 refinement marks | `python design/brand/gen/refine.py marks` | Standard library only | `../concepts/round-d1/` wordmarks (large, medium, one colour) and icons |
 | 9. D1 refinement gates | `python design/brand/gen/refine_sheet.py` | Playwright | banners, `round-d1/sheet.png` |
+| 10. Glyph round marks | `uv run --with fonttools --with skia-pathops python design/brand/gen/glyph.py --font <800.woff>` | fontTools and skia-pathops (build tools: boolean operations on the real outlines) | `../concepts/round-glyph/` glyphs, hinted 16 and 32 px icons, wordmarks; `data/glyph-metrics.json` |
+| 11. Glyph round gates | `python design/brand/gen/glyph_sheet.py --icons <simple-icons>/icons` | Playwright; the simple-icons SVGs (CC0) for the era test, not committed | banners, `round-glyph/sheet.png` |
 
-Steps 1 and 2 are already done: `data/` holds their output, so steps 3 to 9 need no database and no font tools.
+Steps 1 and 2 are already done: `data/` holds their output, so steps 3 to 9 and 11 need no database and no font tools. Step 10 reads the font file itself.
 
 The race in `data/race.json` was captured on 27 October 2026 from a local copy of the planted bookshop (`racebench/apps/bookshop/planted`, 4 workers, PostgreSQL 16, N = 20, 10 bursts). Burst 3: 18 requests read stock = 1 within 9 ms, then all 18 committed an order. `data/gate.json` is the gate's own JSON for the same run. PostgreSQL logs time to the millisecond, so `capture_race.py` keeps the log line number to order events inside one millisecond.
 

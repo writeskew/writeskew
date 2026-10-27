@@ -1,0 +1,45 @@
+{
+ "unitsPerEm": 1000,
+ "xHeight": 496,
+ "overshoot": {
+  "top": 15,
+  "bottom": 13
+ },
+ "e": {
+  "advance": 576,
+  "lsb": 28,
+  "rsb": 18.8
+ },
+ "s": {
+  "advance": 526,
+  "lsb": 13,
+  "rsb": 13
+ },
+ "stem_vertical": {
+  "i": 166.0,
+  "k": 165.0
+ },
+ "stroke_horizontal": {
+  "s": [
+   117.1,
+   128.3,
+   116.0
+  ],
+  "e": [
+   126.1,
+   96.0,
+   121.4
+  ]
+ },
+ "terminal_angle_deg": [
+  20.3,
+  20.4
+ ],
+ "shifts": {
+  "g1": 390.0,
+  "g2_large": 242.0,
+  "g2_medium": 494.2,
+  "g2_icon": 424.0,
+  "g3": 410.0
+ }
+}
