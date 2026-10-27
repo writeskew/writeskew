@@ -14,7 +14,7 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Sun 01 Nov | `S0-C-01` Run the kickoff and accept contracts v0.1 | `S0-A-01` Run the week 1 spike on your machine and record the results | `S0-B-01` Prove the sandbox in Docker — the egress block, 4 workers, and the burst gate | `S0-E-01` Set up, and audit the problem-statement page for what the brand keeps |
+| Sun 01 Nov | [S0-C-01](https://github.com/writeskew/writeskew/issues/3) Run the kickoff and accept contracts v0.1 | [S0-A-01](https://github.com/writeskew/writeskew/issues/1) Run the week 1 spike on your machine and record the results | [S0-B-01](https://github.com/writeskew/writeskew/issues/2) Prove the sandbox in Docker — the egress block, 4 workers, and the burst gate | [S0-E-01](https://github.com/writeskew/writeskew/issues/4) Set up, and audit the problem-statement page for what the brand keeps |
 
 **Meetings:**
 
@@ -30,11 +30,11 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Mon 02 Nov | `S1-C-01` Burst engine — pre-opened connections and last-byte sync | `S1-A-01` Map OpenAPI routes and mark the ones that change data | `S1-B-01` DockerSandbox — start the app under writeskew's own Compose override | `S1-E-01` Brand basics and design tokens |
-| Tue 03 Nov | `S1-C-02` One-at-a-time runs and generic normalization | `S1-A-02` In-app SQL hook — every statement with its request ID and line of code *(day 1/2)* | `S1-B-02` Snapshot and restore the database before every run (FR-9) | `S1-E-02` HTML report — structure and a static mock with real data *(day 1/2)* |
-| Wed 04 Nov | `S1-C-03` Compare, repeat, Reproduced — and decide the burst defaults (ADR-0003) | `S1-A-02` In-app SQL hook — every statement with its request ID and line of code *(day 2/2)* | `S1-B-03` Mount the SQL hook, share the trace folder, and refuse outside databases | `S1-E-02` HTML report — structure and a static mock with real data *(day 2/2)* |
-| Thu 05 Nov | `S1-D-01` writeskew scan — wire the pipeline end to end | `S1-A-03` Dry run — one valid request per data-changing route, traced | `S1-B-04` Boundary seeding and identities (FR-10, FR-11) | `S1-E-03` Plain-language explanations for the four bug classes (FR-21 copy) |
-| Fri 06 Nov | `S1-D-02` Terminal summary, JSON file, exit code — and pass the Sprint 1 gate | `S1-A-04` Find read-then-write targets (FR-4) and the Discovery class | `S1-B-05` writeskew doctor — Docker, egress block with a control, and workers | `S1-E-04` README hero — how-it-works diagram |
+| Mon 02 Nov | [S1-C-01](https://github.com/writeskew/writeskew/issues/7) Burst engine — pre-opened connections and last-byte sync | [S1-A-01](https://github.com/writeskew/writeskew/issues/5) Map OpenAPI routes and mark the ones that change data | [S1-B-01](https://github.com/writeskew/writeskew/issues/6) DockerSandbox — start the app under writeskew's own Compose override | [S1-E-01](https://github.com/writeskew/writeskew/issues/8) Brand basics and design tokens |
+| Tue 03 Nov | [S1-C-02](https://github.com/writeskew/writeskew/issues/11) One-at-a-time runs and generic normalization | [S1-A-02](https://github.com/writeskew/writeskew/issues/9) In-app SQL hook — every statement with its request ID and line of code *(day 1/2)* | [S1-B-02](https://github.com/writeskew/writeskew/issues/10) Snapshot and restore the database before every run (FR-9) | [S1-E-02](https://github.com/writeskew/writeskew/issues/12) HTML report — structure and a static mock with real data *(day 1/2)* |
+| Wed 04 Nov | [S1-C-03](https://github.com/writeskew/writeskew/issues/14) Compare, repeat, Reproduced — and decide the burst defaults (ADR-0003) | [S1-A-02](https://github.com/writeskew/writeskew/issues/9) In-app SQL hook — every statement with its request ID and line of code *(day 2/2)* | [S1-B-03](https://github.com/writeskew/writeskew/issues/13) Mount the SQL hook, share the trace folder, and refuse outside databases | [S1-E-02](https://github.com/writeskew/writeskew/issues/12) HTML report — structure and a static mock with real data *(day 2/2)* |
+| Thu 05 Nov | [S1-D-01](https://github.com/writeskew/writeskew/issues/17) writeskew scan — wire the pipeline end to end | [S1-A-03](https://github.com/writeskew/writeskew/issues/15) Dry run — one valid request per data-changing route, traced | [S1-B-04](https://github.com/writeskew/writeskew/issues/16) Boundary seeding and identities (FR-10, FR-11) | [S1-E-03](https://github.com/writeskew/writeskew/issues/18) Plain-language explanations for the four bug classes (FR-21 copy) |
+| Fri 06 Nov | [S1-D-02](https://github.com/writeskew/writeskew/issues/21) Terminal summary, JSON file, exit code — and pass the Sprint 1 gate | [S1-A-04](https://github.com/writeskew/writeskew/issues/19) Find read-then-write targets (FR-4) and the Discovery class | [S1-B-05](https://github.com/writeskew/writeskew/issues/20) writeskew doctor — Docker, egress block with a control, and workers | [S1-E-04](https://github.com/writeskew/writeskew/issues/22) README hero — how-it-works diagram |
 
 **Meetings:**
 
@@ -53,11 +53,11 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Mon 09 Nov | `S2-C-01` Nondeterminism guard (FR-14) and duplicate counts in normalization *(day 1/2)* | `S2-A-01` Read constraints from the database catalog (FR-2) *(day 1/2)* | `S2-B-01` Bookshop: plant duplicate creation, lost update and a nondeterministic route *(day 1/2)* | `S2-E-01` Report visual design — summary, finding card, evidence badge *(day 1/2)* |
-| Tue 10 Nov | `S2-C-01` Nondeterminism guard (FR-14) and duplicate counts in normalization *(day 2/2)* | `S2-A-01` Read constraints from the database catalog (FR-2) *(day 2/2)* | `S2-B-01` Bookshop: plant duplicate creation, lost update and a nondeterministic route *(day 2/2)* | `S2-E-01` Report visual design — summary, finding card, evidence badge *(day 2/2)* |
-| Wed 11 Nov | `S2-C-02` Evidence levels, Suspected, and both identity modes | `S2-A-02` Target rules for duplicate creation, lost update, and the protections | `S2-B-02` Identities without config — detect common FastAPI auth | `S2-E-02` The timeline component |
-| Thu 12 Nov | `S2-C-03` The timeline — who read what and who wrote what (FR-21) | `S2-A-03` Seen values for boundaries, and route skip reasons | `S2-B-03` Seeding for duplicate creation and lost update | `S2-E-03` Ship the report template (Jinja2, single file) |
-| Fri 13 Nov | `S2-D-01` HTML report and writeskew show | `S2-A-04` Better dry-run inputs — examples, enums, formats, path params | `S2-B-04` Held-out set, batch 1 (private) and e2e CI for the bookshop | `S2-E-04` Landing page — wireframe and copy |
+| Mon 09 Nov | [S2-C-01](https://github.com/writeskew/writeskew/issues/25) Nondeterminism guard (FR-14) and duplicate counts in normalization *(day 1/2)* | [S2-A-01](https://github.com/writeskew/writeskew/issues/23) Read constraints from the database catalog (FR-2) *(day 1/2)* | [S2-B-01](https://github.com/writeskew/writeskew/issues/24) Bookshop: plant duplicate creation, lost update and a nondeterministic route *(day 1/2)* | [S2-E-01](https://github.com/writeskew/writeskew/issues/26) Report visual design — summary, finding card, evidence badge *(day 1/2)* |
+| Tue 10 Nov | [S2-C-01](https://github.com/writeskew/writeskew/issues/25) Nondeterminism guard (FR-14) and duplicate counts in normalization *(day 2/2)* | [S2-A-01](https://github.com/writeskew/writeskew/issues/23) Read constraints from the database catalog (FR-2) *(day 2/2)* | [S2-B-01](https://github.com/writeskew/writeskew/issues/24) Bookshop: plant duplicate creation, lost update and a nondeterministic route *(day 2/2)* | [S2-E-01](https://github.com/writeskew/writeskew/issues/26) Report visual design — summary, finding card, evidence badge *(day 2/2)* |
+| Wed 11 Nov | [S2-C-02](https://github.com/writeskew/writeskew/issues/29) Evidence levels, Suspected, and both identity modes | [S2-A-02](https://github.com/writeskew/writeskew/issues/27) Target rules for duplicate creation, lost update, and the protections | [S2-B-02](https://github.com/writeskew/writeskew/issues/28) Identities without config — detect common FastAPI auth | [S2-E-02](https://github.com/writeskew/writeskew/issues/30) The timeline component |
+| Thu 12 Nov | [S2-C-03](https://github.com/writeskew/writeskew/issues/33) The timeline — who read what and who wrote what (FR-21) | [S2-A-03](https://github.com/writeskew/writeskew/issues/31) Seen values for boundaries, and route skip reasons | [S2-B-03](https://github.com/writeskew/writeskew/issues/32) Seeding for duplicate creation and lost update | [S2-E-03](https://github.com/writeskew/writeskew/issues/34) Ship the report template (Jinja2, single file) |
+| Fri 13 Nov | [S2-D-01](https://github.com/writeskew/writeskew/issues/37) HTML report and writeskew show | [S2-A-04](https://github.com/writeskew/writeskew/issues/35) Better dry-run inputs — examples, enums, formats, path params | [S2-B-04](https://github.com/writeskew/writeskew/issues/36) Held-out set, batch 1 (private) and e2e CI for the bookshop | [S2-E-04](https://github.com/writeskew/writeskew/issues/38) Landing page — wireframe and copy |
 
 **Meetings:**
 
@@ -74,11 +74,11 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Mon 16 Nov | `S3-C-01` Stub calls in the oracle, and retries as identical copies | `S3-A-01` Async engines and async handlers in the hook | `S3-B-01` Third-party stubs that record every call *(day 1/2)* | `S3-E-01` Landing page v1 *(day 1/2)* |
-| Tue 17 Nov | `S3-C-02` Detection policy final — early stop, per-mode rates, timing budget | `S3-A-02` Retry targets — idempotency keys and third-party calls | `S3-B-01` Third-party stubs that record every call *(day 2/2)* | `S3-E-01` Landing page v1 *(day 2/2)* |
-| Wed 18 Nov | `S3-D-01` writeskew.testing and the pytest generator (FR-24) *(day 1/2)* | `S3-A-03` Point the write at the line that changed the value, not at commit() *(day 1/2)* | `S3-B-02` RaceBench app 2: couponshop (async) *(day 1/2)* | `S3-E-02` Port the "ten buyers, one book" simulation and the race-window diagram *(day 1/2)* |
-| Thu 19 Nov | `S3-D-01` writeskew.testing and the pytest generator (FR-24) *(day 2/2)* | `S3-A-03` Point the write at the line that changed the value, not at commit() *(day 2/2)* | `S3-B-02` RaceBench app 2: couponshop (async) *(day 2/2)* | `S3-E-02` Port the "ten buyers, one book" simulation and the race-window diagram *(day 2/2)* |
-| Fri 20 Nov | `S3-D-02` Report v1 — real timeline, evidence sections, JSON schema | `S3-A-04` Fewer false targets — Suspected quality pass | `S3-B-03` Measure real concurrency instead of counting workers (FR-8) | `S3-E-03` Mark, favicon and social preview card |
+| Mon 16 Nov | [S3-C-01](https://github.com/writeskew/writeskew/issues/41) Stub calls in the oracle, and retries as identical copies | [S3-A-01](https://github.com/writeskew/writeskew/issues/39) Async engines and async handlers in the hook | [S3-B-01](https://github.com/writeskew/writeskew/issues/40) Third-party stubs that record every call *(day 1/2)* | [S3-E-01](https://github.com/writeskew/writeskew/issues/42) Landing page v1 *(day 1/2)* |
+| Tue 17 Nov | [S3-C-02](https://github.com/writeskew/writeskew/issues/44) Detection policy final — early stop, per-mode rates, timing budget | [S3-A-02](https://github.com/writeskew/writeskew/issues/43) Retry targets — idempotency keys and third-party calls | [S3-B-01](https://github.com/writeskew/writeskew/issues/40) Third-party stubs that record every call *(day 2/2)* | [S3-E-01](https://github.com/writeskew/writeskew/issues/42) Landing page v1 *(day 2/2)* |
+| Wed 18 Nov | [S3-D-01](https://github.com/writeskew/writeskew/issues/47) writeskew.testing and the pytest generator (FR-24) *(day 1/2)* | [S3-A-03](https://github.com/writeskew/writeskew/issues/45) Point the write at the line that changed the value, not at commit() *(day 1/2)* | [S3-B-02](https://github.com/writeskew/writeskew/issues/46) RaceBench app 2: couponshop (async) *(day 1/2)* | [S3-E-02](https://github.com/writeskew/writeskew/issues/48) Port the "ten buyers, one book" simulation and the race-window diagram *(day 1/2)* |
+| Thu 19 Nov | [S3-D-01](https://github.com/writeskew/writeskew/issues/47) writeskew.testing and the pytest generator (FR-24) *(day 2/2)* | [S3-A-03](https://github.com/writeskew/writeskew/issues/45) Point the write at the line that changed the value, not at commit() *(day 2/2)* | [S3-B-02](https://github.com/writeskew/writeskew/issues/46) RaceBench app 2: couponshop (async) *(day 2/2)* | [S3-E-02](https://github.com/writeskew/writeskew/issues/48) Port the "ten buyers, one book" simulation and the race-window diagram *(day 2/2)* |
+| Fri 20 Nov | [S3-D-02](https://github.com/writeskew/writeskew/issues/51) Report v1 — real timeline, evidence sections, JSON schema | [S3-A-04](https://github.com/writeskew/writeskew/issues/49) Fewer false targets — Suspected quality pass | [S3-B-03](https://github.com/writeskew/writeskew/issues/50) Measure real concurrency instead of counting workers (FR-8) | [S3-E-03](https://github.com/writeskew/writeskew/issues/52) Mark, favicon and social preview card |
 
 **Meetings:**
 
@@ -88,8 +88,8 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 **Stretch pool** (only when the sprint's own tasks are done):
 
-- `S3-A-90` Rank targets by risk (FR-5) — Tejas
-- `S3-C-90` Shrink each violation to the smallest N (FR-19) — Rafi
+- [S3-A-90](https://github.com/writeskew/writeskew/issues/53) Rank targets by risk (FR-5) — Tejas
+- [S3-C-90](https://github.com/writeskew/writeskew/issues/54) Shrink each violation to the smallest N (FR-19) — Rafi
 
 ## Sprint 4 — Prove the fix, serve the agents (Mon 23 Nov → Fri 27 Nov)
 
@@ -101,11 +101,11 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Mon 23 Nov | `S4-C-01` writeskew verify — 50 bursts to Fix verified (FR-25) *(day 1/2)* | `S4-A-01` Discovery on real-world FastAPI apps (local copies) | `S4-B-01` RaceBench app 3: ledger (sync, service layer, raw SQL) *(day 1/2)* | `S4-E-01` Docs site — structure and theme *(day 1/2)* |
-| Tue 24 Nov | `S4-C-01` writeskew verify — 50 bursts to Fix verified (FR-25) *(day 2/2)* | `S4-A-02` Attribution accuracy on all RaceBench apps (target ≥ 90%) *(day 1/2)* | `S4-B-01` RaceBench app 3: ledger (sync, service layer, raw SQL) *(day 2/2)* | `S4-E-01` Docs site — structure and theme *(day 2/2)* |
-| Wed 25 Nov | `S4-D-01` MCP server — scan, list, get, verify (FR-26) | `S4-A-02` Attribution accuracy on all RaceBench apps (target ≥ 90%) *(day 2/2)* | `S4-B-02` racebench/measure.py — the PRD's success metrics | `S4-E-02` Write "Getting started" and "Reading a finding" |
-| Thu 26 Nov | `S4-D-02` Claude Code skill and the agent loop demo | `S4-A-03` Discovery speed budget | `S4-B-03` Held-out set, batch 2 (private) | `S4-E-03` Report polish and accessibility audit |
-| Fri 27 Nov | `S4-D-03` Generated tests pass after the fix | `S4-A-04` Explain targets in plain words for the report | `S4-B-04` Clean-machine install check and the release workflow (dry run) | `S4-E-04` Demo storyboard — the 30-second recording and the 6 December live demo |
+| Mon 23 Nov | [S4-C-01](https://github.com/writeskew/writeskew/issues/57) writeskew verify — 50 bursts to Fix verified (FR-25) *(day 1/2)* | [S4-A-01](https://github.com/writeskew/writeskew/issues/55) Discovery on real-world FastAPI apps (local copies) | [S4-B-01](https://github.com/writeskew/writeskew/issues/56) RaceBench app 3: ledger (sync, service layer, raw SQL) *(day 1/2)* | [S4-E-01](https://github.com/writeskew/writeskew/issues/58) Docs site — structure and theme *(day 1/2)* |
+| Tue 24 Nov | [S4-C-01](https://github.com/writeskew/writeskew/issues/57) writeskew verify — 50 bursts to Fix verified (FR-25) *(day 2/2)* | [S4-A-02](https://github.com/writeskew/writeskew/issues/59) Attribution accuracy on all RaceBench apps (target ≥ 90%) *(day 1/2)* | [S4-B-01](https://github.com/writeskew/writeskew/issues/56) RaceBench app 3: ledger (sync, service layer, raw SQL) *(day 2/2)* | [S4-E-01](https://github.com/writeskew/writeskew/issues/58) Docs site — structure and theme *(day 2/2)* |
+| Wed 25 Nov | [S4-D-01](https://github.com/writeskew/writeskew/issues/61) MCP server — scan, list, get, verify (FR-26) | [S4-A-02](https://github.com/writeskew/writeskew/issues/59) Attribution accuracy on all RaceBench apps (target ≥ 90%) *(day 2/2)* | [S4-B-02](https://github.com/writeskew/writeskew/issues/60) racebench/measure.py — the PRD's success metrics | [S4-E-02](https://github.com/writeskew/writeskew/issues/62) Write "Getting started" and "Reading a finding" |
+| Thu 26 Nov | [S4-D-02](https://github.com/writeskew/writeskew/issues/65) Claude Code skill and the agent loop demo | [S4-A-03](https://github.com/writeskew/writeskew/issues/63) Discovery speed budget | [S4-B-03](https://github.com/writeskew/writeskew/issues/64) Held-out set, batch 2 (private) | [S4-E-03](https://github.com/writeskew/writeskew/issues/66) Report polish and accessibility audit |
+| Fri 27 Nov | [S4-D-03](https://github.com/writeskew/writeskew/issues/69) Generated tests pass after the fix | [S4-A-04](https://github.com/writeskew/writeskew/issues/67) Explain targets in plain words for the report | [S4-B-04](https://github.com/writeskew/writeskew/issues/68) Clean-machine install check and the release workflow (dry run) | [S4-E-04](https://github.com/writeskew/writeskew/issues/70) Demo storyboard — the 30-second recording and the 6 December live demo |
 
 **Meetings:**
 
@@ -115,9 +115,9 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 **Stretch pool** (only when the sprint's own tasks are done):
 
-- `S4-A-90` --changed — only routes whose handlers changed (FR-6) — Tejas
-- `S4-B-90` GitHub Action (FR-27) — Pawan
-- `S4-D-04` writeskew init — detect the stack and write writeskew.toml — Rafi
+- [S4-A-90](https://github.com/writeskew/writeskew/issues/71) --changed — only routes whose handlers changed (FR-6) — Tejas
+- [S4-B-90](https://github.com/writeskew/writeskew/issues/72) GitHub Action (FR-27) — Pawan
+- [S4-D-04](https://github.com/writeskew/writeskew/issues/73) writeskew init — detect the stack and write writeskew.toml — Rafi
 
 ## Sprint 5 — Measure, hunt, release (Mon 30 Nov → Fri 04 Dec)
 
@@ -131,11 +131,11 @@ Team: Rafi (lanes C+D), Tejas (lanes A), Pawan (lanes B), Javeria (lanes E). Wor
 
 | Day | Rafi | Tejas | Pawan | Javeria |
 |---|---|---|---|---|
-| Mon 30 Nov | `S5-C-01` Tune defaults on public RaceBench and fix stability | `S5-A-01` Bug hunt — 2 public FastAPI apps, local copies only *(day 1/2)* | `S5-B-01` Measure on the held-out set and publish the numbers | `S5-E-01` Record the 30-second README video and the demo backup clips *(day 1/2)* |
-| Tue 01 Dec | `S5-D-01` README final | `S5-A-01` Bug hunt — 2 public FastAPI apps, local copies only *(day 2/2)* | `S5-B-02` Bug hunt — 2 public FastAPI apps, local copies only *(day 1/2)* | `S5-E-01` Record the 30-second README video and the demo backup clips *(day 2/2)* |
-| Wed 02 Dec | `S5-D-02` Bug hunt — 2 public FastAPI apps, local copies only | `S5-A-02` Fix the discovery problems found in the hunt | `S5-B-02` Bug hunt — 2 public FastAPI apps, local copies only *(day 2/2)* | `S5-E-02` Landing page final and deploy |
-| Thu 03 Dec | `S5-D-03` Code freeze, release notes, go / no-go | `S5-A-03` Freeze day — release blockers only, and "what writeskew can't see yet" | `S5-B-03` Release pipeline to PyPI, signed and attested | `S5-E-03` Launch visuals |
-| Fri 04 Dec | `S5-D-04` Sprint 5 report and the demo script | `S5-A-04` Rehearsal prep — run the full demo on your own machine | `S5-B-04` Release day — publish 0.1.0 and set up the demo machine | `S5-E-04` Demo slides for 6 December |
+| Mon 30 Nov | [S5-C-01](https://github.com/writeskew/writeskew/issues/76) Tune defaults on public RaceBench and fix stability | [S5-A-01](https://github.com/writeskew/writeskew/issues/74) Bug hunt — 2 public FastAPI apps, local copies only *(day 1/2)* | [S5-B-01](https://github.com/writeskew/writeskew/issues/75) Measure on the held-out set and publish the numbers | [S5-E-01](https://github.com/writeskew/writeskew/issues/77) Record the 30-second README video and the demo backup clips *(day 1/2)* |
+| Tue 01 Dec | [S5-D-01](https://github.com/writeskew/writeskew/issues/79) README final | [S5-A-01](https://github.com/writeskew/writeskew/issues/74) Bug hunt — 2 public FastAPI apps, local copies only *(day 2/2)* | [S5-B-02](https://github.com/writeskew/writeskew/issues/78) Bug hunt — 2 public FastAPI apps, local copies only *(day 1/2)* | [S5-E-01](https://github.com/writeskew/writeskew/issues/77) Record the 30-second README video and the demo backup clips *(day 2/2)* |
+| Wed 02 Dec | [S5-D-02](https://github.com/writeskew/writeskew/issues/81) Bug hunt — 2 public FastAPI apps, local copies only | [S5-A-02](https://github.com/writeskew/writeskew/issues/80) Fix the discovery problems found in the hunt | [S5-B-02](https://github.com/writeskew/writeskew/issues/78) Bug hunt — 2 public FastAPI apps, local copies only *(day 2/2)* | [S5-E-02](https://github.com/writeskew/writeskew/issues/82) Landing page final and deploy |
+| Thu 03 Dec | [S5-D-03](https://github.com/writeskew/writeskew/issues/85) Code freeze, release notes, go / no-go | [S5-A-03](https://github.com/writeskew/writeskew/issues/83) Freeze day — release blockers only, and "what writeskew can't see yet" | [S5-B-03](https://github.com/writeskew/writeskew/issues/84) Release pipeline to PyPI, signed and attested | [S5-E-03](https://github.com/writeskew/writeskew/issues/86) Launch visuals |
+| Fri 04 Dec | [S5-D-04](https://github.com/writeskew/writeskew/issues/89) Sprint 5 report and the demo script | [S5-A-04](https://github.com/writeskew/writeskew/issues/87) Rehearsal prep — run the full demo on your own machine | [S5-B-04](https://github.com/writeskew/writeskew/issues/88) Release day — publish 0.1.0 and set up the demo machine | [S5-E-04](https://github.com/writeskew/writeskew/issues/90) Demo slides for 6 December |
 
 **Meetings:**
 
