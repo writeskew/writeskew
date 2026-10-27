@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: impossible crate</title>
+  <path fill="currentColor" d="M88 48L88 80L104 80L104 48Z"/>
+  <path fill="currentColor" d="M88 112L88 160L104 160L104 112Z"/>
+  <path fill="currentColor" d="M88 56L216 56L216 40L88 40Z"/>
+  <path fill="currentColor" d="M200 48L200 160L216 160L216 48Z"/>
+  <path fill="currentColor" d="M53.66 101.66L101.66 53.66L90.34 42.34L42.34 90.34Z"/>
+  <path fill="currentColor" d="M165.66 101.66L213.66 53.66L202.34 42.34L154.34 90.34Z"/>
+  <path fill="currentColor" d="M53.66 213.66L101.66 165.66L90.34 154.34L42.34 202.34Z"/>
+  <path fill="currentColor" d="M165.66 213.66L213.66 165.66L202.34 154.34L154.34 202.34Z"/>
+  <path fill="currentColor" d="M40 104L168 104L168 88L40 88Z"/>
+  <path fill="currentColor" d="M40 216L168 216L168 200L40 200Z"/>
+  <path fill="currentColor" d="M40 96L40 208L56 208L56 96Z"/>
+  <path fill="currentColor" d="M152 96L152 144L168 144L168 96Z"/>
+  <path fill="currentColor" d="M152 176L152 208L168 208L168 176Z"/>
+  <path fill="currentColor" d="M88 168L216 168L216 152L88 152Z"/>
+</svg>

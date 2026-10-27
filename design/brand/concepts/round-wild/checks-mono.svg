@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: two passes, one fail</title>
+  <path fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="M40 120L96 176L216 56"/>
+  <path fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92" d="M216 120L160 176L40 56"/>
+  <path fill="currentColor" d="M109.8 144a18.2 18.2 0 1 1 36.4 0a18.2 18.2 0 1 1 -36.4 0Z"/>
+</svg>

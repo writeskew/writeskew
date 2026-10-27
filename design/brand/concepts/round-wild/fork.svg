@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: impossible fork</title>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M64 84H200"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M48 140H200"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M48 172H200"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M64 84L48 140V172"/>
+  <path fill="none" stroke="#D6336C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M124 116H200"/>
+  <path fill="#3574E0" d="M200 84a9 16 0 1 1 0 32a9 16 0 1 1 0 -32Z"/>
+  <path fill="#B26A00" d="M200 140a9 16 0 1 1 0 32a9 16 0 1 1 0 -32Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M200 84a9 16 0 1 1 0 32a9 16 0 1 1 0 -32Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M200 140a9 16 0 1 1 0 32a9 16 0 1 1 0 -32Z"/>
+</svg>

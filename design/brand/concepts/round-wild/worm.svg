@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: two-headed bookworm</title>
+  <path fill="#D6336C" d="M92 96L164 96L164 188L92 188Z"/>
+  <path fill="#fff" fill-opacity="0.85" d="M100 108L156 108L156 114L100 114ZM100 124L140 124L140 130L100 130Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="M70 96V176C70 232 186 232 186 176V96"/>
+  <path fill="#3574E0" d="M50 88a20 20 0 1 1 40 0a20 20 0 1 1 -40 0ZM57.5 84a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z"/>
+  <path fill="#B26A00" d="M166 88a20 20 0 1 1 40 0a20 20 0 1 1 -40 0ZM189.5 84a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z"/>
+</svg>
