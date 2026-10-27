@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+
+# writeskew run output
+.writeskew/
+writeskew-report.html
+writeskew-findings.json
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# never commit secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,5 @@
+# The only config the bookshop needs: how a copy proves which user it is (toy auth).
+# Task S2-B-02 tries to detect this automatically; until then, scan needs this line.
+[auth]
+header = "Authorization: Bearer user-{id}"
+users = "SELECT id FROM users ORDER BY id"

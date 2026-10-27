@@ -1,0 +1,155 @@
+{
+  "id": "WS-001",
+  "route": "POST /checkout",
+  "bug_class": "limit_overrun",
+  "level": "reproduced",
+  "rate": {
+    "violations": 9,
+    "bursts": 10
+  },
+  "n": 20,
+  "smallest_n": 2,
+  "identity": "many-users",
+  "boundary": [
+    {
+      "table": "books",
+      "where": {
+        "id": 7
+      },
+      "set": {
+        "stock": 1
+      },
+      "reason": "The dry run lowered stock by 1, so 1 copy allows exactly one sale."
+    }
+  ],
+  "serial": {
+    "metrics": {
+      "orders.count": 1,
+      "orders.qty.sum": 1,
+      "orders.total_paise.sum": 59900,
+      "books.stock.sum": 17,
+      "response.codes": [
+        201,
+        409
+      ]
+    }
+  },
+  "worst_burst": {
+    "metrics": {
+      "orders.count": 14,
+      "orders.qty.sum": 14,
+      "orders.total_paise.sum": 838600,
+      "books.stock.sum": 17,
+      "response.codes": [
+        201,
+        409
+      ]
+    }
+  },
+  "differences": [
+    {
+      "metric": "orders.count",
+      "serial": 1,
+      "burst": 14
+    },
+    {
+      "metric": "orders.qty.sum",
+      "serial": 1,
+      "burst": 14
+    },
+    {
+      "metric": "orders.total_paise.sum",
+      "serial": 59900,
+      "burst": 838600
+    }
+  ],
+  "read_sql": "SELECT books.id, books.title, books.price_paise, books.stock FROM books WHERE books.id = %(pk_1)s",
+  "write_sql": "UPDATE books SET stock=%(stock)s WHERE books.id = %(books_id)s",
+  "read_site": {
+    "file": "app/checkout.py",
+    "line": 23,
+    "function": "checkout"
+  },
+  "write_site": {
+    "file": "app/checkout.py",
+    "line": 37,
+    "function": "checkout"
+  },
+  "timeline": [
+    {
+      "t_ms": 0.0,
+      "request": 0,
+      "action": "read",
+      "detail": "reads stock = 1",
+      "call_site": {
+        "file": "app/checkout.py",
+        "line": 23,
+        "function": "checkout"
+      }
+    },
+    {
+      "t_ms": 0.12,
+      "request": 1,
+      "action": "read",
+      "detail": "reads stock = 1",
+      "call_site": {
+        "file": "app/checkout.py",
+        "line": 23,
+        "function": "checkout"
+      }
+    },
+    {
+      "t_ms": 1.9,
+      "request": 0,
+      "action": "write",
+      "detail": "writes stock = 0, adds order 1",
+      "call_site": {
+        "file": "app/checkout.py",
+        "line": 37,
+        "function": "checkout"
+      }
+    },
+    {
+      "t_ms": 2.05,
+      "request": 1,
+      "action": "write",
+      "detail": "writes stock = 0, adds order 2",
+      "call_site": {
+        "file": "app/checkout.py",
+        "line": 37,
+        "function": "checkout"
+      }
+    },
+    {
+      "t_ms": 2.4,
+      "request": 0,
+      "action": "commit",
+      "detail": "commits",
+      "call_site": null
+    },
+    {
+      "t_ms": 2.61,
+      "request": 1,
+      "action": "commit",
+      "detail": "commits",
+      "call_site": null
+    },
+    {
+      "t_ms": 3.1,
+      "request": 0,
+      "action": "response",
+      "detail": "201 Created",
+      "call_site": null
+    },
+    {
+      "t_ms": 3.3,
+      "request": 1,
+      "action": "response",
+      "detail": "201 Created",
+      "call_site": null
+    }
+  ],
+  "headline": "1 copy in stock, 20 buyers at once. One at a time: 1 order. At once: 14 orders.",
+  "explanation": "Buyer A and buyer B both read stock = 1 before either one saved. Each one saw enough stock, so each one created an order. One copy was sold twice. Stock still shows 0, so the stock column hides the bug: only the order count shows it.",
+  "test_path": "tests/writeskew/test_ws_001_checkout.py"
+}

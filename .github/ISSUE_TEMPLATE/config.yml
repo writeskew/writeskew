@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem in writeskew, or a race bug you found in another project
+    url: https://github.com/writeskew/writeskew/security/policy
+    about: Report it privately. Do not open a public issue.

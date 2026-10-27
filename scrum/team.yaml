@@ -1,0 +1,58 @@
+# The team. scripts/scrum.py reads this file. The agent matches "I am <x>" against
+# name, aliases and github (case-insensitive).
+timezone: Asia/Kolkata
+workdays: [mon, tue, wed, thu, fri]
+hours_per_day: 2
+demo: 2026-12-06
+
+members:
+  - id: rafi
+    name: Rafi
+    full_name: Shaik Mohammed Mustaqeem Rafi
+    github: Mustaqeem-Rafi
+    aliases: [mustaqeem, rafi, smr]
+    lanes: [C, D]
+    roles: [product-owner, maintainer]
+    reviewer: tejas38206          # default reviewer for lane C PRs
+    reviewer_by_lane: { D: Pawanrudupa }
+
+  - id: tejas
+    name: Tejas
+    github: tejas38206
+    aliases: [tejas]
+    lanes: [A]
+    roles: [maintainer]
+    reviewer: Mustaqeem-Rafi
+
+  - id: pawan
+    name: Pawan
+    github: Pawanrudupa
+    aliases: [pawan, pawanrudupa]
+    lanes: [B]
+    roles: [maintainer, heldout-author]
+    reviewer: tejas38206
+
+  - id: javeria
+    name: Javeria
+    full_name: Javeria Taj
+    github: Javeria-taj
+    aliases: [javeria, javeria taj]
+    lanes: [E]
+    roles: [designer, maintainer]
+    reviewer: Pawanrudupa         # code review; Rafi approves product/brand
+
+lanes:
+  A: { name: Discovery, owner: tejas, paths: [src/writeskew/discovery/, src/writeskew/agent/] }
+  B: { name: "Sandbox, CI and RaceBench", owner: pawan, paths: [src/writeskew/sandbox/, racebench/, .github/workflows/] }
+  C: { name: Execution and oracle, owner: rafi, paths: [src/writeskew/execution/, src/writeskew/oracle/] }
+  D: { name: Output and agents, owner: rafi, paths: [src/writeskew/output/, src/writeskew/mcp/, src/writeskew/cli.py, skills/] }
+  E: { name: Experience, owner: javeria, paths: [design/, site/, src/writeskew/output/report/templates/, src/writeskew/output/explain/] }
+
+# Scrum Master rotates every sprint (scrum/README.md).
+scrum_master:
+  "0": rafi
+  "1": tejas
+  "2": pawan
+  "3": javeria
+  "4": rafi
+  "5": tejas

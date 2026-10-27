@@ -1,0 +1,49 @@
+# CODEOWNERS = who REVIEWS changes to a path (not who writes them).
+# Our rule is "one approval from outside your lane", so each lane's paths list that lane's
+# reviewer, never only its author. Branch protection requires a code-owner approval.
+# Lanes: A Tejas · B Pawan · C + D Rafi · E Javeria. Reviewers: scrum/team.yaml.
+
+# Anything not listed below: any of the three developers.
+*                                        @Mustaqeem-Rafi @tejas38206 @Pawanrudupa
+
+# Contracts: every lane reads them. Any lane owner other than the author approves;
+# the PR still needs every affected lane's OK (scrum/README.md, "contract change").
+/src/writeskew/core/                     @Mustaqeem-Rafi @tejas38206 @Pawanrudupa
+/tests/fixtures/                         @Mustaqeem-Rafi @tejas38206 @Pawanrudupa
+
+# A. Discovery (Tejas) -> reviewed by Rafi
+/src/writeskew/discovery/                @Mustaqeem-Rafi
+/src/writeskew/agent/                    @Mustaqeem-Rafi
+/tests/discovery/                        @Mustaqeem-Rafi
+/tests/agent/                            @Mustaqeem-Rafi
+
+# B. Sandbox, CI, RaceBench (Pawan) -> reviewed by Tejas (Rafi for CI)
+/src/writeskew/sandbox/                  @tejas38206
+/tests/sandbox/                          @tejas38206
+/racebench/                              @tejas38206 @Mustaqeem-Rafi
+/.github/workflows/                      @Mustaqeem-Rafi @tejas38206
+/spike/                                  @tejas38206 @Mustaqeem-Rafi
+
+# C. Execution and oracle (Rafi) -> reviewed by Tejas
+/src/writeskew/execution/                @tejas38206
+/src/writeskew/oracle/                   @tejas38206
+/tests/execution/                        @tejas38206
+/tests/oracle/                           @tejas38206
+
+# D. Output and agents (Rafi) -> reviewed by Pawan
+/src/writeskew/output/                   @Pawanrudupa
+/src/writeskew/mcp/                      @Pawanrudupa
+/src/writeskew/cli.py                    @Pawanrudupa @tejas38206
+/src/writeskew/pipeline.py               @Pawanrudupa @tejas38206
+/src/writeskew/testing.py                @Pawanrudupa
+/skills/                                 @Pawanrudupa
+
+# E. Experience (Javeria) -> code reviewed by Pawan, product/brand by Rafi
+/design/                                 @Pawanrudupa @Mustaqeem-Rafi
+/site/                                   @Pawanrudupa @Mustaqeem-Rafi
+/src/writeskew/output/report/templates/  @Javeria-taj @Pawanrudupa
+/src/writeskew/output/explain/           @Javeria-taj @Mustaqeem-Rafi
+
+# Process and decisions
+/scrum/                                  @Mustaqeem-Rafi @tejas38206 @Pawanrudupa
+/docs/adr/                               @Mustaqeem-Rafi @tejas38206 @Pawanrudupa @Javeria-taj

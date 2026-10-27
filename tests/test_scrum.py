@@ -1,0 +1,90 @@
+"""The plan in scrum/ must stay valid, and `today` must pick the right task."""
+
+from __future__ import annotations
+
+import datetime as dt
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("scrum", ROOT / "scripts" / "scrum.py")
+assert _spec and _spec.loader
+scrum = importlib.util.module_from_spec(_spec)
+sys.modules["scrum"] = scrum
+_spec.loader.exec_module(scrum)
+
+
+@pytest.fixture(scope="module")
+def plan():
+    return scrum.load_plan(ROOT)
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No network, no gh: statuses come only from the fake merged set."""
+    monkeypatch.setattr(scrum, "_gh_ok", lambda: False)
+    monkeypatch.setattr(scrum, "merged_task_ids", lambda ref="origin/main": {"S0-A-01"})
+
+
+def test_plan_is_valid(plan) -> None:
+    assert scrum.check(plan, ROOT) == []
+
+
+def test_every_member_has_work_every_workday(plan) -> None:
+    for s in plan.sprints:
+        if s.number == 0:
+            continue
+        d = s.start
+        while d <= s.end:
+            for m in plan.members.values():
+                assert any(d in t.days() for t in s.tasks if t.owner == m.id), (m.id, d)
+            d += dt.timedelta(1)
+
+
+@pytest.mark.parametrize("who", ["tejas", "Tejas", "@tejas38206", "TEJAS38206"])
+def test_member_lookup(plan, who) -> None:
+    assert plan.member(who).id == "tejas"
+
+
+def test_unknown_member(plan) -> None:
+    with pytest.raises(SystemExit):
+        plan.member("nobody")
+
+
+def test_today_multi_day_task(plan) -> None:
+    v = scrum.today_view(plan, "tejas", dt.date(2026, 11, 4), "writeskew/writeskew")
+    assert [t["id"] for t in v["today"]] == ["S1-A-02"]
+    assert v["today"][0]["day"] == (2, 2)
+    # S0-A-01 is merged (fake), S1-A-01 status is unknown offline: listed, not overdue.
+    assert "S0-A-01" not in [t["id"] for t in v["unverified"]]
+    assert "S1-A-01" in [t["id"] for t in v["unverified"]]
+    assert v["overdue"] == []
+
+
+def test_today_kickoff_sunday(plan) -> None:
+    v = scrum.today_view(plan, "javeria", dt.date(2026, 11, 1), "writeskew/writeskew")
+    assert [t["id"] for t in v["today"]] == ["S0-E-01"]
+    assert v["workday"] is True
+
+
+def test_weekend_has_no_task(plan) -> None:
+    v = scrum.today_view(plan, "pawan", dt.date(2026, 11, 14), "writeskew/writeskew")
+    assert v["today"] == [] and v["workday"] is False
+    assert v["next"][0]["id"] == "S3-B-01"
+
+
+def test_branch_and_pr_title(plan) -> None:
+    t = plan.tasks["S1-A-01"]
+    assert t.branch("tejas38206").startswith("tejas38206/s1-a-01-")
+    assert t.pr_title().endswith("[S1-A-01]")
+    assert scrum.TASK_ID.search(t.pr_title())
+
+
+def test_issue_body_has_closes_hint(plan) -> None:
+    body = scrum.issue_body(plan, plan.tasks["S1-B-02"], {"S1-B-01": 12})
+    assert "#12 (S1-B-01)" in body
+    assert "Closes #" in body
+    assert "## Acceptance criteria" in body

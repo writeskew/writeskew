@@ -1,0 +1,131 @@
+sprint: 0
+name: Kickoff
+start: 2026-11-01
+end: 2026-11-01
+goal: Everyone can build and run writeskew's spike on their own machine, and the team accepts contracts v0.1.
+gate: >-
+  Every member has a merged PR. The spike results from at least 3 machines are in spike/results/<member>/,
+  Pawan's Docker run of `spike/ws doctor` passes (closes the PRD week 1 gate), and ADR-0004 is Accepted.
+ceremonies:
+  - { when: "2026-11-01 11:00", length_min: 90, what: "Kickoff (all): walk through PRD, architecture, contracts; agree working agreements; Sprint 1 planning" }
+tasks:
+  - id: S0-A-01
+    title: Run the week 1 spike on your machine and record the results
+    owner: tejas
+    lane: A
+    start: 2026-11-01
+    due: 2026-11-01
+    size: S
+    type: chore
+    fr: [FR-13]
+    paths: [spike/results/tejas/]
+    body: |
+      ## Goal
+      Your machine works for writeskew development, and the team gets burst data from a machine with more CPU cores than the 2 vCPU sandbox where the spike was first run (ADR-0003 needs it).
+
+      ## Steps
+      1. `make setup` then `make check`. Both must pass.
+      2. Read `AGENTS.md`, `docs/architecture.md` and `src/writeskew/core/models.py`. Write down any question about the contracts for the kickoff.
+      3. Run the spike. With Docker: `make spike-up`, then `spike/ws gate racebench/apps/bookshop/planted --n 2 --json spike/results/tejas/planted-n2.json`, then the same with `--n 5` and `--n 20`, then `make spike-down`. Without Docker: follow "Run it (no Docker)" in `spike/README.md`.
+      4. Run the clean twin once with `--n 2 --expect clean`.
+      5. Add `spike/results/tejas/machine.md`: OS, CPU model, number of cores, RAM, Docker or not, and the violation counts in a table.
+
+      ## Acceptance criteria
+      - [ ] `make check` passes on your machine
+      - [ ] `spike/results/tejas/` has JSON for N = 2, 5, 20 (planted) and N = 2 (clean), plus `machine.md`
+      - [ ] The clean twin shows 0 violations (if not, stop and tell Rafi: that is a bug in the spike)
+      - [ ] Your questions about the contracts are in the PR description
+
+      ## Check
+      `ls spike/results/tejas/` and `make check`
+
+  - id: S0-B-01
+    title: Prove the sandbox in Docker — the egress block, 4 workers, and the burst gate
+    owner: pawan
+    lane: B
+    start: 2026-11-01
+    due: 2026-11-01
+    size: M
+    type: chore
+    fr: [FR-7, FR-8, FR-13]
+    paths: [spike/results/pawan/]
+    body: |
+      ## Goal
+      Close the PRD week 1 gate on a real Docker host. The spike ran without Docker (Docker Hub was blocked where it was written), so `spike/ws doctor` has never run.
+
+      ## Steps
+      1. `make setup` then `make check`.
+      2. Read `spike/README.md`, `spike/ws` and `spike/compose.writeskew.yml`. You will own this code from Sprint 1 on.
+      3. `spike/ws up racebench/apps/bookshop/planted`, then `spike/ws doctor racebench/apps/bookshop/planted`. Save the output to `spike/results/pawan/doctor.txt`.
+      4. `spike/ws gate racebench/apps/bookshop/planted --n 2 --json spike/results/pawan/planted-n2.json`, then `--n 5` and `--n 20`.
+      5. `spike/ws up racebench/apps/bookshop/clean` and `spike/ws gate racebench/apps/bookshop/clean --n 2 --expect clean --json spike/results/pawan/clean-n2.json`.
+      6. Confirm that the `spike gate (docker)` job in `.github/workflows/ci.yml` is green on `main`. If it is red, fix it in this PR.
+      7. Write `spike/results/pawan/machine.md` (OS, CPU, cores, RAM, Docker version, results table).
+
+      ## Acceptance criteria
+      - [ ] `doctor.txt` shows PASS for egress blocked (with the control container getting out) and for at least 4 worker processes
+      - [ ] The planted app reaches at least 8 of 10 at N = 2
+      - [ ] The clean twin shows 0 of 10
+      - [ ] The CI spike job is green on main
+      - [ ] Anything that broke in `spike/ws` on your machine is fixed in this PR, and the fix is described
+
+      ## Check
+      `spike/ws doctor racebench/apps/bookshop/planted; echo exit=$?` must print `exit=0`.
+
+  - id: S0-C-01
+    title: Run the kickoff and accept contracts v0.1
+    owner: rafi
+    lane: C
+    start: 2026-11-01
+    due: 2026-11-01
+    size: M
+    type: docs
+    paths: [src/writeskew/core/, docs/adr/0004-contracts-first-lanes.md, scrum/]
+    body: |
+      ## Goal
+      The team leaves the kickoff knowing its lanes, the working agreements, and the contracts, and the contracts are accepted with any changes the team asked for.
+
+      ## Steps
+      1. Before the meeting, check that `scripts/scrum.py github issues --apply` has created every issue and that `scrum/issue-map.json` is committed (see `scrum/github-setup.md`).
+      2. Run the kickoff (agenda in `scrum/README.md`, "Kickoff"). Walk through `core/models.py` and `core/interfaces.py` model by model. Ask each lane owner: "Can you build your Sprint 1 tasks against this and the fixtures?"
+      3. Make the changes the team agrees on. Regenerate fixtures if a model changed (`tests/fixtures/README.md`).
+      4. Set ADR-0004 to Accepted, with the date and the list of changes.
+      5. Write the kickoff notes in Notion (decisions, open questions, who does what this week).
+      6. Run the spike on your own machine as well (`spike/results/rafi/`, same as S0-A-01 step 3), if time allows.
+
+      ## Acceptance criteria
+      - [ ] ADR-0004 status is Accepted and lists the contract changes (or "none")
+      - [ ] Fixtures still validate (`make check`)
+      - [ ] Every member confirmed they can start their 2 Nov task
+      - [ ] Kickoff notes link is in the PR description
+
+      ## Check
+      `make check`
+
+  - id: S0-E-01
+    title: Set up, and audit the problem-statement page for what the brand keeps
+    owner: javeria
+    lane: E
+    start: 2026-11-01
+    due: 2026-11-01
+    size: S
+    type: design
+    paths: [design/audit.md]
+    body: |
+      ## Goal
+      You can run the repo, and you know what visual language already exists before you design the brand.
+
+      ## Steps
+      1. `make setup` then `make check`. Ask Pawan or your AI agent for help if a command fails.
+      2. Read `docs/design/brief.md`.
+      3. Open `tests/fixtures/scan_report_bookshop.json` and `finding_ws001.json`. This is exactly the data the HTML report shows.
+      4. Open `problem-statement.html` from the claude.ai Project. Note what works and what doesn't: type, colour, the timing diagram, the burst simulation, the phone layout.
+      5. Write `design/audit.md`: keep / change / drop, with a short reason for each. Add 3–6 reference links (sites or tools whose craft you admire, as links only; do not commit their images).
+
+      ## Acceptance criteria
+      - [ ] `make check` passes on your machine
+      - [ ] `design/audit.md` exists with keep / change / drop lists and reference links
+      - [ ] You list every field of `finding_ws001.json` that you think the report should NOT show, with a reason
+
+      ## Check
+      `make check`

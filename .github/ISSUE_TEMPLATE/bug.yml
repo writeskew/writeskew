@@ -1,0 +1,22 @@
+name: Bug report
+description: writeskew did something wrong (a crash, a false alarm, a missed race)
+labels: ["type:bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Found a race bug in someone else's app with writeskew?** Do not post it here. Follow SECURITY.md and report it privately to that project.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Crash or error, False alarm (finding on correct code), Missed race (known bug not found), Wrong code location, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "Command, output, and what you expected." }
+    validations: { required: true }
+  - type: textarea
+    id: env
+    attributes: { label: Environment, placeholder: "writeskew --version, OS, Docker version, CPU cores, Python, FastAPI, SQLAlchemy, PostgreSQL" }
+    validations: { required: true }

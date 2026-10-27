@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
+
+Add one line under **Unreleased** in every PR that changes behaviour. Start the line with the task ID.
+
+## Unreleased
+
+### Added
+- S0: repository scaffold, contracts v0.1 (`core/models.py`, `core/interfaces.py`), fixtures from the real bookshop app, CLI stubs, CI.
+- Week 1 spike: hand-written burst reproduces the planted oversell in 50 of 50 bursts at N = 2, and 0 of 50 on the clean twin (`spike/`).

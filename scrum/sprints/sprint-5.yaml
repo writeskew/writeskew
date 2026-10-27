@@ -1,0 +1,441 @@
+sprint: 5
+name: Measure, hunt, release
+start: 2026-11-30
+end: 2026-12-04
+goal: v0.1.0 is measured on data we never tuned on, tested on real projects, released, and ready to demo.
+gate: >-
+  Held-out results published (recall per class ≥ 80%, 0 false alarms, or the real numbers with an honest note).
+  At least 6 public FastAPI apps scanned on local copies; every real bug reported privately. README final with the
+  30-second recording. writeskew 0.1.0 on PyPI (`pipx install writeskew` works). Landing page live.
+  Code freeze Thursday 3 December 18:00 IST; after that, only release-blocking fixes approved by Rafi.
+notes: Saturday 5 December 10:00 dress rehearsal (all, 2 h). Sunday 6 December demo.
+ceremonies:
+  - { when: "2026-11-30 20:00", length_min: 20, what: "Planning check (all): release checklist owners" }
+  - { when: "2026-12-03 18:00", length_min: 15, what: "Code freeze (Rafi announces)" }
+  - { when: "2026-12-03 20:00", length_min: 60, what: "Integration: full demo run on a clean machine" }
+  - { when: "2026-12-05 10:00", length_min: 120, what: "Dress rehearsal (all)" }
+  - { when: "2026-12-06", length_min: 0, what: "Demo" }
+  - { when: "2026-12-07 18:00", length_min: 60, what: "Final review + project retro; v0.2 backlog" }
+tasks:
+  # ---------------------------------------------------------------- A: Tejas
+  - id: S5-A-01
+    title: Bug hunt — 2 public FastAPI apps, local copies only
+    owner: tejas
+    lane: A
+    start: 2026-11-30
+    due: 2026-12-01
+    size: L
+    type: test
+    paths: []
+    body: |
+      ## Goal
+      Find real race bugs in public code, safely and privately (PRD: at least 3 across the team).
+
+      ## Rules (read SECURITY.md first)
+      - Local copies only. Never send a request to anyone's hosted server.
+      - Nothing public: no issue, no tweet, no commit message that names the project or the bug. Notes go only in the private `writeskew/disclosures` repo.
+      - Confirm every finding by reading the code and with a hand burst before you call it real.
+
+      ## Steps
+      1. Pick 2 apps the team has not scanned (list kept in the private repo to avoid duplicates).
+      2. Scan; for each Reproduced finding, read the code and decide: real bug / test artifact / intended behaviour.
+      3. For each real bug, write a private report draft: affected route, impact, reproduction with writeskew, suggested fix. Rafi sends it through the project's security channel.
+      4. Every false alarm or crash becomes a public issue **without** the project's name (a minimal reproduction instead).
+
+      ## Acceptance criteria
+      - [ ] 2 apps scanned; results in the private repo
+      - [ ] Public issues for tool problems, with no project names
+
+      ## Check
+      The private repo.
+
+  - id: S5-A-02
+    title: Fix the discovery problems found in the hunt
+    owner: tejas
+    lane: A
+    start: 2026-12-02
+    due: 2026-12-02
+    size: M
+    type: fix
+    paths: [src/writeskew/discovery/]
+    body: |
+      ## Goal
+      The issues from S4-A-01 and S5-A-01 that block real apps are fixed before the freeze.
+
+      ## Steps
+      1. Triage with Rafi on Monday evening: which are release-blocking.
+      2. Fix those, each with a test from a minimal reproduction.
+      3. Update `docs/compatibility.md`.
+
+      ## Acceptance criteria
+      - [ ] Every release-blocking discovery issue closed or moved to v0.2 with Rafi's OK
+
+      ## Check
+      `make check`
+
+  - id: S5-A-03
+    title: Freeze day — release blockers only, and "what writeskew can't see yet"
+    owner: tejas
+    lane: A
+    start: 2026-12-03
+    due: 2026-12-03
+    size: S
+    type: docs
+    paths: [docs/limitations.md]
+    body: |
+      ## Goal
+      Users trust a tool that states its limits. Write them down.
+
+      ## Steps
+      1. Until 18:00: only fixes Rafi marks release-blocking.
+      2. `docs/limitations.md`: races across message queues or background jobs, more than one database, raw driver calls without SQLAlchemy, stored procedures, SERIALIZABLE apps, timing-based tests until v0.2 — each with one line on what happens today.
+
+      ## Acceptance criteria
+      - [ ] Limitations page reviewed by Javeria for wording
+
+      ## Check
+      `uv run --group docs mkdocs build --strict`
+
+  - id: S5-A-04
+    title: Rehearsal prep — run the full demo on your own machine
+    owner: tejas
+    lane: A
+    start: 2026-12-04
+    due: 2026-12-04
+    size: S
+    type: chore
+    paths: []
+    body: |
+      ## Goal
+      The demo works on a second machine, so a laptop failure on 6 December is not a disaster.
+
+      ## Steps
+      1. Fresh clone, `pipx install writeskew` from PyPI (after S5-B-04), follow the storyboard step by step.
+      2. Record any step that differs from the storyboard and tell Javeria and Rafi.
+
+      ## Acceptance criteria
+      - [ ] Every storyboard step works on your machine (notes in the PR or the Notion page)
+
+      ## Check
+      The notes.
+
+  # ---------------------------------------------------------------- B: Pawan
+  - id: S5-B-01
+    title: Measure on the held-out set and publish the numbers
+    owner: pawan
+    lane: B
+    start: 2026-11-30
+    due: 2026-11-30
+    size: M
+    type: test
+    paths: [racebench/results/]
+    body: |
+      ## Goal
+      The honest numbers, measured on apps nobody tuned on.
+
+      ## Steps
+      1. Freeze the detection code first: note the commit SHA.
+      2. Run `racebench/measure.py --apps <held-out paths>` yourself. Nobody else runs it before the numbers are published.
+      3. Publish `racebench/results/2026-11-30-heldout.md`: the SHA, metrics per class, false alarms, attribution, stability, time — **without** describing the held-out code.
+      4. If a target is missed, say so. Do not fix-and-rerun on the held-out set: fixes go to v0.2, measured on a new held-out batch.
+
+      ## Acceptance criteria
+      - [ ] Results file merged with the SHA
+      - [ ] The PRD table (success metrics) filled in with real numbers in the README
+
+      ## Check
+      The results file.
+
+  - id: S5-B-02
+    title: Bug hunt — 2 public FastAPI apps, local copies only
+    owner: pawan
+    lane: B
+    start: 2026-12-01
+    due: 2026-12-02
+    size: L
+    type: test
+    paths: []
+    body: |
+      ## Goal
+      Same as S5-A-01, on 2 different apps. Read S5-A-01's rules first; they apply exactly.
+
+      ## Acceptance criteria
+      - [ ] 2 apps scanned; results in the private repo
+      - [ ] Public issues for tool problems, with no project names
+
+      ## Check
+      The private repo.
+
+  - id: S5-B-03
+    title: Release pipeline to PyPI, signed and attested
+    owner: pawan
+    lane: B
+    start: 2026-12-03
+    due: 2026-12-03
+    size: M
+    type: ci
+    depends_on: [S4-B-04]
+    paths: [.github/workflows/release.yml]
+    body: |
+      ## Goal
+      Tagging `v0.1.0` publishes to PyPI with no manual step and no long-lived token.
+
+      ## Steps
+      1. Switch release.yml to real PyPI on `v*` tags that are not `rc` (TestPyPI stays for `rc`).
+      2. Build provenance attestation (GitHub's `attest-build-provenance`) and hashes in the GitHub release notes.
+      3. Branch protection: only Rafi and Pawan can push tags (`scrum/github-setup.md`).
+      4. Rehearse with `v0.1.0rc2` on TestPyPI after the freeze.
+
+      ## Acceptance criteria
+      - [ ] `v0.1.0rc2` installs from TestPyPI with `pipx`
+      - [ ] Steps for the real release written in `scrum/release.md`
+
+      ## Check
+      The rc2 install.
+
+  - id: S5-B-04
+    title: Release day — publish 0.1.0 and set up the demo machine
+    owner: pawan
+    lane: B
+    start: 2026-12-04
+    due: 2026-12-04
+    size: M
+    type: chore
+    depends_on: [S5-B-03]
+    paths: []
+    body: |
+      ## Goal
+      `pipx install writeskew` gives 0.1.0, and the demo machine is ready.
+
+      ## Steps
+      1. After Rafi's go (S5-D-03 checklist green), Rafi pushes the `v0.1.0` tag; you watch the workflow and fix it if needed.
+      2. Install from PyPI on a clean machine (or a fresh user account): doctor + bookshop scan.
+      3. Demo machine: Docker images pre-pulled and pre-built (the venue Wi-Fi may be bad), the RaceBench apps checked out, the backup recordings on disk.
+
+      ## Acceptance criteria
+      - [ ] 0.1.0 on PyPI; install log in the PR
+      - [ ] Demo machine runs the storyboard offline
+
+      ## Check
+      `pipx install writeskew && writeskew --version`
+
+  # ---------------------------------------------------------------- C + D: Rafi
+  - id: S5-C-01
+    title: Tune defaults on public RaceBench and fix stability
+    owner: rafi
+    lane: C
+    start: 2026-11-30
+    due: 2026-11-30
+    size: M
+    type: perf
+    fr: [FR-13, FR-18]
+    paths: [src/writeskew/core/config.py, docs/adr/0003-burst-defaults.md]
+    body: |
+      ## Goal
+      Stability ≥ 95% across 3 scans on the public RaceBench, with the final defaults written down.
+
+      ## Steps
+      1. Run `racebench/measure.py` on the public apps (never the held-out set). Note unstable findings.
+      2. Tune N, bursts, settle time; re-measure. Record the final numbers in ADR-0003 ("Consequences").
+      3. Hand Pawan the frozen SHA for S5-B-01 only after this merges. (Pawan runs held-out on Monday evening, after this.)
+
+      ## Acceptance criteria
+      - [ ] Public stability ≥ 95% (state it)
+      - [ ] ADR-0003 updated
+
+      ## Check
+      `uv run python racebench/measure.py --apps racebench/apps/*`
+
+  - id: S5-D-01
+    title: README final
+    owner: rafi
+    lane: D
+    start: 2026-12-01
+    due: 2026-12-01
+    size: M
+    type: docs
+    paths: [README.md]
+    body: |
+      ## Goal
+      The README converts a visitor into a user in 2 minutes.
+
+      ## Steps
+      1. Order: the one line → the 30-second recording (Javeria, S5-E-01) → install → the real terminal output → how it works (Javeria's diagram) → measured results (held-out numbers, honest) → for AI agents → safety → roadmap → contributing.
+      2. Remove "pre-alpha" and "nothing installable" (after the release goes out, in S5-B-04's window).
+      3. Every claim has a number we measured, or it is cut.
+
+      ## Acceptance criteria
+      - [ ] Javeria and one outside reader reviewed it
+
+      ## Check
+      Read it on GitHub on a phone.
+
+  - id: S5-D-02
+    title: Bug hunt — 2 public FastAPI apps, local copies only
+    owner: rafi
+    lane: D
+    start: 2026-12-02
+    due: 2026-12-02
+    size: L
+    type: test
+    paths: []
+    body: |
+      ## Goal
+      Same as S5-A-01, on 2 different apps. Read S5-A-01's rules first. You also send the private reports for the whole team (as the maintainer).
+
+      ## Acceptance criteria
+      - [ ] 2 apps scanned; results in the private repo
+      - [ ] Every confirmed real bug from S5-A-01, S5-B-02 and this task reported privately (date and channel noted in the private repo)
+
+      ## Check
+      The private repo.
+
+  - id: S5-D-03
+    title: Code freeze, release notes, go / no-go
+    owner: rafi
+    lane: D
+    start: 2026-12-03
+    due: 2026-12-03
+    size: M
+    type: chore
+    paths: [CHANGELOG.md, pyproject.toml, scrum/release.md]
+    body: |
+      ## Goal
+      A calm release: everything that ships is checked, everything that does not is written down.
+
+      ## Steps
+      1. 18:00: freeze. Version `0.1.0` in `pyproject.toml` and `__init__.py`. CHANGELOG "0.1.0 — 2026-12-04".
+      2. Go/no-go checklist in `scrum/release.md`: CI green; held-out results published; 0 false alarms on clean twins; install < 5 min; docs build; README final; landing page deployed; no open release-blocking issue.
+      3. Move every open v0.1 issue that is not release-blocking to the v0.2 milestone / Linear project.
+      4. Thursday integration: full demo on a clean machine.
+
+      ## Acceptance criteria
+      - [ ] Checklist filled; decision written: go or no-go (if no-go, what moves and the new date)
+
+      ## Check
+      The checklist.
+
+  - id: S5-D-04
+    title: Sprint 5 report and the demo script
+    owner: rafi
+    lane: D
+    start: 2026-12-04
+    due: 2026-12-04
+    size: S
+    type: docs
+    paths: [scrum/reports/]
+    body: |
+      ## Goal
+      The course needs the record; the demo needs a final script.
+
+      ## Steps
+      1. `uv run python scripts/scrum.py report --sprint 5 > scrum/reports/sprint-5.md`, then add the gate result and notes.
+      2. Final demo script with Javeria's storyboard: who speaks, timings, the backup clip for each live step.
+      3. Prepare the project retro agenda for 7 December.
+
+      ## Acceptance criteria
+      - [ ] Sprint report merged; demo script shared with the team
+
+      ## Check
+      The report file.
+
+  # ---------------------------------------------------------------- E: Javeria
+  - id: S5-E-01
+    title: Record the 30-second README video and the demo backup clips
+    owner: javeria
+    lane: E
+    start: 2026-11-30
+    due: 2026-12-01
+    size: L
+    type: design
+    depends_on: [S4-E-04]
+    paths: [design/demo/]
+    body: |
+      ## Goal
+      The recording at the top of the README, and a backup clip for every live step of the demo.
+
+      ## Steps
+      1. Terminal parts: record with a scripted terminal recorder (for example `vhs` or asciinema) so they are crisp and repeatable; use a large font and the brand colours.
+      2. Report and landing-page parts: screen recording at 2× scale.
+      3. Edit to 30 seconds; export GIF (under 5 MB for GitHub) and MP4; captions burned in (many people watch without sound).
+      4. Backup clips for each live demo step, 1080p.
+
+      ## Acceptance criteria
+      - [ ] README GIF under 5 MB, readable on a phone
+      - [ ] Backup clips on the demo machine (Pawan, S5-B-04)
+
+      ## Check
+      View the GIF in the README on a phone.
+
+  - id: S5-E-02
+    title: Landing page final and deploy
+    owner: javeria
+    lane: E
+    start: 2026-12-02
+    due: 2026-12-02
+    size: M
+    type: feature
+    paths: [site/, .github/workflows/pages.yml]
+    body: |
+      ## Goal
+      writeskew.dev (or the GitHub Pages URL until the domain is bought) is live with real numbers.
+
+      ## Steps
+      1. Update the hero output and numbers from the held-out results (S5-B-01) and the 0.1.0 release.
+      2. GitHub Pages workflow that publishes `site/` from `main` (ask Pawan to review the workflow).
+      3. If Rafi has bought the domain: CNAME and HTTPS.
+
+      ## Acceptance criteria
+      - [ ] Live URL in the PR; Lighthouse ≥ 95 accessibility
+
+      ## Check
+      Open the live URL on a phone.
+
+  - id: S5-E-03
+    title: Launch visuals
+    owner: javeria
+    lane: E
+    start: 2026-12-03
+    due: 2026-12-03
+    size: M
+    type: design
+    paths: [design/launch/]
+    body: |
+      ## Goal
+      Images for the launch posts (PRD launch plan): Show HN has no images, but Reddit, X, LinkedIn, dev.to and the IEEE/college communities do.
+
+      ## Steps
+      1. One hero image per platform size, from the real report and terminal output. No invented numbers.
+      2. A poster for the IEEE CIS / college communities in Bengaluru (A3 + square), with a QR code to the site.
+
+      ## Acceptance criteria
+      - [ ] Files in `design/launch/`, each with alt text in a README
+
+      ## Check
+      View each at the platform's real size.
+
+  - id: S5-E-04
+    title: Demo slides for 6 December
+    owner: javeria
+    lane: E
+    start: 2026-12-04
+    due: 2026-12-04
+    size: M
+    type: design
+    depends_on: [S4-E-04]
+    paths: [design/demo/]
+    body: |
+      ## Goal
+      A short deck that frames the live demo: the problem, the idea, the live part, the numbers, what's next.
+
+      ## Steps
+      1. 6–8 slides following the storyboard. Use real screenshots and numbers only.
+      2. Export PDF as a backup; link the editable deck in the PR.
+
+      ## Acceptance criteria
+      - [ ] Rafi approves; the team rehearses with it on 5 December
+
+      ## Check
+      A timed run-through with the slides.
+
+stretch: []

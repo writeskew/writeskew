@@ -1,0 +1,571 @@
+sprint: 1
+name: Vertical slice
+start: 2026-11-02
+end: 2026-11-06
+goal: One planted bug found end to end by the real tool, not the spike.
+gate: >-
+  In Docker, `writeskew scan racebench/apps/bookshop/planted` reports WS-001 `POST /checkout`, limit overrun,
+  Reproduced in at least 8 of 10 bursts, with the read at app/checkout.py:23 and the write at app/checkout.py:37,
+  and exits 1. The same command on racebench/apps/bookshop/clean reports 0 findings and exits 0.
+  No LLM. No config except the one [auth] line. `writeskew doctor` passes.
+ceremonies:
+  - { when: "2026-11-05 20:00", length_min: 60, what: "Integration (all): run scan on the bookshop together, fix the seams" }
+  - { when: "2026-11-06 20:00", length_min: 45, what: "Review + retro (Friday, because of the Diwali weekend); Sprint 2 planning" }
+tasks:
+  # ---------------------------------------------------------------- A: Tejas
+  - id: S1-A-01
+    title: Map OpenAPI routes and mark the ones that change data
+    owner: tejas
+    lane: A
+    start: 2026-11-02
+    due: 2026-11-02
+    size: S
+    type: feature
+    fr: [FR-1]
+    paths: [src/writeskew/discovery/openapi.py, tests/discovery/test_openapi.py]
+    body: |
+      ## Goal
+      Turn an OpenAPI 3.x document into `list[Route]` (core/models.py), with `changes_data` true for POST, PUT, PATCH and DELETE.
+
+      ## Context
+      FastAPI serves its schema at `/openapi.json`. The sandbox gives you `base_url`. For now, test with `tests/fixtures/openapi_bookshop.json`.
+
+      ## Steps
+      1. `discovery/openapi.py`: `routes_from_openapi(spec: dict) -> list[Route]` and `fetch_openapi(base_url: str) -> dict` (stdlib `urllib`, 5 s timeout).
+      2. Resolve `$ref` in request bodies against `components/schemas` (local refs only). Put the resolved schema in `request_schema`.
+      3. `example_body`: take `example` / `examples` / `default` when present; otherwise leave `None` (S1-A-03 fills the gaps).
+      4. `needs_auth`: true when the operation (or the document) has a `security` entry, or a required `Authorization` header parameter.
+      5. Unit tests on the fixture: 3 routes, exactly 1 changes data (`POST /checkout`), its schema has `book_id` and `qty`, and `needs_auth` is true.
+
+      ## Acceptance criteria
+      - [ ] `routes_from_openapi` returns `Route` objects that validate
+      - [ ] `$ref` bodies are resolved; a missing ref raises a clear error naming the ref
+      - [ ] Tests cover: the bookshop fixture, a PUT with a path parameter, a schema with an `example`
+      - [ ] No new dependency
+
+      ## Check
+      `uv run pytest tests/discovery -q` and `make check`
+
+  - id: S1-A-02
+    title: In-app SQL hook — every statement with its request ID and line of code
+    owner: tejas
+    lane: A
+    start: 2026-11-03
+    due: 2026-11-04
+    size: L
+    type: feature
+    fr: [FR-3, FR-20]
+    paths: [src/writeskew/agent/hook.py, src/writeskew/agent/sitecustomize.py, tests/agent/]
+    body: |
+      ## Goal
+      Code that runs inside the app's container and writes one `SqlEvent` JSON line per SQL statement, tagged with the request it belongs to and the nearest application stack frame.
+
+      ## Context
+      Read `src/writeskew/agent/__init__.py`: **stdlib + the app's own SQLAlchemy only**. Lane B mounts this folder into the container and puts it on `PYTHONPATH` (S1-B-03), so Python imports `sitecustomize` at start-up. `tests/fixtures/make_bookshop_fixtures.py` has a throwaway listener that shows the shape; your lines must look like `tests/fixtures/trace_bookshop_checkout.jsonl`.
+
+      ## Steps
+      1. `agent/sitecustomize.py`: if `WRITESKEW_TRACE_DIR` is set, import `hook` and call `install()`. Never raise: on any error, write one line to stderr and continue, so the app still starts.
+      2. `agent/hook.py`:
+         - `event.listen(sqlalchemy.engine.Engine, "before_cursor_execute", ...)` at **class level**, so every engine (including the sync engine inside an `AsyncEngine`) is covered.
+         - Track `txn_seq` per DBAPI connection with the `begin` event.
+         - Request ID: wrap `starlette.applications.Starlette.__call__` so each HTTP request reads `X-Writeskew-Request` into a `contextvars.ContextVar`. Contextvars flow into FastAPI's thread pool, so sync handlers see it too.
+         - Call site: walk the stack from the inside out, and take the first frame whose file is under the app root (`WRITESKEW_APP_ROOT`, default the current working directory) and not under site-packages or the agent itself. Store the path relative to the app root.
+         - `kind`, `tables` and `for_update` from the statement text (a regex is fine; keep it in one function so S2 can improve it).
+         - Write to `$WRITESKEW_TRACE_DIR/<pid>.jsonl`, append mode, one `json.dumps` per line, a `threading.Lock` around the write, flush every line.
+      3. Tests with a tiny FastAPI app on **SQLite** (no Docker needed): a sync route and an async route that each read then write. Assert the lines validate as `SqlEvent`, carry the request ID, and point at the right test-app lines.
+
+      ## Acceptance criteria
+      - [ ] Lines validate against `SqlEvent` (the test imports the model; the hook does not)
+      - [ ] Request ID is set for statements in sync and async handlers, and `None` outside requests
+      - [ ] Call site points at the app file and line, never at SQLAlchemy or the hook
+      - [ ] With `WRITESKEW_TRACE_DIR` unset, importing `sitecustomize` does nothing
+      - [ ] Overhead note in the PR: time for 1,000 statements with and without the hook
+
+      ## Check
+      `uv run pytest tests/agent -q` and `make check`
+
+  - id: S1-A-03
+    title: Dry run — one valid request per data-changing route, traced
+    owner: tejas
+    lane: A
+    start: 2026-11-05
+    due: 2026-11-05
+    size: M
+    type: feature
+    fr: [FR-3]
+    depends_on: [S1-A-01, S1-A-02]
+    paths: [src/writeskew/discovery/dryrun.py, tests/discovery/test_dryrun.py]
+    body: |
+      ## Goal
+      For each `Route` with `changes_data`, send one valid request into the sandbox and collect its `RequestTrace`.
+
+      ## Steps
+      1. `discovery/dryrun.py`: `dry_run(sandbox, routes) -> list[RequestTrace]`.
+      2. Body: use `example_body` if set. Otherwise build one from `request_schema`: required fields only; strings `"writeskew"`, numbers `1`, booleans `false`, enums the first value.
+      3. **Foreign-key heuristic:** a field named `<x>_id` (or `<x>Id`) where a table named `<x>s` or `<x>` exists gets the smallest existing primary key from that table (query through `sandbox.db_dsn`). For the bookshop this gives `book_id = 3`.
+      4. Auth: `sandbox.identities(1, IdentityMode.SAME_USER)[0]` headers.
+      5. Add `X-Writeskew-Request: dry-<n>`, send with stdlib `http.client` to `sandbox.host_port`, then read `sandbox.trace_dir/*.jsonl` and keep the lines with that request ID.
+      6. A route that answers 4xx/5xx is kept with its status, so the report can say "skipped: no valid input".
+      7. Tests with a fake `Sandbox` that serves a canned response and a canned trace (copy the fixture lines with a new request ID).
+
+      ## Acceptance criteria
+      - [ ] On the real bookshop (integration, Thursday), `POST /checkout` gets status 201 and a trace with 4 events
+      - [ ] The FK heuristic is unit-tested, including "no such table" (field left as 1)
+      - [ ] Non-2xx routes are returned, not raised
+
+      ## Check
+      `uv run pytest tests/discovery -q`; on Thursday also `uv run python -m writeskew.discovery.dryrun racebench/apps/bookshop/planted` (add a small `__main__` for this)
+
+  - id: S1-A-04
+    title: Find read-then-write targets (FR-4) and the Discovery class
+    owner: tejas
+    lane: A
+    start: 2026-11-06
+    due: 2026-11-06
+    size: M
+    type: feature
+    fr: [FR-4, FR-20]
+    depends_on: [S1-A-01]
+    paths: [src/writeskew/discovery/targets.py, src/writeskew/discovery/__init__.py, tests/discovery/test_targets.py]
+    body: |
+      ## Goal
+      Mark a route as a `Target` when, inside one transaction, it reads a table and later writes the same table, with no row lock, no conditional atomic update, and no unique constraint that blocks the duplicate.
+
+      ## Rules for v0.1 (Sprint 1 covers the first; S2-A-02 adds the rest)
+      - SELECT on table T without `FOR UPDATE` / `FOR NO KEY UPDATE` / `FOR SHARE`, followed in the same `txn_seq` by UPDATE of T whose SET assigns a bound parameter (not `col = col - :x`) → `limit_overrun` if T was also read for a check, else `lost_update`. For S1, label it `limit_overrun` when the request also INSERTs into another table, else `lost_update`.
+      - `read_site` / `write_site` / `read_sql` / `write_sql` from the two events. `checked_columns`: columns in the UPDATE's SET that the SELECT also returned, as `table.column`.
+
+      ## Steps
+      1. `discovery/targets.py`: `find_targets(traces, routes) -> list[Target]`. Pure function, no I/O.
+      2. `discovery/__init__.py`: a `SqlDiscovery` class that satisfies `core.interfaces.Discovery` (routes, dry_run, targets, boundary_plan → for now return an empty `SeedPlan`; lane B fills the values in S1-B-04).
+      3. Tests: the planted fixture gives exactly one target (`books`, read at app/checkout.py:23, write at :37, checked `books.stock`). The clean fixture gives zero.
+
+      ## Acceptance criteria
+      - [ ] Planted fixture → 1 target with the exact lines above; clean fixture → 0
+      - [ ] A trace where the write is `UPDATE t SET c = c - %(x)s` is not a target (atomic update)
+      - [ ] `isinstance(SqlDiscovery(), Discovery)` is true
+
+      ## Check
+      `uv run pytest tests/discovery -q` and `make check`
+
+  # ---------------------------------------------------------------- B: Pawan
+  - id: S1-B-01
+    title: DockerSandbox — start the app under writeskew's own Compose override
+    owner: pawan
+    lane: B
+    start: 2026-11-02
+    due: 2026-11-02
+    size: M
+    type: feature
+    fr: [FR-7]
+    paths: [src/writeskew/sandbox/compose.py, src/writeskew/sandbox/compose.writeskew.yml, tests/sandbox/]
+    body: |
+      ## Goal
+      A `DockerSandbox` class that satisfies `core.interfaces.Sandbox` for `up()`, `down()`, `base_url`, `host_port` and `db_dsn`. It replaces `spike/ws up/down`.
+
+      ## Steps
+      1. Move the override from `spike/compose.writeskew.yml` to `src/writeskew/sandbox/compose.writeskew.yml` (package data). Keep the spike file as it is.
+      2. `DockerSandbox(app_dir, config)`: project name `ws-<dirname>-<hash6 of path>`; run `docker compose -p ... -f <app compose> -f <override> up -d --build --wait` with `subprocess` (no Docker SDK dependency).
+      3. The burst engine runs in the **driver** container, so `host_port` is `("api", 8000)` from inside the network. Add `exec_in_driver(cmd)` for lane C. The driver image now installs writeskew itself from the repo (build context = repo root, `pip install .`).
+      4. `db_dsn`: read the app service's `DATABASE_URL` from `docker compose config --format json`, and normalize it to a psycopg DSN.
+      5. Docker-marked test: up → `GET /health` from the driver → down. Unit test: project naming and DSN parsing.
+
+      ## Acceptance criteria
+      - [ ] `DockerSandbox(...).up()` then `.down()` works on the planted bookshop on your machine
+      - [ ] No published host ports (assert on `docker compose config`)
+      - [ ] `down()` removes containers, networks and volumes even after a failed `up()`
+      - [ ] Docker tests are marked `@pytest.mark.docker`
+
+      ## Check
+      `uv run pytest tests/sandbox -q -m "not docker"` and `uv run pytest tests/sandbox -q -m docker`
+
+  - id: S1-B-02
+    title: Snapshot and restore the database before every run (FR-9)
+    owner: pawan
+    lane: B
+    start: 2026-11-03
+    due: 2026-11-03
+    size: M
+    type: feature
+    fr: [FR-9]
+    depends_on: [S1-B-01]
+    paths: [src/writeskew/sandbox/snapshot.py, docs/adr/0006-snapshot-method.md]
+    body: |
+      ## Goal
+      `snapshot()` and `restore()` that bring the database back to the same state, fast, while the app keeps running.
+
+      ## Steps
+      1. Measure three methods on the bookshop (time for restore, and whether the app still answers right after):
+         a. `CREATE DATABASE snap TEMPLATE app` / drop and re-create from the template (needs all connections closed: `pg_terminate_backend`)
+         b. `pg_dump -Fc` / `pg_restore --clean --data-only`
+         c. per-table `TRUNCATE ... RESTART IDENTITY CASCADE` + `COPY` from a saved copy (in-database, `CREATE TABLE ws_snap_<t> AS TABLE <t>`)
+      2. Pick one. Write `docs/adr/0006-snapshot-method.md` with the numbers.
+      3. Implement it in `sandbox/snapshot.py` and wire it into `DockerSandbox`. Sequences must be restored too (generated IDs are ignored by the oracle, but row counts are not).
+      4. Docker test: change data, restore, compare counts and sums with the snapshot.
+
+      ## Acceptance criteria
+      - [ ] Restore takes under 300 ms on the bookshop (state the number)
+      - [ ] The app answers correctly right after a restore (no stale pooled connections, or they recover)
+      - [ ] ADR-0006 exists with the measurements
+
+      ## Check
+      `uv run pytest tests/sandbox -q -m docker -k snapshot`
+
+  - id: S1-B-03
+    title: Mount the SQL hook, share the trace folder, and refuse outside databases
+    owner: pawan
+    lane: B
+    start: 2026-11-04
+    due: 2026-11-04
+    size: M
+    type: feature
+    fr: [FR-7, FR-3]
+    depends_on: [S1-B-01]
+    paths: [src/writeskew/sandbox/compose.writeskew.yml, src/writeskew/sandbox/guard.py, tests/sandbox/test_guard.py]
+    body: |
+      ## Goal
+      Lane A's hook runs inside the app container with no change to the app, its trace lines reach writeskew, and writeskew can never be pointed at a database outside the sandbox.
+
+      ## Steps
+      1. Override: mount `src/writeskew/agent` read-only at `/writeskew/agent`; set `PYTHONPATH=/writeskew/agent` (append to any existing value), `WRITESKEW_TRACE_DIR=/writeskew/trace`, `WRITESKEW_APP_ROOT` = the app's working dir. Mount a host folder `<app>/.writeskew/trace` at `/writeskew/trace` (that folder is inside the repo, which the PRD allows). Mount `<app>/.writeskew/` into the **driver** too (read-write, at `/writeskew/out`), so the inner pipeline can read traces and write the report (S1-D-01).
+      2. `Sandbox.trace_dir` returns the host path.
+      3. `sandbox/guard.py`: `assert_inside_sandbox(dsn, compose_config)`: the host must be the name of a service in this compose project on the internal network. Refuse `localhost`, IP addresses, and any other name. No flag turns this off.
+      4. Call the guard in `DockerSandbox.db_dsn` and before any `psycopg.connect` in lanes B and C (export one `connect()` helper and ask Rafi to use it).
+      5. Tests for the guard with 8+ DSN cases.
+      6. Coordinate with Tejas: until S1-A-02 merges, test the mount with a one-line `sitecustomize.py` that writes a marker file.
+
+      ## Acceptance criteria
+      - [ ] With the hook merged, a request to the bookshop writes lines to `<app>/.writeskew/trace/`
+      - [ ] The guard refuses `localhost`, `127.0.0.1`, `db.example.com`, `10.0.0.5`, and accepts the compose service `db`
+      - [ ] `.writeskew/` is in `.gitignore` (already) and in the RaceBench apps' `.dockerignore`
+
+      ## Check
+      `uv run pytest tests/sandbox -q`
+
+  - id: S1-B-04
+    title: Boundary seeding and identities (FR-10, FR-11)
+    owner: pawan
+    lane: B
+    start: 2026-11-05
+    due: 2026-11-05
+    size: M
+    type: feature
+    fr: [FR-10, FR-11]
+    depends_on: [S1-B-01]
+    paths: [src/writeskew/sandbox/seed.py, src/writeskew/sandbox/identity.py, tests/sandbox/]
+    body: |
+      ## Goal
+      Put the checked value at its limit before every run, and give each copy an identity.
+
+      ## Boundary rule for v0.1 (limit overrun)
+      For each `checked_column` of the target (e.g. `books.stock`), find the row the dry run wrote (the UPDATE's WHERE parameter, e.g. `books_id = 3`). Read that row's value **before** the dry run (lane A records it, or read it from the snapshot) and compare with the UPDATE's SET parameter: 12 → 11 means each request takes 1, so set `stock = 1`. Explain it in `Boundary.reason`. The trace cannot see SELECT results, so this needs the database (see `tests/fixtures/README.md`).
+
+      ## Steps
+      1. `sandbox/seed.py`: `plan_limit_boundary(target, trace, before_values) -> SeedPlan` (pure) and `apply(sandbox, plan)` (SQL). Agree the call with Tejas: `Discovery.boundary_plan()` calls your pure function.
+      2. `sandbox/identity.py`: from `[auth]` in `writeskew.toml` (`core/config.py`, `AuthSection`): run the `users` query, fill `{id}` in `header`. `same-user` → the first user n times; `many-users` → n different users (seed more rows only if the app's table has fewer than n and the insert is simple; otherwise cap n and warn).
+      3. No `[auth]` and the route needs auth → raise a clear error that says which config line to add.
+      4. Unit tests: the planted fixture + before value 12 → `Boundary(table="books", where={"id": 3}, set={"stock": 1})`.
+
+      ## Acceptance criteria
+      - [ ] Boundary rule unit-tested, including an UPDATE that **increases** a value (no boundary, reason says why)
+      - [ ] Identities work for both modes on the bookshop
+      - [ ] The missing-auth error message names the exact `[auth]` lines to add
+
+      ## Check
+      `uv run pytest tests/sandbox -q`
+
+  - id: S1-B-05
+    title: writeskew doctor — Docker, egress block with a control, and workers
+    owner: pawan
+    lane: B
+    start: 2026-11-06
+    due: 2026-11-06
+    size: M
+    type: feature
+    fr: [FR-7, FR-8]
+    depends_on: [S1-B-01]
+    paths: [src/writeskew/sandbox/doctor.py, src/writeskew/sandbox/egress_probe.py, src/writeskew/cli.py]
+    body: |
+      ## Goal
+      Port `spike/ws doctor` to Python and make `writeskew doctor [path]` real. It is the half of the week 1 gate that the spike could not prove.
+
+      ## Steps
+      1. Move `spike/egress_probe.py` to `sandbox/egress_probe.py` (package data; it runs inside the app image with stdlib only).
+      2. `sandbox/doctor.py`: checks return `(name, status, detail)` with status PASS / FAIL / WARN / NOT_PROVEN:
+         - Docker daemon and Compose v2 present
+         - egress from the app container: probe must reach nothing
+         - control: same image on the default bridge must reach something; if it cannot, the result is NOT_PROVEN (host offline), never PASS
+         - worker processes ≥ 4 (v0; S3-B-03 replaces this with real concurrency)
+      3. `cli.py doctor`: print one line per check, exit 0 only if all PASS. (Lane D file: ask Rafi to review.)
+      4. Add `writeskew doctor racebench/apps/bookshop/planted` to the CI spike job.
+
+      ## Acceptance criteria
+      - [ ] On your machine: all PASS for the planted bookshop
+      - [ ] With the network override removed (simulate in a test by passing a different compose file), egress is FAIL
+      - [ ] Offline host gives NOT_PROVEN and exit code ≠ 0
+      - [ ] CI runs it
+
+      ## Check
+      `uv run writeskew doctor racebench/apps/bookshop/planted; echo exit=$?`
+
+  # ---------------------------------------------------------------- C + D: Rafi
+  - id: S1-C-01
+    title: Burst engine — pre-opened connections and last-byte sync
+    owner: rafi
+    lane: C
+    start: 2026-11-02
+    due: 2026-11-02
+    size: M
+    type: feature
+    fr: [FR-13]
+    paths: [src/writeskew/execution/http.py, src/writeskew/execution/burst.py, tests/execution/]
+    body: |
+      ## Goal
+      Port the spike's burst into the package: `burst(host_port, copies: list[HttpRequest], settle_ms=100) -> (statuses, release_spread_us)`.
+
+      ## Steps
+      1. `execution/http.py`: raw-socket helpers from `spike/gate.py` (`connect`, `read_all`, `read_status`, keep-alive `read_one_response`). Use `HttpRequest.to_bytes()`.
+      2. `execution/burst.py`: open all sockets, send all but the last byte, sleep `settle_ms`, release the last bytes in one tight loop, collect statuses. Timeouts are errors with clear messages (status 0 means "no response").
+      3. Tests with a local `asyncio` HTTP server (in the test) that records when each request's body completes: for N = 20, the spread between first and last completed body is under 5 ms on CI.
+
+      ## Acceptance criteria
+      - [ ] Same behaviour as the spike on the bookshop (Thursday integration)
+      - [ ] Spread test passes in CI (3.11 and 3.13)
+      - [ ] No dependency beyond the standard library in `execution/`
+
+      ## Check
+      `uv run pytest tests/execution -q`
+
+  - id: S1-C-02
+    title: One-at-a-time runs and generic normalization
+    owner: rafi
+    lane: C
+    start: 2026-11-03
+    due: 2026-11-03
+    size: M
+    type: feature
+    fr: [FR-12, FR-16]
+    depends_on: [S1-C-01]
+    paths: [src/writeskew/execution/serial.py, src/writeskew/oracle/normalize.py, tests/oracle/]
+    body: |
+      ## Goal
+      Run N copies in sequence, and turn any PostgreSQL database into a `NormalizedState` with no app-specific code.
+
+      ## Steps
+      1. `execution/serial.py`: send copies one after another (each waits for its response).
+      2. `oracle/normalize.py`: from `information_schema` / `pg_catalog`, for every table in the app's schema (skip writeskew's own snapshot tables):
+         - `<t>.count`
+         - `<t>.<c>.sum` for numeric columns that are not primary keys, not foreign keys, and not identity/serial
+         - `response.codes` from the statuses (sorted set)
+         Exclude timestamps and generated IDs (they differ legally).
+      3. Use the guarded `connect()` from S1-B-03 (until it merges, a local helper with a TODO).
+      4. Tests against a real PostgreSQL: CI's `check` job has a Postgres service (`WRITESKEW_TEST_PG`); tests skip when it is not set.
+
+      ## Acceptance criteria
+      - [ ] On the bookshop schema, metrics include `orders.count`, `orders.qty.sum`, `orders.total_paise.sum`, `books.stock.sum`, and **not** `orders.id.sum`, `orders.book_id.sum`, `orders.created_at`
+      - [ ] Same DB state → identical `NormalizedState`, independent of row order
+
+      ## Check
+      `WRITESKEW_TEST_PG=postgresql://... uv run pytest tests/oracle -q`
+
+  - id: S1-C-03
+    title: Compare, repeat, Reproduced — and decide the burst defaults (ADR-0003)
+    owner: rafi
+    lane: C
+    start: 2026-11-04
+    due: 2026-11-04
+    size: M
+    type: feature
+    fr: [FR-16, FR-18]
+    depends_on: [S1-C-02]
+    paths: [src/writeskew/oracle/compare.py, src/writeskew/oracle/evidence.py, docs/adr/0003-burst-defaults.md]
+    body: |
+      ## Goal
+      Turn runs into a verdict: differences, a rate ("9 of 10"), and an evidence level.
+
+      ## Steps
+      1. `oracle/compare.py`: `compare(serial, burst) -> list[Difference]` (every metric present in either state).
+      2. `oracle/evidence.py`: `run_target(sandbox, executor, copies, policy) -> (Rate, worst_state, runs)`; `level(rate)`: Reproduced when violations ≥ 2. Detection stops early at the 2nd violation unless `--bursts` is given.
+      3. Read every member's `spike/results/*/` from S0. Update ADR-0003 with a table across machines and set it to Accepted (or change the proposal, with reasons). Encode the decision as defaults in `core/config.py` (contract change: tag Tejas and Pawan).
+
+      ## Acceptance criteria
+      - [ ] Compare is unit-tested with list-valued metrics (`response.codes`)
+      - [ ] ADR-0003 is Accepted with data from at least 3 machines
+      - [ ] Defaults in config match the ADR
+
+      ## Check
+      `make check`
+
+  - id: S1-D-01
+    title: writeskew scan — wire the pipeline end to end
+    owner: rafi
+    lane: D
+    start: 2026-11-05
+    due: 2026-11-05
+    size: L
+    type: feature
+    fr: [FR-22]
+    depends_on: [S1-C-03]
+    paths: [src/writeskew/pipeline.py, src/writeskew/cli.py, tests/test_pipeline.py]
+    body: |
+      ## Goal
+      `writeskew scan <app>` runs the whole pipeline (docs/architecture.md, "Pipeline and seams") and returns a `ScanReport`.
+
+      ## Steps
+      1. `pipeline.py`: `scan(app_dir, config, discovery, sandbox_factory, executor, oracle) -> ScanReport`. Depend on the protocols only; the CLI passes the real classes.
+      2. Order: up → routes → dry run → targets → for each target and identity mode: seed, snapshot, serial ×2 (FR-14 check comes in S2), detect bursts, impact burst at N = 20 → `Finding` → down (always, in `finally`).
+         The API and the database are reachable only inside the sandbox network. So split the pipeline: the **host part** (`writeskew scan`) does up/down and printing; the **inner part** (hidden command `writeskew _inner`, run with `sandbox.exec_in_driver`) does everything that touches the network and writes the `ScanReport` JSON to the mounted `.writeskew/` folder. Agree the hand-off with Pawan on Monday.
+      3. `Finding` fields: id `WS-001`.. in route order; `headline` from the boundary and the biggest count difference ("1 copy in stock, 20 buyers at once. One at a time: 1 order. At once: 14 orders."). Keep the headline builder in one function; lane E will improve the words.
+      4. Test the pipeline with fakes built from the fixtures (no Docker).
+      5. Thursday integration: run it on the real bookshop with everyone; list what broke in the PR.
+
+      ## Acceptance criteria
+      - [ ] Fake-based test produces a `ScanReport` equal in shape to `tests/fixtures/scan_report_bookshop.json`
+      - [ ] `down()` runs even when a step raises
+      - [ ] Integration notes in the PR
+
+      ## Check
+      `uv run pytest tests/test_pipeline.py -q`
+
+  - id: S1-D-02
+    title: Terminal summary, JSON file, exit code — and pass the Sprint 1 gate
+    owner: rafi
+    lane: D
+    start: 2026-11-06
+    due: 2026-11-06
+    size: M
+    type: feature
+    fr: [FR-22, FR-23]
+    depends_on: [S1-D-01]
+    paths: [src/writeskew/output/terminal.py, src/writeskew/output/json_report.py, src/writeskew/cli.py]
+    body: |
+      ## Goal
+      The scan prints the PRD's terminal summary, writes `writeskew-findings.json`, and exits 1 when anything is Reproduced. Then run the gate.
+
+      ## Steps
+      1. `output/terminal.py`: `render(report) -> str`, matching the PRD "Terminal output of a scan" layout. Colour only for FAIL / PASS, and respect `NO_COLOR`.
+      2. `output/json_report.py`: `ScanReport.model_dump_json(indent=2)` to `<app>/.writeskew/writeskew-findings.json`.
+      3. Exit code from `ScanReport.exit_code`.
+      4. Snapshot test of the terminal text from the report fixture.
+      5. **Gate:** run the Sprint 1 gate commands (top of this file) in Docker. Paste the output into the PR and into the review notes.
+
+      ## Acceptance criteria
+      - [ ] Terminal snapshot test passes
+      - [ ] Gate output pasted: planted → WS-001 with lines :23 and :37, exit 1; clean → 0 findings, exit 0
+      - [ ] CHANGELOG lines for S1
+
+      ## Check
+      `uv run writeskew scan racebench/apps/bookshop/planted; echo exit=$?`
+
+  # ---------------------------------------------------------------- E: Javeria
+  - id: S1-E-01
+    title: Brand basics and design tokens
+    owner: javeria
+    lane: E
+    start: 2026-11-02
+    due: 2026-11-02
+    size: M
+    type: design
+    paths: [design/tokens.css, design/brand.md]
+    body: |
+      ## Goal
+      One small set of tokens that the report, the landing page and the docs all share.
+
+      ## Steps
+      1. `design/tokens.css`: CSS custom properties on `:root` for colour (neutral scale, buyer A, buyer B, failure, pass), type (families, sizes, line heights), spacing, radius. Dark mode under `@media (prefers-color-scheme: dark)` and `[data-theme="dark"]`.
+      2. Check every text/background pair for WCAG AA (4.5:1 body, 3:1 large). List the ratios in `design/brand.md`.
+      3. `design/brand.md`: how to write the name (always lowercase `writeskew`, also at a sentence start), the wordmark (type-only for now; a mark is S3-E-03), colour roles, type roles, and three do / don't examples.
+      4. Fonts: name them and their licenses (OFL is fine). The HTML report must work offline, so say what the fallback stack is.
+
+      ## Acceptance criteria
+      - [ ] Tokens file with light and dark values
+      - [ ] Contrast table with every pair at AA or better
+      - [ ] Rafi has approved the direction in the PR
+
+      ## Check
+      Open `design/tokens.css` in a scratch HTML page in light and dark mode, and attach screenshots to the PR.
+
+  - id: S1-E-02
+    title: HTML report — structure and a static mock with real data
+    owner: javeria
+    lane: E
+    start: 2026-11-03
+    due: 2026-11-04
+    size: L
+    type: design
+    depends_on: [S1-E-01]
+    paths: [design/report-mock/]
+    body: |
+      ## Goal
+      A static, single-file HTML mock of the report, built on `tests/fixtures/scan_report_bookshop.json`, that a developer understands in 10 seconds.
+
+      ## Steps
+      1. Information architecture (write it at the top of `design/report-mock/README.md`): summary bar (app, stack, duration, counts, exit status) → findings list → one finding (headline, evidence badge, rate, difference table, the timeline, code pointers, explanation, the generated test path, "how to fix" hint) → passed and nondeterministic routes.
+      2. Build `design/report-mock/index.html` with the data typed in from the fixture. Inline CSS that uses `design/tokens.css` (copy it in; the shipped report must be one file).
+      3. The timeline is a placeholder box in this task (S2-E-02 designs it).
+      4. Check at 360 px, 768 px and 1280 px, light and dark.
+
+      ## Acceptance criteria
+      - [ ] One HTML file, no external requests (check the browser's network tab)
+      - [ ] Every field you show comes from the fixture (no invented numbers)
+      - [ ] Screenshots at 3 widths × 2 themes in the PR
+      - [ ] Rafi and one developer (Tejas or Pawan) say they can find "where is the bug" in under 10 seconds
+
+      ## Check
+      Open the file with the network disconnected.
+
+  - id: S1-E-03
+    title: Plain-language explanations for the four bug classes (FR-21 copy)
+    owner: javeria
+    lane: E
+    start: 2026-11-05
+    due: 2026-11-05
+    size: M
+    type: docs
+    fr: [FR-21]
+    paths: [src/writeskew/output/explain/]
+    body: |
+      ## Goal
+      The words that explain each bug class to a junior developer, as templates the tool fills in.
+
+      ## Steps
+      1. `src/writeskew/output/explain/README.md`: writing rules. Short sentences, one idea each, active voice, present tense, approved terms only (read, write, save, copy, buyer/request, race window), every technical term explained once.
+      2. One template per class: `limit_overrun.md`, `duplicate_creation.md`, `lost_update.md`, `retry_duplication.md`. Use `{placeholders}` that exist in `Finding` (e.g. `{route}`, `{rate}`, the table and column from `boundary`). Each has: what happened (3 sentences max), why (the race window, 2 sentences), how to fix (the usual fixes: row lock, conditional update, unique constraint, idempotency key stored first), a one-line fix example in SQLAlchemy.
+      3. Fill the limit-overrun template by hand with the fixture and compare it with `finding_ws001.json` → `explanation`. Improve the fixture text if yours is better (tell Rafi: it is a fixture change).
+      4. Ask Tejas to check the fix examples are technically right.
+
+      ## Acceptance criteria
+      - [ ] 4 templates + README rules
+      - [ ] Every placeholder maps to a real `Finding` field (list them in the README)
+      - [ ] Tejas approved the technical accuracy
+
+      ## Check
+      Read each template aloud. If a sentence needs a breath in the middle, split it.
+
+  - id: S1-E-04
+    title: README hero — how-it-works diagram
+    owner: javeria
+    lane: E
+    start: 2026-11-06
+    due: 2026-11-06
+    size: S
+    type: design
+    paths: [design/readme/, README.md]
+    body: |
+      ## Goal
+      The README explains the core idea in one picture: one at a time vs. all at once, and the different result.
+
+      ## Steps
+      1. An SVG (light and dark variants, or one SVG using `currentColor` and `<picture>` with `prefers-color-scheme`) that shows: N copies one at a time → 1 order; the same N copies together → 14 orders; "different → bug".
+      2. Text in the SVG stays readable on GitHub at 100% zoom on a phone.
+      3. Put it under the first paragraph of `README.md` with alt text that says the same thing in words.
+
+      ## Acceptance criteria
+      - [ ] SVG under 30 KB, renders on GitHub in light and dark (check in the PR's rich diff)
+      - [ ] Alt text is a full sentence
+      - [ ] Uses the tokens' buyer and failure colours, with labels (not colour alone)
+
+      ## Check
+      View the README on your PR branch on GitHub in both themes.
+
+stretch: []

@@ -1,0 +1,478 @@
+sprint: 4
+name: Prove the fix, serve the agents
+start: 2026-11-23
+end: 2026-11-27
+goal: A developer or an AI agent can go from finding to fix to "Fix verified", and RaceBench measures us.
+gate: >-
+  For every planted bug in bookshop and couponshop, the generated test fails on the planted app and passes on the
+  clean twin. `writeskew verify WS-001` gives Fix verified (0 of 50) on the clean twin. From Claude Code, the MCP
+  tools scan → get_finding → verify work on the bookshop. RaceBench app 3 exists, and `racebench/measure.py`
+  prints recall per class, false alarms, attribution and stability for the public RaceBench.
+ceremonies:
+  - { when: "2026-11-23 20:00", length_min: 20, what: "Planning check (all)" }
+  - { when: "2026-11-26 20:00", length_min: 60, what: "Integration (all): the agent loop, live" }
+  - { when: "2026-11-29 18:00", length_min: 45, what: "Review + retro; Sprint 5 planning; release go/no-go criteria" }
+tasks:
+  # ---------------------------------------------------------------- A: Tejas
+  - id: S4-A-01
+    title: Discovery on real-world FastAPI apps (local copies)
+    owner: tejas
+    lane: A
+    start: 2026-11-23
+    due: 2026-11-23
+    size: M
+    type: test
+    paths: [docs/compatibility.md]
+    body: |
+      ## Goal
+      Find out where discovery breaks on code we did not write, before the S5 bug hunt.
+
+      ## Steps
+      1. Clone 2 popular public FastAPI + SQLAlchemy/SQLModel + PostgreSQL projects that ship a Docker Compose file (for example the official full-stack FastAPI template). Work **only on local copies**; never touch their hosted servers.
+      2. Run routes → dry run → targets. Record crashes, skipped routes and their reasons, and suspicious targets.
+      3. Fix crashes in discovery (small fixes in this PR; big ones become issues for S5-A-02).
+      4. Start `docs/compatibility.md`: what works, what doesn't yet (e.g. "Alembic-only schemas: fine; Tortoise ORM: not supported").
+      5. **If you see a real race bug, do not post it anywhere public.** Write it in the private `writeskew/disclosures` repo (ask Rafi) and tell Rafi.
+
+      ## Acceptance criteria
+      - [ ] Both apps run through discovery without a crash
+      - [ ] `docs/compatibility.md` started
+
+      ## Check
+      Your notes in the PR (no bug details).
+
+  - id: S4-A-02
+    title: Attribution accuracy on all RaceBench apps (target ≥ 90%)
+    owner: tejas
+    lane: A
+    start: 2026-11-24
+    due: 2026-11-25
+    size: L
+    type: test
+    fr: [FR-20]
+    depends_on: [S3-A-03]
+    paths: [src/writeskew/discovery/, racebench/measure.py]
+    body: |
+      ## Goal
+      The read and write lines are right for at least 90% of the planted bugs (PRD success metric).
+
+      ## Steps
+      1. With Pawan's `measure.py` (S4-B-02, Wed) or a quick script until then: compare `Finding.read_site`/`write_site` with each app's `bugs.yaml`.
+      2. Fix the misses (service-layer functions, repository classes, `text()` SQL, dependency-loaded rows).
+      3. Add each fixed shape as a regression test with a trace fixture.
+
+      ## Acceptance criteria
+      - [ ] Attribution ≥ 90% on public RaceBench (state the number)
+      - [ ] Each fix has a test
+
+      ## Check
+      `uv run python racebench/measure.py --only attribution`
+
+  - id: S4-A-03
+    title: Discovery speed budget
+    owner: tejas
+    lane: A
+    start: 2026-11-26
+    due: 2026-11-26
+    size: S
+    type: perf
+    paths: [src/writeskew/discovery/]
+    body: |
+      ## Goal
+      Discovery takes a small share of the 2-minute scan budget.
+
+      ## Steps
+      1. Profile routes + catalog + dry run on all RaceBench apps (`python -m cProfile`).
+      2. Fix the top costs (one snapshot for all dry runs, parallel dry-run requests on independent routes, cached catalog).
+      3. Target: under 15 s for discovery on each RaceBench app.
+
+      ## Acceptance criteria
+      - [ ] Before/after timings in the PR
+
+      ## Check
+      `time uv run writeskew scan racebench/apps/couponshop/planted`
+
+  - id: S4-A-04
+    title: Explain targets in plain words for the report
+    owner: tejas
+    lane: A
+    start: 2026-11-27
+    due: 2026-11-27
+    size: S
+    type: feature
+    fr: [FR-21]
+    paths: [src/writeskew/discovery/targets.py]
+    body: |
+      ## Goal
+      Each target carries one sentence on *why* it is a target, so Suspected findings are useful too.
+
+      ## Steps
+      1. With Javeria's writing rules (`output/explain/README.md`), generate a reason such as "reads books.stock at app/checkout.py:23 and writes it at :29 with no lock in between".
+      2. Contract: add `Target.reason: str = ""` (contract change, small) and show it for Suspected findings (tell Rafi and Javeria).
+
+      ## Acceptance criteria
+      - [ ] Reasons for all RaceBench targets read naturally (Javeria reviews)
+
+      ## Check
+      `uv run pytest tests/discovery -q`
+
+  # ---------------------------------------------------------------- B: Pawan
+  - id: S4-B-01
+    title: "RaceBench app 3: ledger (sync, service layer, raw SQL)"
+    owner: pawan
+    lane: B
+    start: 2026-11-23
+    due: 2026-11-24
+    size: L
+    type: test
+    paths: [racebench/apps/ledger/]
+    body: |
+      ## Goal
+      The PRD asks for each class planted at least 3 times in different code shapes across RaceBench. App 3 fills the gaps.
+
+      ## Steps
+      1. Count what bookshop and couponshop already plant per class; plan app 3 so every class reaches 3.
+      2. Shapes to use: repository class, raw `text()` SQL in one route, `session.execute(update(...))` with a computed value, a dependency that loads the row, a background-free "transfer" between two accounts (lost update on two rows).
+      3. Clean twin, `bugs.yaml`, hand-burst proof as before.
+
+      ## Acceptance criteria
+      - [ ] Every class planted ≥ 3 times across public RaceBench (table in `racebench/README.md`)
+      - [ ] Hand-burst proof per bug; clean twin 0
+
+      ## Check
+      Hand-burst output in the PR.
+
+  - id: S4-B-02
+    title: racebench/measure.py — the PRD's success metrics
+    owner: pawan
+    lane: B
+    start: 2026-11-25
+    due: 2026-11-25
+    size: M
+    type: test
+    paths: [racebench/measure.py, racebench/results/]
+    body: |
+      ## Goal
+      One command that reports the PRD metrics on any set of RaceBench apps (public now, held-out in S5).
+
+      ## Steps
+      1. For each app dir: scan planted ×3 and clean ×1 (JSON output).
+      2. Match findings to `bugs.yaml` by route + class. Report: recall per class, false alarms (Reproduced on clean), attribution (read and write lines both right), stability (same Reproduced set in all 3 scans), time per scan.
+      3. Write `racebench/results/<date>-public.md` and print a table. `--apps` takes any directory list (the held-out run passes the private paths).
+
+      ## Acceptance criteria
+      - [ ] Runs on all 3 public apps; results file committed
+      - [ ] Exit code ≠ 0 if any false alarm (CI can use it later)
+
+      ## Check
+      `uv run python racebench/measure.py --apps racebench/apps/*`
+
+  - id: S4-B-03
+    title: Held-out set, batch 2 (private)
+    owner: pawan
+    lane: B
+    start: 2026-11-26
+    due: 2026-11-26
+    size: M
+    type: test
+    depends_on: [S2-B-04]
+    paths: []
+    body: |
+      ## Goal
+      The held-out set covers every class at least twice, in shapes the public RaceBench does not use.
+
+      ## Steps
+      1. Add 1–2 apps to `writeskew/racebench-heldout` to reach that coverage.
+      2. Run them once **by hand** (hand bursts, not writeskew) to prove each bug is real.
+      3. In this public repo, open an empty PR (or a `no-issue` docs PR) that only says "batch 2 done: N apps, M bugs" — nothing about the code.
+
+      ## Acceptance criteria
+      - [ ] Coverage table kept **in the private repo**
+      - [ ] Rafi confirms the count, not the content
+
+      ## Check
+      Private repo only.
+
+  - id: S4-B-04
+    title: Clean-machine install check and the release workflow (dry run)
+    owner: pawan
+    lane: B
+    start: 2026-11-27
+    due: 2026-11-27
+    size: M
+    type: ci
+    paths: [.github/workflows/release.yml, .github/workflows/ci.yml]
+    body: |
+      ## Goal
+      `pipx install writeskew` works on a clean machine in under 5 minutes (PRD), and releasing is one button.
+
+      ## Steps
+      1. CI job: build the wheel, install it with `uv tool install dist/*.whl` into a fresh tool environment on the runner (not the repo's `.venv`), then run `writeskew doctor` and a bookshop scan. Time the whole job from install to report.
+      2. `.github/workflows/release.yml`: on a `v*` tag, build sdist + wheel, publish to **TestPyPI** with PyPI trusted publishing (OIDC, no token in secrets), attach build provenance. A manual `workflow_dispatch` input switches to real PyPI (used in S5).
+      3. Rafi sets up the trusted publisher on TestPyPI and PyPI (you write the exact steps in `scrum/github-setup.md`).
+      4. Dry run: tag `v0.1.0rc1` on your fork or with Rafi's OK, and install from TestPyPI.
+
+      ## Acceptance criteria
+      - [ ] Install + doctor + scan under 5 min in CI (state the time)
+      - [ ] `0.1.0rc1` installable from TestPyPI
+
+      ## Check
+      `pipx install --index-url https://test.pypi.org/simple/ --pip-args="--extra-index-url https://pypi.org/simple" writeskew==0.1.0rc1`
+
+  # ---------------------------------------------------------------- C + D: Rafi
+  - id: S4-C-01
+    title: writeskew verify — 50 bursts to Fix verified (FR-25)
+    owner: rafi
+    lane: C
+    start: 2026-11-23
+    due: 2026-11-24
+    size: L
+    type: feature
+    fr: [FR-25]
+    paths: [src/writeskew/cli.py, src/writeskew/pipeline.py, src/writeskew/oracle/evidence.py]
+    body: |
+      ## Goal
+      After a fix, `writeskew verify WS-001` reruns that finding's target 50 times and marks it Fix verified only with 0 violations.
+
+      ## Steps
+      1. Persist what verify needs in `.writeskew/writeskew-findings.json`: the target, the request copies, the boundary plan, identity mode, N.
+      2. `verify`: up → re-run discovery for that route only (the code changed, so the lines may have moved) → same seed → 50 bursts at the detection N → `FIX_VERIFIED` or `REPRODUCED` with the new rate.
+      3. If the route no longer reads-then-writes (the fix removed the pattern), still run the 50 bursts: the evidence is the burst, not the pattern.
+      4. Update the stored finding and the HTML report.
+
+      ## Acceptance criteria
+      - [ ] Bookshop planted: still Reproduced. Swap in the clean `checkout.py`: Fix verified 0/50
+      - [ ] Under 60 s on your machine (state it)
+
+      ## Check
+      `uv run writeskew verify WS-001; echo exit=$?`
+
+  - id: S4-D-01
+    title: MCP server — scan, list, get, verify (FR-26)
+    owner: rafi
+    lane: D
+    start: 2026-11-25
+    due: 2026-11-25
+    size: M
+    type: feature
+    fr: [FR-26]
+    paths: [src/writeskew/mcp/server.py, pyproject.toml]
+    body: |
+      ## Goal
+      AI coding agents call writeskew through MCP with the four tools in the PRD.
+
+      ## Steps
+      1. Add the official MCP Python SDK as the `mcp` optional dependency (pin it; say why in the PR).
+      2. `mcp/server.py` (stdio): `writeskew_scan(path, routes=None, changed=False)`, `writeskew_list_findings()`, `writeskew_get_finding(id)`, `writeskew_verify(id)`. Each returns compact JSON; `get_finding` includes the timeline, the lines, the difference, and a fix suggestion from lane E's template.
+      3. Tool descriptions are written for an agent: when to call, what it costs (seconds), what the levels mean.
+      4. Tests with the SDK's in-memory client and fakes.
+      5. `writeskew mcp` starts it; update the stub task ID in `cli.py`.
+
+      ## Acceptance criteria
+      - [ ] 4 tools, tested
+      - [ ] `claude mcp add writeskew -- writeskew mcp` works on your machine
+
+      ## Check
+      `uv run pytest tests/mcp -q`
+
+  - id: S4-D-02
+    title: Claude Code skill and the agent loop demo
+    owner: rafi
+    lane: D
+    start: 2026-11-26
+    due: 2026-11-26
+    size: M
+    type: feature
+    paths: [skills/writeskew/SKILL.md, docs/agents.md]
+    body: |
+      ## Goal
+      An agent knows when to use writeskew and how to act on a finding, and we have proof that the loop works.
+
+      ## Steps
+      1. `skills/writeskew/SKILL.md`: when to run (after changing a handler that writes data), which tool, how to read levels, how to fix each class (link lane E's text), and to always run `verify` after a fix.
+      2. `docs/agents.md`: setup for Claude Code and Cursor (MCP config snippets).
+      3. Thursday integration: with everyone watching, give Claude Code the planted bookshop and the prompt "check this app for race conditions and fix what you find". Record the session. It should reach Fix verified on all bookshop findings with no human input (PRD agent-loop metric).
+
+      ## Acceptance criteria
+      - [ ] Skill + docs merged
+      - [ ] Recording (or transcript) of the loop linked in the PR, with the number of human interventions (target 0)
+
+      ## Check
+      The recording.
+
+  - id: S4-D-03
+    title: Generated tests pass after the fix
+    owner: rafi
+    lane: D
+    start: 2026-11-27
+    due: 2026-11-27
+    size: M
+    type: test
+    fr: [FR-24]
+    depends_on: [S3-D-01]
+    paths: [src/writeskew/output/testgen.py, tests/]
+    body: |
+      ## Goal
+      Close FR-24: each generated test fails before the fix and passes after it, for every planted bug in bookshop and couponshop.
+
+      ## Steps
+      1. Docker-marked test: for each planted bug, generate the test, run it against planted (expect fail) and clean (expect pass).
+      2. Fix flaky cases (attempts, N, settle time) and write down what you changed in ADR-0003's consequences.
+
+      ## Acceptance criteria
+      - [ ] Matrix in the PR: bug × (planted fails, clean passes), all as expected, 3 runs each
+
+      ## Check
+      `uv run pytest -m docker -k generated_matrix`
+
+  # ---------------------------------------------------------------- E: Javeria
+  - id: S4-E-01
+    title: Docs site — structure and theme
+    owner: javeria
+    lane: E
+    start: 2026-11-23
+    due: 2026-11-24
+    size: M
+    type: docs
+    paths: [mkdocs.yml, docs/]
+    body: |
+      ## Goal
+      A docs site that looks like the product and is easy to navigate.
+
+      ## Steps
+      1. `mkdocs.yml` with Material for MkDocs (MIT license; add it to a `docs` dependency group, not the main dependencies).
+      2. Theme from the tokens: colours, fonts, dark mode; the mark from S3-E-03.
+      3. Navigation: Getting started · How it works · Reading a finding · Safety · CLI reference · For AI agents · RaceBench · FAQ · Contributing. The PRD and ADRs stay in the repo but out of the main nav (a "Project" section).
+      4. CI: build the site on PRs (`mkdocs build --strict`).
+
+      ## Acceptance criteria
+      - [ ] `uv run --group docs mkdocs serve` works
+      - [ ] Strict build in CI
+
+      ## Check
+      `uv run --group docs mkdocs build --strict`
+
+  - id: S4-E-02
+    title: Write "Getting started" and "Reading a finding"
+    owner: javeria
+    lane: E
+    start: 2026-11-25
+    due: 2026-11-25
+    size: M
+    type: docs
+    paths: [docs/getting-started.md, docs/reading-a-finding.md]
+    body: |
+      ## Goal
+      A new developer installs, scans and understands a finding by reading two pages.
+
+      ## Steps
+      1. Getting started: requirements (Docker, uv or pipx), install, `doctor`, scan the bookshop, open the report. Every command tested on your machine.
+      2. Reading a finding: one annotated screenshot of the real report; each part explained in 1–2 sentences; the four classes with their fixes (reuse your explain templates).
+      3. Follow the writing rules from `output/explain/README.md`.
+
+      ## Acceptance criteria
+      - [ ] A classmate who has not seen the project follows Getting started alone; note where they got stuck and fix that text
+
+      ## Check
+      The classmate test note in the PR.
+
+  - id: S4-E-03
+    title: Report polish and accessibility audit
+    owner: javeria
+    lane: E
+    start: 2026-11-26
+    due: 2026-11-26
+    size: M
+    type: design
+    paths: [src/writeskew/output/report/templates/]
+    body: |
+      ## Goal
+      The report meets WCAG 2.1 AA and looks finished on real data from all RaceBench apps.
+
+      ## Steps
+      1. Render the reports from Rafi's S3-D-02 scans. Fix overflow (long SQL, long paths), empty states (no findings: a calm "0 races found" with what was checked), many findings (10+).
+      2. Audit: contrast, focus order, focus visible, headings, landmarks, alt text, `lang`, 200% zoom, 360 px.
+      3. Fix everything in the template; list what you checked in the PR.
+
+      ## Acceptance criteria
+      - [ ] Audit checklist in the PR, all passing
+      - [ ] Empty-state and many-findings screenshots
+
+      ## Check
+      Browser accessibility panel + keyboard-only walk-through.
+
+  - id: S4-E-04
+    title: Demo storyboard — the 30-second recording and the 6 December live demo
+    owner: javeria
+    lane: E
+    start: 2026-11-27
+    due: 2026-11-27
+    size: M
+    type: design
+    paths: [design/demo/storyboard.md]
+    body: |
+      ## Goal
+      A plan for both demos that the whole team agrees on before Sprint 5.
+
+      ## Steps
+      1. 30-second README recording: scan → "14 orders from 1 copy" → open report timeline → one-line fix → verify → Fix verified. Shot list with exact commands and timings.
+      2. 5-minute live demo for 6 December: the problem (simulation on the landing page) → scan → report → the agent loop (recorded backup from S4-D-02) → RaceBench numbers → what's next (capacity module). Who speaks when.
+      3. A backup plan for each live step (pre-recorded clip).
+
+      ## Acceptance criteria
+      - [ ] Storyboard reviewed by everyone at the Sunday review
+
+      ## Check
+      Time a read-through: under 5 minutes.
+
+stretch:
+  - id: S4-A-90
+    title: --changed — only routes whose handlers changed (FR-6)
+    owner: tejas
+    lane: A
+    size: M
+    type: feature
+    fr: [FR-6]
+    stretch: true
+    paths: [src/writeskew/discovery/changed.py]
+    body: |
+      ## Goal
+      `writeskew scan --changed` scans only routes whose handler code (or code it calls, one level deep) changed against the merge base.
+
+      ## Steps
+      1. `git diff --name-only --diff-filter=AM $(git merge-base HEAD origin/main)` + line ranges.
+      2. Map routes to handler files and line ranges using the dry-run call sites.
+
+      ## Acceptance criteria
+      - [ ] Tested with a temporary git repo in the test
+
+  - id: S4-B-90
+    title: GitHub Action (FR-27)
+    owner: pawan
+    lane: B
+    size: M
+    type: ci
+    fr: [FR-27]
+    stretch: true
+    paths: [action.yml]
+    body: |
+      ## Goal
+      `uses: writeskew/writeskew@v0` runs `writeskew scan --changed` on pull requests and uploads the HTML report as an artifact.
+
+      ## Acceptance criteria
+      - [ ] Works on a test repo with the bookshop
+
+  - id: S4-D-04
+    title: writeskew init — detect the stack and write writeskew.toml
+    owner: rafi
+    lane: D
+    size: S
+    type: feature
+    stretch: true
+    paths: [src/writeskew/cli.py]
+    body: |
+      ## Goal
+      `writeskew init` finds the compose file and the API service, detects auth (S2-B-02), and writes only the overrides needed.
+
+      ## Acceptance criteria
+      - [ ] On the bookshop it writes exactly the `[auth]` block; on couponshop, nothing (or a comment)

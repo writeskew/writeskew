@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# writeskew week 1 spike runner. Docker Compose v2 only.
+#
+#   spike/ws up     <app-dir>        build and start the app inside the sandbox
+#   spike/ws gate   <app-dir> [args] run the burst gate from the driver container
+#   spike/ws doctor <app-dir>        prove egress is blocked; count server workers
+#   spike/ws down   <app-dir>        stop and remove everything
+#
+# <app-dir> is a folder with a docker-compose.yml, e.g. racebench/apps/bookshop/planted
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export WS_SPIKE_DIR="$ROOT/spike"
+
+cmd="${1:-}"; app="${2:-}"
+[[ -n "$cmd" && -n "$app" ]] || { sed -n '2,9p' "$0"; exit 64; }
+shift 2
+APP_DIR="$(cd "$app" && pwd)"
+PROJECT="ws-$(basename "$(dirname "$APP_DIR")")-$(basename "$APP_DIR")"
+DC=(docker compose -p "$PROJECT" -f "$APP_DIR/docker-compose.yml" -f "$ROOT/spike/compose.writeskew.yml" --profile writeskew)
+
+ok()   { printf '  \033[32mPASS\033[0m  %s\n' "$*"; }
+bad()  { printf '  \033[31mFAIL\033[0m  %s\n' "$*"; FAILED=1; }
+warn() { printf '  \033[33mWARN\033[0m  %s\n' "$*"; }
+
+case "$cmd" in
+  up)
+    "${DC[@]}" up -d --build --wait db api
+    ;;
+
+  gate)
+    "${DC[@]}" run --rm -T driver "$@"
+    ;;
+
+  doctor)
+    FAILED=0
+    echo "writeskew doctor  $PROJECT"
+
+    docker info >/dev/null 2>&1 && ok "Docker daemon reachable" || { bad "Docker daemon not reachable"; exit 1; }
+    docker compose version --short >/dev/null 2>&1 && ok "Docker Compose v2 ($(docker compose version --short))" || bad "Docker Compose v2 missing"
+
+    # Egress from inside the sandbox network, using the app's own image.
+    if sandbox_out="$("${DC[@]}" run --rm --no-deps -T --entrypoint python api - < "$ROOT/spike/egress_probe.py")"; then
+      sandbox_blocked=1
+    else
+      sandbox_blocked=0
+    fi
+
+    # Negative control: the same image and probe on Docker's default bridge.
+    # If this cannot get out either, the host has no internet and the result
+    # above proves nothing.
+    image="$("${DC[@]}" images -q api | head -n1)"
+    if control_out="$(docker run --rm -i --network bridge --entrypoint python "$image" - < "$ROOT/spike/egress_probe.py")"; then
+      control_reached=0
+    else
+      control_reached=1
+    fi
+
+    if [[ $sandbox_blocked == 1 && $control_reached == 1 ]]; then
+      ok "egress blocked: the sandbox got out 0 ways; the control container got out (proof the probe works)"
+    elif [[ $sandbox_blocked == 1 ]]; then
+      warn "egress looks blocked, but the control container could not get out either: host has no internet, block not proven"
+      FAILED=1
+    else
+      bad "egress NOT blocked from the sandbox: $sandbox_out"
+    fi
+    echo "        sandbox  $sandbox_out"
+    echo "        control  $control_out"
+
+    # Server workers (FR-8). Counts uvicorn worker processes inside the api container.
+    workers="$("${DC[@]}" exec -T api python -c '
+import os
+n = 0
+for p in os.listdir("/proc"):
+    if p.isdigit():
+        try:
+            c = open(f"/proc/{p}/cmdline", "rb").read()
+        except OSError:
+            continue
+        n += b"multiprocessing.spawn" in c
+print(n)' 2>/dev/null || echo "?")"
+    if [[ "$workers" =~ ^[0-9]+$ && "$workers" -ge 4 ]]; then
+      ok "app server runs $workers worker processes"
+    else
+      bad "app server worker count is '$workers' (need >= 4; is the api container up?)"
+    fi
+
+    exit "$FAILED"
+    ;;
+
+  down)
+    "${DC[@]}" down -v --remove-orphans
+    ;;
+
+  *)
+    sed -n '2,9p' "$0"; exit 64 ;;
+esac

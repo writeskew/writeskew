@@ -1,0 +1,445 @@
+sprint: 3
+name: Retries, async, and the first generated test
+start: 2026-11-16
+end: 2026-11-20
+goal: Retry duplication is found through third-party stub calls; async apps work; a generated pytest test fails on a planted bug.
+gate: >-
+  On racebench/apps/couponshop/planted (async SQLAlchemy), scan reports the coupon limit overrun and the payment
+  retry duplication (difference in `stub.payments.calls`), both Reproduced; the clean twin gives 0. Evidence levels
+  show in the HTML report. `pytest` on the generated test for bookshop WS-001 fails against the planted app.
+  The landing page runs locally.
+ceremonies:
+  - { when: "2026-11-16 20:00", length_min: 20, what: "Planning check (all)" }
+  - { when: "2026-11-19 20:00", length_min: 60, what: "Integration (all)" }
+  - { when: "2026-11-22 18:00", length_min: 45, what: "Review + retro; Sprint 4 planning" }
+tasks:
+  # ---------------------------------------------------------------- A: Tejas
+  - id: S3-A-01
+    title: Async engines and async handlers in the hook
+    owner: tejas
+    lane: A
+    start: 2026-11-16
+    due: 2026-11-16
+    size: M
+    type: feature
+    fr: [FR-3]
+    paths: [src/writeskew/agent/hook.py, tests/agent/]
+    body: |
+      ## Goal
+      The hook gives correct SQL, request IDs and call sites for `AsyncEngine` + `asyncpg` apps.
+
+      ## Steps
+      1. Confirm the class-level `Engine` listener fires for the sync engine inside an `AsyncEngine`. If not, also listen on `AsyncEngine.sync_engine` at creation (patch `create_async_engine`).
+      2. asyncpg uses `$1` parameters: parameters may be a tuple/list; serialize them as a list.
+      3. Call sites through `await`: the stack in `before_cursor_execute` runs in a greenlet; walk `traceback.extract_stack()` and, if no app frame is found, use the frame recorded when the ORM call was made (attach it via a contextvar set in a `do_orm_execute` session event).
+      4. Tests: an async FastAPI app on `aiosqlite` (dev dependency, test only) — or `asyncpg` against `WRITESKEW_TEST_PG` when set.
+
+      ## Acceptance criteria
+      - [ ] Async handler statements carry the right request ID and app line
+      - [ ] Pawan's couponshop (S3-B-02, Wed–Thu) gives a correct trace at Thursday integration
+
+      ## Check
+      `uv run pytest tests/agent -q`
+
+  - id: S3-A-02
+    title: Retry targets — idempotency keys and third-party calls
+    owner: tejas
+    lane: A
+    start: 2026-11-17
+    due: 2026-11-17
+    size: M
+    type: feature
+    fr: [FR-4]
+    paths: [src/writeskew/discovery/targets.py, src/writeskew/discovery/dryrun.py]
+    body: |
+      ## Goal
+      Find routes where a retry can repeat a side effect.
+
+      ## Rules
+      - The route takes an `Idempotency-Key` header (OpenAPI parameter) **or** the dry run caused a third-party stub call (`sandbox.stub_calls()` before vs. after, from S3-B-01).
+      - Key checked then stored in two statements (SELECT by key, then INSERT) with no unique constraint on the key, **or** never stored → target, class `retry_duplication`.
+      - Key stored first with a unique constraint (INSERT ... ON CONFLICT DO NOTHING, then act only if inserted) → protected.
+
+      ## Steps
+      1. Dry run sends an `Idempotency-Key: ws-<uuid4>` header when the route declares one, and the burst copies reuse the **same** key (that is what a retry is). Put the key in `Route.example_body`'s companion: agree with Rafi where the header lives (contract: add `Route.headers: dict[str,str]` with a default — contract change PR).
+      2. Rules and tests as in S2-A-02.
+
+      ## Acceptance criteria
+      - [ ] couponshop `/payments` → retry target; clean twin → not a target
+      - [ ] Contract change merged with fixtures regenerated
+
+      ## Check
+      `uv run pytest tests/discovery -q`
+
+  - id: S3-A-03
+    title: Point the write at the line that changed the value, not at commit()
+    owner: tejas
+    lane: A
+    start: 2026-11-18
+    due: 2026-11-19
+    size: L
+    type: feature
+    fr: [FR-20]
+    paths: [src/writeskew/agent/hook.py, tests/agent/]
+    body: |
+      ## Goal
+      For ORM writes flushed at `commit()`, `write_site` points at `book.stock = book.stock - body.qty` (app/checkout.py:29), not at `db.commit()` (:37). See `tests/fixtures/README.md`, point 1.
+
+      ## Steps
+      1. In the hook, listen to attribute `set` events on mapped classes (`event.listen(Mapper, "mapper_configured", ...)` then per-attribute `set` listeners), and record the app frame per `(instance id, attribute)` in a per-session dict.
+      2. In `before_cursor_execute` for a flush UPDATE/INSERT, look up the recorded frame for the changed attributes and use it as `call_site`; keep the flush frame as a second field only if the team agrees a contract change (else drop it).
+      3. For `session.add(obj)` INSERTs, use the `add()` line (session `before_attach` event).
+      4. Measure overhead again (S1-A-02 note).
+
+      ## Acceptance criteria
+      - [ ] Bookshop: write site `app/checkout.py:29`; signup insert points at its `add()` line
+      - [ ] Core (non-ORM) statements keep their execute line
+      - [ ] Overhead under 10% on 1,000 statements
+
+      ## Check
+      `uv run pytest tests/agent -q` and a bookshop scan
+
+  - id: S3-A-04
+    title: Fewer false targets — Suspected quality pass
+    owner: tejas
+    lane: A
+    start: 2026-11-20
+    due: 2026-11-20
+    size: M
+    type: feature
+    fr: [FR-4]
+    paths: [src/writeskew/discovery/targets.py]
+    body: |
+      ## Goal
+      Every target that never reproduces costs scan time and becomes a "Suspected" note. Cut the ones that are safe by construction.
+
+      ## Steps
+      1. Run discovery on all RaceBench apps and list every target that ends Suspected.
+      2. For each, find why it is safe (advisory lock `pg_advisory_xact_lock`, `SELECT ... FOR UPDATE SKIP LOCKED`, an earlier lock on a parent row, a read of a different row than the one written) and add a rule with a test.
+      3. Do not remove a rule because it is inconvenient: a missed race is worse than a Suspected note.
+
+      ## Acceptance criteria
+      - [ ] Each new rule has a test and a one-line reason in code
+      - [ ] Scan time on all RaceBench apps goes down (state before/after)
+
+      ## Check
+      `uv run pytest tests/discovery -q`
+
+  # ---------------------------------------------------------------- B: Pawan
+  - id: S3-B-01
+    title: Third-party stubs that record every call
+    owner: pawan
+    lane: B
+    start: 2026-11-16
+    due: 2026-11-17
+    size: L
+    type: feature
+    fr: [FR-7, FR-16]
+    paths: [src/writeskew/sandbox/stubs/, src/writeskew/sandbox/compose.writeskew.yml]
+    body: |
+      ## Goal
+      Payment, email and SMS calls from the app go to a local stub that answers like the real service and counts the calls. This is how retry duplication becomes visible.
+
+      ## Steps
+      1. `sandbox/stubs/server.py` (stdlib only): an HTTPS server that answers `2xx` with a plausible JSON body for known paths (Stripe `POST /v1/charges` and `/v1/payment_intents`, Razorpay `POST /v1/payments`, SendGrid `POST /v3/mail/send`, Twilio `POST /2010-04-01/Accounts/*/Messages.json`), and `200 {}` for anything else. It counts calls per service and serves `GET /__writeskew/calls` and `POST /__writeskew/reset` on a separate port that only the driver uses.
+      2. TLS: at `up()`, generate a sandbox-only CA and a certificate for the stub's host names (stdlib cannot do this, so use `openssl` inside the stub image at build time). Make the app trust it: `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `HTTPX_CA_BUNDLE`... point at the CA bundle (system CAs + sandbox CA).
+      3. Network aliases on the internal network: `api.stripe.com`, `api.razorpay.com`, `api.sendgrid.com`, `api.twilio.com` → the stub container.
+      4. `Sandbox.stub_calls()` and reset on `restore()`.
+      5. Docker test: from the app container, `httpx.post("https://api.stripe.com/v1/charges")` reaches the stub and is counted.
+
+      ## Acceptance criteria
+      - [ ] Calls counted per service; reset on restore
+      - [ ] `writeskew doctor` still shows egress blocked (the stub is inside the network)
+      - [ ] The CA exists only for the sandbox lifetime and is never written into the user's repo
+
+      ## Check
+      `uv run pytest tests/sandbox -q -m docker -k stub`
+
+  - id: S3-B-02
+    title: "RaceBench app 2: couponshop (async)"
+    owner: pawan
+    lane: B
+    start: 2026-11-18
+    due: 2026-11-19
+    size: L
+    type: test
+    depends_on: [S3-B-01]
+    paths: [racebench/apps/couponshop/]
+    body: |
+      ## Goal
+      A second app, async this time, with the retry class and different code shapes.
+
+      ## Steps
+      1. FastAPI + SQLAlchemy 2 async (`asyncpg`), planted:
+         - `POST /coupons/redeem {code}`: read `coupons.used`, if false create a redemption and set `used = true` (limit overrun on a flag, not a count).
+         - `POST /payments` with `Idempotency-Key`: SELECT key; if absent, call the payment provider (Stripe-like HTTPS call with `httpx`), then INSERT the key (retry duplication: two charges).
+         - `POST /points/add {points}`: read-compute-write on `accounts.points` through a service function in another module (lost update; the read and write are in `services/points.py`, not the route file).
+      2. Clean twin: `UPDATE coupons SET used = true WHERE code = :c AND used = false` and act only if 1 row changed; INSERT the key first with a unique constraint, charge only if inserted; `points = points + :p`.
+      3. `bugs.yaml`, docker-compose.yml, Dockerfile, `writeskew.toml` only if auth needs it (try to make S2-B-02 detect it).
+      4. Prove each bug with a hand-written burst first, as in S2-B-01.
+
+      ## Acceptance criteria
+      - [ ] Each planted bug reproduces ≥ 8/10 at N = 2 with a hand burst; the clean twin 0/10
+      - [ ] The payment bug shows as 2 stub calls for one key
+
+      ## Check
+      Hand-burst output in the PR.
+
+  - id: S3-B-03
+    title: Measure real concurrency instead of counting workers (FR-8)
+    owner: pawan
+    lane: B
+    start: 2026-11-20
+    due: 2026-11-20
+    size: M
+    type: feature
+    fr: [FR-8]
+    depends_on: [S1-B-05]
+    paths: [src/writeskew/sandbox/doctor.py, src/writeskew/agent/hook.py]
+    body: |
+      ## Goal
+      The spike showed that one worker does not hide a race in a sync handler (thread pool), and that the real danger is an `async def` handler calling a blocking driver. Measure what matters: do two requests overlap?
+
+      ## Steps
+      1. Ask Tejas to add request start/end lines to the hook's trace (`kind: "other"`, statement `-- request start` / `-- request end`, same request ID). Small contract note in the PR; no model change.
+      2. In `doctor` (and at the start of every scan): send a burst of 4 identical requests to a cheap route that touches the database, and compute the maximum number of requests in progress at the same time from the start/end lines.
+      3. FAIL (scan warning, FR-8) when the maximum is 1: "your server handled one request at a time; races that production would show are hidden". WARN when 2.
+      4. Test with a test app whose handler is `async def` + a blocking `time.sleep` (should FAIL) and a normal app (PASS).
+
+      ## Acceptance criteria
+      - [ ] The blocking-async test app gives FAIL with that message
+      - [ ] The bookshop gives PASS
+      - [ ] The worker-count check is removed or demoted to an info line
+
+      ## Check
+      `uv run writeskew doctor racebench/apps/bookshop/planted`
+
+  # ---------------------------------------------------------------- C + D: Rafi
+  - id: S3-C-01
+    title: Stub calls in the oracle, and retries as identical copies
+    owner: rafi
+    lane: C
+    start: 2026-11-16
+    due: 2026-11-16
+    size: S
+    type: feature
+    fr: [FR-16]
+    paths: [src/writeskew/oracle/normalize.py, src/writeskew/pipeline.py]
+    body: |
+      ## Goal
+      `stub.<service>.calls` is part of every `NormalizedState`, and retry targets are burst with the same idempotency key on every copy.
+
+      ## Steps
+      1. Normalization adds `stub.<name>.calls` from `sandbox.stub_calls()` (0 when no stub was called).
+      2. Copies for a retry target carry the same `Idempotency-Key` (from `Route.headers`, S3-A-02).
+      3. Test with a fake sandbox: serial 1 call, burst 2 calls → a `Difference` on `stub.payments.calls`.
+
+      ## Acceptance criteria
+      - [ ] Unit test above
+      - [ ] couponshop `/payments` Reproduced at Thursday integration
+
+      ## Check
+      `uv run pytest tests/oracle -q`
+
+  - id: S3-C-02
+    title: Detection policy final — early stop, per-mode rates, timing budget
+    owner: rafi
+    lane: C
+    start: 2026-11-17
+    due: 2026-11-17
+    size: M
+    type: feature
+    fr: [FR-13, FR-18]
+    paths: [src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py]
+    body: |
+      ## Goal
+      Scans stay under the PRD speed targets (one route under 15 s, the reference app under 2 min) without losing findings.
+
+      ## Steps
+      1. Time each phase on the bookshop and couponshop (up, dry run, per target: seed, snapshot, serial ×2, bursts, impact). Put the table in the PR.
+      2. Apply ADR-0003: detection at small N with early stop at 2 violations, impact burst once.
+      3. Add `--bursts` and `--n` overrides end to end; `--route` limits targets.
+      4. Show per-mode rates in JSON (`Finding` gets them through `rate` + a note, or a contract field: discuss with Tejas/Pawan first).
+
+      ## Acceptance criteria
+      - [ ] One route under 15 s on your machine (state the time and the core count)
+      - [ ] All RaceBench findings still Reproduced
+
+      ## Check
+      `time uv run writeskew scan racebench/apps/bookshop/planted --route "POST /checkout"`
+
+  - id: S3-D-01
+    title: writeskew.testing and the pytest generator (FR-24)
+    owner: rafi
+    lane: D
+    start: 2026-11-18
+    due: 2026-11-19
+    size: L
+    type: feature
+    fr: [FR-24]
+    paths: [src/writeskew/testing.py, src/writeskew/pytest_plugin.py, src/writeskew/output/testgen.py]
+    body: |
+      ## Goal
+      Each finding leaves a pytest file that fails now and passes after the fix, using the public API in the PRD.
+
+      ## Steps
+      1. `testing.py`: real `one_at_a_time`, `burst`, `same_result` on top of lanes B and C. `app_client` and `sandbox_db` fixtures come from a pytest plugin (`pytest_plugin.py`, registered as a `pytest11` entry point) that starts the sandbox once per session for the app in `WRITESKEW_APP_DIR` (default: the repo root).
+      2. `output/testgen.py`: write `tests/writeskew/test_ws_<id>_<route-slug>.py` with the seed, the request, N, attempts, and `compare=` listing the metrics that differed.
+      3. The test is timing-based: say so in its docstring, and print the rate on failure.
+      4. Test: generate for bookshop WS-001 and run it against the planted app (fails) — Docker-marked.
+
+      ## Acceptance criteria
+      - [ ] Generated file matches the PRD example in shape
+      - [ ] It fails on planted; the "passes on clean" half is S4-D-03
+      - [ ] Running two generated tests in one session starts the sandbox once
+
+      ## Check
+      `uv run pytest -m docker -k generated`
+
+  - id: S3-D-02
+    title: Report v1 — real timeline, evidence sections, JSON schema
+    owner: rafi
+    lane: D
+    start: 2026-11-20
+    due: 2026-11-20
+    size: M
+    type: feature
+    fr: [FR-23]
+    depends_on: [S2-D-01]
+    paths: [src/writeskew/output/, docs/report.schema.json]
+    body: |
+      ## Goal
+      The HTML report shows real data from every RaceBench app, and the JSON has a published schema for tools and agents.
+
+      ## Steps
+      1. Render reports for bookshop and couponshop scans. Fix template gaps with Javeria (her review on this PR).
+      2. Sections: Reproduced first, then Suspected, then nondeterministic and skipped routes with reasons.
+      3. Export `ScanReport.model_json_schema()` to `docs/report.schema.json` and test that it stays in sync.
+
+      ## Acceptance criteria
+      - [ ] Two real reports attached to the PR (as artifacts or screenshots)
+      - [ ] Schema test passes
+
+      ## Check
+      `uv run pytest -q`
+
+  # ---------------------------------------------------------------- E: Javeria
+  - id: S3-E-01
+    title: Landing page v1
+    owner: javeria
+    lane: E
+    start: 2026-11-16
+    due: 2026-11-17
+    size: L
+    type: feature
+    depends_on: [S2-E-04]
+    paths: [site/]
+    body: |
+      ## Goal
+      Build writeskew.dev from the S2 wireframe and copy.
+
+      ## Steps
+      1. `site/index.html` + `site/styles.css` (tokens from `design/tokens.css`). No framework, no build step.
+      2. Real terminal output in the hero (from a real scan; ask Rafi for the latest).
+      3. Light/dark, 360 px to 1440 px, keyboard navigation, `lang`, landmarks, meta description.
+      4. Lighthouse in Chrome: aim for 95+ in performance and accessibility.
+
+      ## Acceptance criteria
+      - [ ] Opens from disk with no external requests except optional webfonts (and works without them)
+      - [ ] Lighthouse scores in the PR
+
+      ## Check
+      `python -m http.server -d site 8080` and open http://localhost:8080
+
+  - id: S3-E-02
+    title: Port the "ten buyers, one book" simulation and the race-window diagram
+    owner: javeria
+    lane: E
+    start: 2026-11-18
+    due: 2026-11-19
+    size: L
+    type: feature
+    depends_on: [S3-E-01]
+    paths: [site/]
+    body: |
+      ## Goal
+      The interactive parts of `problem-statement.html` live on the landing page, cleaned up and accessible.
+
+      ## Steps
+      1. Bring over the burst simulation and the draggable race-window diagram (vanilla JS, one file `site/sim.js`).
+      2. `prefers-reduced-motion`: show the end state with a "play" button instead of autoplay.
+      3. Keyboard: the diagram handle moves with arrow keys; values announced with `aria-valuetext`.
+      4. The numbers in the simulation must match what the tool really does (1 copy, many orders); no exaggeration.
+
+      ## Acceptance criteria
+      - [ ] Works with mouse, touch and keyboard
+      - [ ] Reduced-motion mode tested
+
+      ## Check
+      Manual test on a phone and a laptop; note the devices in the PR.
+
+  - id: S3-E-03
+    title: Mark, favicon and social preview card
+    owner: javeria
+    lane: E
+    start: 2026-11-20
+    due: 2026-11-20
+    size: M
+    type: design
+    paths: [design/brand/, site/]
+    body: |
+      ## Goal
+      A small original mark and the images that show when someone shares the repo or the site.
+
+      ## Steps
+      1. A simple, original mark that works at 16 px (favicon) and 512 px. It must not echo another product's logo.
+      2. Favicon set (SVG + 32 px PNG + apple-touch-icon) in `site/`.
+      3. Open Graph image 1200×630 for the site, and a 1280×640 GitHub social preview (Rafi uploads it in repo settings).
+
+      ## Acceptance criteria
+      - [ ] Mark readable at 16 px
+      - [ ] OG tags on the site; the preview checked with a card validator
+
+      ## Check
+      Paste the site URL (or a local tunnel) in a social card preview tool.
+
+stretch:
+  - id: S3-A-90
+    title: Rank targets by risk (FR-5)
+    owner: tejas
+    lane: A
+    size: M
+    type: feature
+    fr: [FR-5]
+    stretch: true
+    paths: [src/writeskew/discovery/targets.py]
+    body: |
+      ## Goal
+      Scan the riskiest targets first: money, stock and quota columns, uniqueness checks, counters.
+
+      ## Steps
+      1. Score from column names (`balance`, `amount`, `price`, `stock`, `quota`, `seats`, `used`, `count`), numeric types, unique-intent columns (email, code, slug) without a constraint, and stub calls.
+      2. Sort targets by `risk` descending; `--max-targets` cuts the tail.
+
+      ## Acceptance criteria
+      - [ ] Unit-tested scoring; the bookshop order is checkout, deposit, signup
+
+  - id: S3-C-90
+    title: Shrink each violation to the smallest N (FR-19)
+    owner: rafi
+    lane: C
+    size: M
+    type: feature
+    fr: [FR-19]
+    stretch: true
+    paths: [src/writeskew/oracle/evidence.py]
+    body: |
+      ## Goal
+      Report `smallest_n`: often 2.
+
+      ## Steps
+      1. After Reproduced at N, try N = 2, 3, 5 ... with 10 bursts each until 2 violations; stop at the first.
+      2. Fill `Finding.smallest_n`; show it in the report.
+
+      ## Acceptance criteria
+      - [ ] Bookshop checkout → smallest_n = 2

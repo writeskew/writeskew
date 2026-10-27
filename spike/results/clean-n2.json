@@ -1,0 +1,221 @@
+{
+  "label": "bookshop/clean",
+  "args": {
+    "target": "127.0.0.1:8001",
+    "db": "postgresql://bookshop:bookshop@127.0.0.1:5432/bookshop_clean",
+    "n": 2,
+    "bursts": 10,
+    "identity": "many-users",
+    "book": 7,
+    "stock": 1,
+    "settle_ms": 100,
+    "warmup": false,
+    "expect": "clean",
+    "need": 8,
+    "label": "bookshop/clean",
+    "json": "spike/results/clean-n2.json"
+  },
+  "serial": {
+    "orders.count": 1,
+    "orders.qty.sum": 1,
+    "orders.total_paise.sum": 59900,
+    "books.stock.sum": 17,
+    "response.codes": [
+      201,
+      409
+    ]
+  },
+  "violations": 0,
+  "bursts": [
+    {
+      "burst": 1,
+      "spread_us": 152.351,
+      "codes": {
+        "201": 1,
+        "409": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 2,
+      "spread_us": 101.59,
+      "codes": {
+        "201": 1,
+        "409": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 3,
+      "spread_us": 109.28,
+      "codes": {
+        "409": 1,
+        "201": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 4,
+      "spread_us": 141.381,
+      "codes": {
+        "409": 1,
+        "201": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 5,
+      "spread_us": 148.419,
+      "codes": {
+        "201": 1,
+        "409": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 6,
+      "spread_us": 133.9,
+      "codes": {
+        "201": 1,
+        "409": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 7,
+      "spread_us": 126.291,
+      "codes": {
+        "409": 1,
+        "201": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 8,
+      "spread_us": 107.147,
+      "codes": {
+        "409": 1,
+        "201": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 9,
+      "spread_us": 116.767,
+      "codes": {
+        "201": 1,
+        "409": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 10,
+      "spread_us": 508.297,
+      "codes": {
+        "409": 1,
+        "201": 1
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    }
+  ]
+}

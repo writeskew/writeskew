@@ -1,0 +1,52 @@
+# writeskew sandbox override (week 1 spike version of FR-7).
+#
+# Layered on top of the app's own docker-compose.yml, never edited into it:
+#   docker compose -f <app>/docker-compose.yml -f spike/compose.writeskew.yml ...
+# The spike/ws script does this for you.
+#
+# What it enforces:
+#   - every service sits on one internal network: no route to the internet
+#   - no published ports on the host (the burst runs from the driver container)
+#   - no privileged mode, no new privileges, all capabilities dropped on the app
+#   - at least 4 server workers (WEB_CONCURRENCY)
+#   - resource limits so a runaway app cannot take the laptop down
+
+networks:
+  ws_sandbox:
+    internal: true
+
+services:
+  db:
+    networks: [ws_sandbox]
+    ports: !reset []
+    privileged: false
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    # Faster resets; this database holds synthetic data only.
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "max_connections=200"]
+
+  api:
+    networks: [ws_sandbox]
+    ports: !reset []
+    privileged: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      WEB_CONCURRENCY: "4"
+    mem_limit: 1g
+    cpus: 2
+
+  # Sends the bursts from inside the sandbox network.
+  driver:
+    build: ${WS_SPIKE_DIR:?run through spike/ws}
+    networks: [ws_sandbox]
+    environment:
+      WS_TARGET: api:8000
+      WS_DB: postgresql://bookshop:bookshop@db:5432/bookshop
+    depends_on:
+      api:
+        condition: service_started
+    privileged: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    profiles: [writeskew]

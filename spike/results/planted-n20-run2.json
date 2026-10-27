@@ -1,0 +1,248 @@
+{
+  "label": "planted",
+  "args": {
+    "target": "127.0.0.1:8000",
+    "db": "postgresql://bookshop:bookshop@127.0.0.1:5432/bookshop",
+    "n": 20,
+    "bursts": 10,
+    "identity": "many-users",
+    "book": 7,
+    "stock": 1,
+    "settle_ms": 100,
+    "expect": "bug",
+    "need": 8,
+    "label": "planted",
+    "json": "/home/claude/planted-many-2.json"
+  },
+  "serial": {
+    "orders.count": 1,
+    "orders.qty.sum": 1,
+    "orders.total_paise.sum": 59900,
+    "books.stock.sum": 17,
+    "response.codes": [
+      201,
+      409
+    ]
+  },
+  "violations": 7,
+  "bursts": [
+    {
+      "burst": 1,
+      "spread_us": 252.795,
+      "codes": {
+        "201": 1,
+        "409": 19
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 2,
+      "spread_us": 229.831,
+      "codes": {
+        "201": 11,
+        "409": 9
+      },
+      "state": {
+        "orders.count": 11,
+        "orders.qty.sum": 11,
+        "orders.total_paise.sum": 658900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 11",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 11",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 658900"
+      ]
+    },
+    {
+      "burst": 3,
+      "spread_us": 322.965,
+      "codes": {
+        "409": 15,
+        "201": 5
+      },
+      "state": {
+        "orders.count": 5,
+        "orders.qty.sum": 5,
+        "orders.total_paise.sum": 299500,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 5",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 5",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 299500"
+      ]
+    },
+    {
+      "burst": 4,
+      "spread_us": 278.12,
+      "codes": {
+        "409": 10,
+        "201": 10
+      },
+      "state": {
+        "orders.count": 10,
+        "orders.qty.sum": 10,
+        "orders.total_paise.sum": 599000,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 10",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 10",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 599000"
+      ]
+    },
+    {
+      "burst": 5,
+      "spread_us": 299.74,
+      "codes": {
+        "201": 1,
+        "409": 19
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    },
+    {
+      "burst": 6,
+      "spread_us": 253.88,
+      "codes": {
+        "201": 9,
+        "409": 11
+      },
+      "state": {
+        "orders.count": 9,
+        "orders.qty.sum": 9,
+        "orders.total_paise.sum": 539100,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 9",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 9",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 539100"
+      ]
+    },
+    {
+      "burst": 7,
+      "spread_us": 991.479,
+      "codes": {
+        "201": 9,
+        "409": 11
+      },
+      "state": {
+        "orders.count": 9,
+        "orders.qty.sum": 9,
+        "orders.total_paise.sum": 539100,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 9",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 9",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 539100"
+      ]
+    },
+    {
+      "burst": 8,
+      "spread_us": 3340.174,
+      "codes": {
+        "201": 3,
+        "409": 17
+      },
+      "state": {
+        "orders.count": 3,
+        "orders.qty.sum": 3,
+        "orders.total_paise.sum": 179700,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 3",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 3",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 179700"
+      ]
+    },
+    {
+      "burst": 9,
+      "spread_us": 865.477,
+      "codes": {
+        "201": 2,
+        "409": 18
+      },
+      "state": {
+        "orders.count": 2,
+        "orders.qty.sum": 2,
+        "orders.total_paise.sum": 119800,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": [
+        "orders.count: one-at-a-time 1 vs at-once 2",
+        "orders.qty.sum: one-at-a-time 1 vs at-once 2",
+        "orders.total_paise.sum: one-at-a-time 59900 vs at-once 119800"
+      ]
+    },
+    {
+      "burst": 10,
+      "spread_us": 337.768,
+      "codes": {
+        "201": 1,
+        "409": 19
+      },
+      "state": {
+        "orders.count": 1,
+        "orders.qty.sum": 1,
+        "orders.total_paise.sum": 59900,
+        "books.stock.sum": 17,
+        "response.codes": [
+          201,
+          409
+        ]
+      },
+      "differences": []
+    }
+  ]
+}

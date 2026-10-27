@@ -1,0 +1,474 @@
+sprint: 2
+name: Two more classes
+start: 2026-11-09
+end: 2026-11-13
+goal: Duplicate creation and lost update are found; nondeterministic routes do not cause false alarms; the first HTML report.
+gate: >-
+  On racebench/apps/bookshop/planted, scan reports `POST /checkout` (limit overrun), `POST /signup` (duplicate creation)
+  and `POST /wallet/deposit` (lost update), all Reproduced; `POST /lottery` is listed as nondeterministic, not as a finding.
+  On the clean twin: 0 findings. `writeskew report` writes a single-file HTML report from Javeria's template, and
+  `writeskew show WS-001` prints the timeline.
+notes: Diwali week (Diwali is Sunday 8 Nov). Monday and Tuesday tasks are sized for about 1 hour.
+ceremonies:
+  - { when: "2026-11-12 20:00", length_min: 60, what: "Integration (all)" }
+  - { when: "2026-11-15 18:00", length_min: 45, what: "Review + retro; Sprint 3 planning" }
+tasks:
+  # ---------------------------------------------------------------- A: Tejas
+  - id: S2-A-01
+    title: Read constraints from the database catalog (FR-2)
+    owner: tejas
+    lane: A
+    start: 2026-11-09
+    due: 2026-11-10
+    size: M
+    type: feature
+    fr: [FR-2]
+    paths: [src/writeskew/discovery/catalog.py, tests/discovery/test_catalog.py]
+    body: |
+      ## Goal
+      Know which tables have unique constraints, unique indexes, check constraints, foreign keys and numeric columns, from the database the app really uses.
+
+      ## Why the catalog and not the SQLAlchemy models
+      The database enforces only what is in its catalog. A model can say `unique=True` and a migration can forget it. Reading `pg_catalog` shows the truth, and it works for any ORM later.
+
+      ## Steps
+      1. `discovery/catalog.py`: `read_catalog(dsn) -> Catalog` (a small dataclass, internal to lane A): per table, the columns with types, the primary key, unique sets (constraints **and** unique indexes, including partial ones with their predicate), check constraints (text), foreign keys.
+      2. Use the guarded `connect()` from lane B.
+      3. Tests against `WRITESKEW_TEST_PG` with a schema you create in the test (a unique email, a partial unique index, a check `stock >= 0`).
+
+      ## Acceptance criteria
+      - [ ] Unique constraints and unique indexes are both found
+      - [ ] Partial unique indexes keep their predicate
+      - [ ] Runs in under 200 ms on the bookshop
+
+      ## Check
+      `WRITESKEW_TEST_PG=... uv run pytest tests/discovery/test_catalog.py -q`
+
+  - id: S2-A-02
+    title: Target rules for duplicate creation, lost update, and the protections
+    owner: tejas
+    lane: A
+    start: 2026-11-11
+    due: 2026-11-11
+    size: L
+    type: feature
+    fr: [FR-4]
+    depends_on: [S2-A-01, S2-B-01]
+    paths: [src/writeskew/discovery/targets.py, tests/discovery/test_targets.py]
+    body: |
+      ## Goal
+      Find the two new shapes and skip the code that is already safe.
+
+      ## Rules
+      - **Duplicate creation:** SELECT on T filtered by columns K (e.g. `WHERE email = :e`), then INSERT into T in the same transaction, and no unique constraint or unique index covers K → target, class `duplicate_creation`, `checked_columns` = K.
+      - **Lost update:** SELECT a row of T, then UPDATE the same row setting column c to a bound parameter computed in the app → `lost_update` (when there is no INSERT elsewhere that would make it a limit overrun).
+      - **Protected, not a target:** `FOR UPDATE` / `FOR NO KEY UPDATE` / `FOR SHARE` on the read; `UPDATE ... SET c = c ± :x`; `UPDATE ... WHERE c >= :x` (conditional); `INSERT ... ON CONFLICT`; a unique index covering K; `SERIALIZABLE` isolation when the trace shows it (`SET TRANSACTION ISOLATION LEVEL`).
+
+      ## Steps
+      1. Extend `find_targets` with the catalog from S2-A-01.
+      2. New fixtures: regenerate traces for `/signup` and `/wallet/deposit` from Pawan's apps (extend `tests/fixtures/make_bookshop_fixtures.py` with a route argument).
+      3. Table-driven tests: one row per rule above, both "target" and "protected" variants.
+
+      ## Acceptance criteria
+      - [ ] Planted: 3 targets with the right classes. Clean: 0
+      - [ ] Every protection in the list has a test
+      - [ ] Fixture script regenerates all traces in one command
+
+      ## Check
+      `uv run pytest tests/discovery -q`
+
+  - id: S2-A-03
+    title: Seen values for boundaries, and route skip reasons
+    owner: tejas
+    lane: A
+    start: 2026-11-12
+    due: 2026-11-12
+    size: M
+    type: feature
+    fr: [FR-3, FR-10]
+    depends_on: [S1-A-03]
+    paths: [src/writeskew/discovery/dryrun.py, src/writeskew/discovery/__init__.py]
+    body: |
+      ## Goal
+      Give lane B everything it needs to seed boundaries without guessing, and tell the user why a route was not tested.
+
+      ## Steps
+      1. Before each dry-run request, read the current values of the rows that the request will touch. You know them only after the trace, so do it in two passes: dry run once on a snapshot, read the rows named in the UPDATE/DELETE WHERE parameters from the snapshot, then restore. Return them as `before_values: dict[str, Any]` keyed `table.column@pk` (internal; pass it to `seed.plan_limit_boundary`).
+      2. `boundary_plan()` in `SqlDiscovery` now calls lane B's pure planner with these values.
+      3. Routes that returned 4xx/5xx in the dry run get a `skip_reason` (internal) that the pipeline puts in the report: "no valid input (422)", "needs auth: add [auth]", "server error (500)".
+
+      ## Acceptance criteria
+      - [ ] Bookshop: `boundary_plan` for `/checkout` returns `stock = 1` for book 3 with no hard-coded values
+      - [ ] Skip reasons appear in the `ScanReport` (coordinate the field with Rafi; contract change if needed)
+
+      ## Check
+      `uv run pytest tests/discovery -q` and the Thursday integration run
+
+  - id: S2-A-04
+    title: Better dry-run inputs — examples, enums, formats, path params
+    owner: tejas
+    lane: A
+    start: 2026-11-13
+    due: 2026-11-13
+    size: M
+    type: feature
+    fr: [FR-3]
+    depends_on: [S1-A-03]
+    paths: [src/writeskew/discovery/inputs.py, tests/discovery/test_inputs.py]
+    body: |
+      ## Goal
+      More routes get a valid first request with no config, so fewer are skipped.
+
+      ## Steps
+      1. Move body building into `discovery/inputs.py`.
+      2. Support: `format: email` (`writeskew@example.com`), `uuid`, `date-time`, `minLength`/`minimum`, `pattern` (only simple ones; otherwise skip), nested objects, arrays (one item), `anyOf`/`oneOf` (first branch).
+      3. Path parameters: same FK heuristic as body fields (`/books/{book_id}` → an existing book).
+      4. Keep **identical copies**: every copy of a burst sends the same body. A duplicate email across copies is the point, not a bug in the tool.
+      5. Report how many changing routes got a 2xx in the dry run.
+
+      ## Acceptance criteria
+      - [ ] Table-driven tests for each format and keyword
+      - [ ] Bookshop: all 4 changing routes get 2xx in the dry run
+
+      ## Check
+      `uv run pytest tests/discovery/test_inputs.py -q`
+
+  # ---------------------------------------------------------------- B: Pawan
+  - id: S2-B-01
+    title: "Bookshop: plant duplicate creation, lost update and a nondeterministic route"
+    owner: pawan
+    lane: B
+    start: 2026-11-09
+    due: 2026-11-10
+    size: M
+    type: test
+    paths: [racebench/apps/bookshop/, racebench/apps/bookshop/planted/bugs.yaml]
+    body: |
+      ## Goal
+      RaceBench app 1 covers three classes and a trap for false alarms.
+
+      ## Steps
+      1. Planted:
+         - `POST /signup {email, name}`: `SELECT ... WHERE email = :e`; if none, INSERT. No unique constraint on `users.email`.
+         - `POST /wallet/deposit {amount}`: read the user's `wallets.balance`, add in Python, write it back.
+         - `POST /lottery`: inserts a `draws` row with `prize = random.choice([0, 0, 10])`. Same code in both twins (nondeterministic, not a race).
+      2. Clean twin: unique constraint on `users.email` (and catch `IntegrityError` → 409); `UPDATE wallets SET balance = balance + :amount`; lottery unchanged.
+      3. `bugs.yaml` in the planted app: for each bug, route, class, read file:line, write file:line. In the clean app: `bugs: []`.
+      4. Seed: wallets for every user. Keep the init idempotent.
+      5. Run the spike gate against `/signup` and `/wallet/deposit` with a quick script, to prove each bug is reachable with a burst before discovery depends on it.
+
+      ## Acceptance criteria
+      - [ ] Each planted bug reproduces at N = 2 in at least 8 of 10 bursts with a hand-written burst (paste the numbers)
+      - [ ] The clean twin shows 0 for the same bursts
+      - [ ] `bugs.yaml` matches the code lines exactly
+
+      ## Check
+      Your burst script's output in the PR.
+
+  - id: S2-B-02
+    title: Identities without config — detect common FastAPI auth
+    owner: pawan
+    lane: B
+    start: 2026-11-11
+    due: 2026-11-11
+    size: M
+    type: feature
+    fr: [FR-11]
+    depends_on: [S1-B-04]
+    paths: [src/writeskew/sandbox/identity.py, docs/adr/0007-identities.md]
+    body: |
+      ## Goal
+      Remove the need for `[auth]` in the common cases, so the "no config" goal of the PRD comes closer.
+
+      ## Steps
+      1. Read the OpenAPI `securitySchemes`. Support:
+         - no auth on the route → no headers
+         - OAuth2 password flow (`tokenUrl`, FastAPI's `OAuth2PasswordBearer`): create users through a sign-up route if one exists (`POST /signup`, `/register`, `/users` with email + password), else insert rows into the users table with a password hash only if the hash scheme is detectable (skip otherwise); then log in at `tokenUrl` and use `Authorization: Bearer <token>`
+         - API key header with a fixed value in the app's env (`.env.example`) → reuse it for all copies (same-user only)
+      2. Anything else → keep the clear "add `[auth]`" error from S1-B-04.
+      3. Write `docs/adr/0007-identities.md`: what is supported, what is not, and why we never read real credentials.
+
+      ## Acceptance criteria
+      - [ ] A test app with `OAuth2PasswordBearer` + `/signup` + `/token` gets 20 distinct tokens with no config
+      - [ ] The bookshop still works with its `[auth]` line
+      - [ ] ADR-0007 written
+
+      ## Check
+      `uv run pytest tests/sandbox -q -m docker -k identity`
+
+  - id: S2-B-03
+    title: Seeding for duplicate creation and lost update
+    owner: pawan
+    lane: B
+    start: 2026-11-12
+    due: 2026-11-12
+    size: M
+    type: feature
+    fr: [FR-10]
+    depends_on: [S2-B-01, S1-B-04]
+    paths: [src/writeskew/sandbox/seed.py, tests/sandbox/test_seed.py]
+    body: |
+      ## Goal
+      Each class starts from the state where the race can show.
+
+      ## Rules
+      - **Duplicate creation:** the value in `checked_columns` (e.g. the email in the body) must **not** exist before the run. Delete matching rows in the snapshot, or tell the pipeline to change the body to a fresh value (same value for every copy).
+      - **Lost update:** the row must exist (it does after the dry run); no limit. Record the starting value in `Boundary.reason` so the report can say "started at 100".
+      - **Limit overrun:** as in S1-B-04.
+
+      ## Steps
+      1. Extend `plan_*` functions; one per class, all pure, all unit-tested.
+      2. Pair with Tejas at Thursday integration: `boundary_plan()` picks the planner by `Target.likely_class`.
+
+      ## Acceptance criteria
+      - [ ] Unit tests for all three planners
+      - [ ] Gate run on Friday shows all three classes Reproduced
+
+      ## Check
+      `uv run pytest tests/sandbox/test_seed.py -q`
+
+  - id: S2-B-04
+    title: Held-out set, batch 1 (private) and e2e CI for the bookshop
+    owner: pawan
+    lane: B
+    start: 2026-11-13
+    due: 2026-11-13
+    size: M
+    type: test
+    paths: [.github/workflows/ci.yml]
+    body: |
+      ## Goal
+      Start the held-out benchmark that nobody tunes on, and make CI run the real scan.
+
+      ## Steps
+      1. Create the **private** repo `writeskew/racebench-heldout` (ask Rafi to create it; you are the only member with access besides the org owner).
+      2. Write 2 small FastAPI apps there, each with at least 2 planted bugs from different classes and a clean twin, in code shapes **different** from the public RaceBench (service layer, raw `text()` SQL, `session.execute(update(...))`, a dependency that loads the row). Add `bugs.yaml`.
+      3. Do not describe the code shapes in this public repo, in Linear, or in chat. In this PR, say only "batch 1: 2 apps, N bugs".
+      4. Public repo: add an `e2e` job to CI that runs `writeskew scan` on the bookshop planted (expect exit 1 and 3 findings) and clean (expect exit 0).
+
+      ## Acceptance criteria
+      - [ ] Private repo exists with 2 apps and `bugs.yaml` (Rafi confirms existence only, without looking)
+      - [ ] CI e2e job green on this PR
+
+      ## Check
+      The e2e job's log.
+
+  # ---------------------------------------------------------------- C + D: Rafi
+  - id: S2-C-01
+    title: Nondeterminism guard (FR-14) and duplicate counts in normalization
+    owner: rafi
+    lane: C
+    start: 2026-11-09
+    due: 2026-11-10
+    size: M
+    type: feature
+    fr: [FR-14, FR-16]
+    paths: [src/writeskew/oracle/normalize.py, src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py]
+    body: |
+      ## Goal
+      A route whose one-at-a-time result changes by itself is never reported as a race; duplicate values become visible to the oracle.
+
+      ## Steps
+      1. Run the one-at-a-time baseline twice (from the same snapshot). If the two `NormalizedState`s differ, add the route to `ScanReport.nondeterministic` and skip the bursts.
+      2. Normalization: `<t>.<c>.dupes` = number of rows minus number of distinct values, for text and integer columns that are not keys and have no unique constraint (use lane A's catalog when it merges; until then, all text columns).
+      3. Test with the bookshop `/lottery` (after S2-B-01 merges) and with a fake.
+
+      ## Acceptance criteria
+      - [ ] `/lottery` → nondeterministic, no finding
+      - [ ] Duplicate emails show as `users.email.dupes: 0 → 1` in the difference
+
+      ## Check
+      `uv run pytest tests/oracle -q`
+
+  - id: S2-C-02
+    title: Evidence levels, Suspected, and both identity modes
+    owner: rafi
+    lane: C
+    start: 2026-11-11
+    due: 2026-11-11
+    size: M
+    type: feature
+    fr: [FR-11, FR-18]
+    paths: [src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py]
+    body: |
+      ## Goal
+      Every target ends in exactly one evidence level, and both identity modes are tried.
+
+      ## Steps
+      1. For each target, run `same-user` then `many-users` (config order). Stop at the first mode that gives Reproduced; keep the rate per mode.
+      2. A target with 0 or 1 violations in all modes → `Suspected` finding (never fails the build), with its SQL pattern and lines.
+      3. `ScanReport.exit_code` must stay 0 when there are only Suspected findings: test it.
+
+      ## Acceptance criteria
+      - [ ] Tests for: Reproduced in mode 2 only; 1 of 10 → Suspected; 0 targets → empty report, exit 0
+
+      ## Check
+      `uv run pytest -q`
+
+  - id: S2-C-03
+    title: The timeline — who read what and who wrote what (FR-21)
+    owner: rafi
+    lane: C
+    start: 2026-11-12
+    due: 2026-11-12
+    size: L
+    type: feature
+    fr: [FR-21]
+    depends_on: [S1-A-02]
+    paths: [src/writeskew/oracle/timeline.py, tests/oracle/test_timeline.py]
+    body: |
+      ## Goal
+      Build `Finding.timeline` from the real SQL trace of the worst burst, replacing the illustrative one in the fixture.
+
+      ## Steps
+      1. Each copy in a burst gets its own `X-Writeskew-Request: b<burst>-c<copy>` header, so the hook tags its SQL.
+      2. After the worst burst, read its trace lines, keep the first two copies that both succeeded (for the "buyer A / buyer B" story), and emit `TimelineEvent`s: read (with the read value if known), write, commit, response. Times in ms from the first event.
+      3. Use `ts_ns` from the hook (same container, same clock). Note in the code that times across processes are comparable because they share the container's monotonic clock.
+      4. Regenerate `tests/fixtures/finding_ws001.json` with a real timeline from the bookshop (contract-fixture change: tag Javeria, her template uses it).
+
+      ## Acceptance criteria
+      - [ ] The bookshop timeline shows two reads before the first commit
+      - [ ] Fixture regenerated; `make check` green
+
+      ## Check
+      `uv run writeskew show WS-001` after S2-D-01, or a unit test on a recorded trace
+
+  - id: S2-D-01
+    title: HTML report and writeskew show
+    owner: rafi
+    lane: D
+    start: 2026-11-13
+    due: 2026-11-13
+    size: M
+    type: feature
+    fr: [FR-23, FR-21]
+    depends_on: [S2-E-03]
+    paths: [src/writeskew/output/html_report.py, src/writeskew/cli.py]
+    body: |
+      ## Goal
+      `writeskew report [--open]` writes one HTML file from Javeria's template, and `writeskew show WS-001` prints one finding with its timeline in the terminal.
+
+      ## Steps
+      1. `output/html_report.py`: render `report.html.j2` with the `ScanReport` (Jinja2, autoescape on). Inline everything; assert in a test that the output has no `http://` or `https://` resource loads.
+      2. `explanation`: fill lane E's template for the class (`output/explain/<class>.md`).
+      3. `cli.py report`: read `.writeskew/writeskew-findings.json`, write `.writeskew/writeskew-report.html`, `--open` uses `webbrowser`.
+      4. `cli.py show`: headline, rate, lines, differences, and the timeline as a two-column text table (buyer A | buyer B).
+      5. Update the stub task IDs in `cli.py` for the commands you made real.
+
+      ## Acceptance criteria
+      - [ ] Report renders from the fixture and from a real scan
+      - [ ] No external resource in the HTML (test)
+      - [ ] `show` output fits 100 columns
+
+      ## Check
+      `uv run writeskew report --open` after a scan
+
+  # ---------------------------------------------------------------- E: Javeria
+  - id: S2-E-01
+    title: Report visual design — summary, finding card, evidence badge
+    owner: javeria
+    lane: E
+    start: 2026-11-09
+    due: 2026-11-10
+    size: M
+    type: design
+    depends_on: [S1-E-02]
+    paths: [design/report-mock/]
+    body: |
+      ## Goal
+      Turn the S1 structure into the final visual design for everything except the timeline.
+
+      ## Steps
+      1. Evidence badge: Reproduced (fails the build), Suspected (note), Fix verified (pass). Shape + word + colour, never colour alone.
+      2. Difference table: metric in plain words ("orders created"), one at a time, at once, change. The metric names come from `NormalizedState` (e.g. `orders.count`); add a mapping rule for plain words in `design/report-mock/README.md`.
+      3. Code pointers: file:line as monospace, copy button (small inline JS is fine), the SQL folded by default.
+      4. Print stylesheet: the report should print on A4 without cut tables.
+
+      ## Acceptance criteria
+      - [ ] Mock updated; screenshots light/dark at 3 widths
+      - [ ] Rafi approves
+
+      ## Check
+      Print preview in the browser.
+
+  - id: S2-E-02
+    title: The timeline component
+    owner: javeria
+    lane: E
+    start: 2026-11-11
+    due: 2026-11-11
+    size: L
+    type: design
+    paths: [design/report-mock/]
+    body: |
+      ## Goal
+      The view that makes a race obvious: buyer A and buyer B on one time axis, both reading `stock = 1` before either one saves.
+
+      ## Steps
+      1. Design from `Finding.timeline` (`t_ms`, `request`, `action`, `detail`, `call_site`). Horizontal lanes on wide screens, vertical on phones.
+      2. Mark the **race window** (from each read to its commit) and the overlap where the bug happens.
+      3. Hover or focus on an event shows the code line. Keyboard reachable.
+      4. HTML + CSS first; JS only for hover detail. Respect `prefers-reduced-motion`.
+
+      ## Acceptance criteria
+      - [ ] Works with 2 and with 5 buyers
+      - [ ] A screen reader reads the events in time order (test with VoiceOver or NVDA, or the browser's accessibility tree)
+      - [ ] A developer who has never seen a race explains the bug from the picture alone (ask a classmate; note the result)
+
+      ## Check
+      Screenshots + the classmate note in the PR.
+
+  - id: S2-E-03
+    title: Ship the report template (Jinja2, single file)
+    owner: javeria
+    lane: E
+    start: 2026-11-12
+    due: 2026-11-12
+    size: M
+    type: feature
+    depends_on: [S2-E-01, S2-E-02]
+    paths: [src/writeskew/output/report/templates/report.html.j2, tests/output/test_template.py]
+    body: |
+      ## Goal
+      The mock becomes the template that the tool renders. Pair with Rafi at Thursday integration.
+
+      ## Steps
+      1. Convert `design/report-mock/index.html` to `report.html.j2`. The only input is `report` (a `ScanReport`). Use `{% for f in report.findings %}` and so on; no Python logic in the template beyond loops and conditions.
+      2. Inline the CSS (from `design/tokens.css`) and the small JS. No external URL anywhere.
+      3. A test (`tests/output/test_template.py`) renders the template with `tests/fixtures/scan_report_bookshop.json` and checks that the headline, the rate and both code lines appear. Your AI agent can write this test with you.
+
+      ## Acceptance criteria
+      - [ ] The template renders the fixture with no errors
+      - [ ] The rendered file looks the same as the mock (screenshots side by side)
+      - [ ] No external requests
+
+      ## Check
+      `uv run pytest tests/output -q`
+
+  - id: S2-E-04
+    title: Landing page — wireframe and copy
+    owner: javeria
+    lane: E
+    start: 2026-11-13
+    due: 2026-11-13
+    size: M
+    type: design
+    paths: [site/wireframe.md]
+    body: |
+      ## Goal
+      Decide what writeskew.dev says and in what order, before building it in Sprint 3.
+
+      ## Steps
+      1. Sections: hero (the one line + a real terminal output), the problem (one at a time vs. together; the burst simulation), how it works (6 steps), safety ("runs only in a sandbox on your machine"), install, for AI agents (MCP), FAQ, footer (GitHub, license).
+      2. Write all the copy in `site/wireframe.md`. Use the PRD and the problem statement; do not invent numbers or claims. Every number must be one we measured.
+      3. A low-fidelity wireframe (image or HTML boxes) for desktop and phone.
+
+      ## Acceptance criteria
+      - [ ] Copy complete for every section
+      - [ ] Every claim has a source (PRD section or measurement) in a comment
+      - [ ] Rafi approves
+
+      ## Check
+      Read the hero aloud to someone who doesn't code. Can they say what the tool does?
+
+stretch: []
