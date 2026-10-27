@@ -1,0 +1,142 @@
+[
+ {
+  "id": "fork",
+  "territory": "1 Impossible object",
+  "title": "Impossible fork",
+  "idea": "One solid block at the left end, two prongs at the right: one copy that became two orders. The pink line has nowhere to start, like the second order.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "crate",
+  "territory": "1 Impossible object",
+  "title": "Impossible crate",
+  "idea": "A crate whose back edge passes in front of its front edge: a box that cannot exist, like a stock of 1 with 18 orders.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "seen1",
+  "territory": "2 Captured race",
+  "title": "Eighteen ones",
+  "idea": "The 1 that all 18 buyers read, drawn once per real read and shifted by its real read time (burst 3, 113 to 122 ms). The smear is the race window.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "braid",
+  "territory": "2 Captured race",
+  "title": "Race braid",
+  "idea": "Each strand is one real request: it starts in the order the requests read the stock and ends in the order they committed. Every crossing is a request that overtook another.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "torn",
+  "territory": "3 Corrupted wordmark",
+  "title": "Torn write",
+  "idea": "Writer A wrote the top half of the word, writer B wrote the bottom half a moment later: a lost update in type. Reduced: the torn e.",
+  "box": [
+   526.5,
+   120.0
+  ]
+ },
+ {
+  "id": "overprint",
+  "territory": "3 Corrupted wordmark",
+  "title": "Two writes, one cell",
+  "idea": "write and skew collide: the s was written into the e's cell at the same moment. Where the two letters overlap, the data is gone, but the word still reads.",
+  "box": [
+   486.092,
+   120.0
+  ]
+ },
+ {
+  "id": "boxes",
+  "territory": "4 Terminal native",
+  "title": "Two transactions",
+  "idea": "Two transactions drawn with box-drawing characters: a double-line box and a single-line box that each start inside the other. The crossings are ╪ and ╫.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "braille",
+  "territory": "4 Terminal native",
+  "title": "Braille race",
+  "idea": "The real burst printed in Braille-pattern characters, which any terminal can show: one dot row per request, its read on the left, its commit to the right.",
+  "box": [
+   366.6,
+   257.0
+  ]
+ },
+ {
+  "id": "carets",
+  "territory": "5 Two cursors, one cell",
+  "title": "Two carets",
+  "idea": "Two text carets claim the same character, the 1, at the same moment; the slanted one is the late writer. They cross on the cell they both overwrite.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "pointer",
+  "territory": "5 Two cursors, one cell",
+  "title": "Two-headed pointer",
+  "idea": "One click, two requests: a pointer with two tips. It is the retry that charges a card twice, drawn as a cursor that should not exist.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "worm",
+  "territory": "6 Mascot",
+  "title": "Two-headed bookworm",
+  "idea": "One worm, two heads, one last book: both heads bite at the same moment. A creature that is one process with two requests.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "hands",
+  "territory": "6 Mascot",
+  "title": "Two hands, one book",
+  "idea": "Two hands close on the last book at the same moment; their fingers lock together on it. Neither hand let go, so the shop sold it twice.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "forks",
+  "territory": "Wildcard",
+  "title": "fork()",
+  "idea": "Two forks, one olive. A pun every developer gets (fork) and a scene everyone has lived: two hands on the last piece.",
+  "box": [
+   256,
+   256
+  ]
+ },
+ {
+  "id": "checks",
+  "territory": "Wildcard",
+  "title": "✓ + ✓ = ✗",
+  "idea": "Each request passes its test alone. Put the two check marks on top of each other and they make a cross.",
+  "box": [
+   256,
+   256
+  ]
+ }
+]

@@ -1,0 +1,43 @@
+{
+ "palettes": {
+  "p1": {
+   "a": "#3574E0",
+   "b": "#B26A00",
+   "f": "#D6336C"
+  },
+  "p2": {
+   "a": "#C2259E",
+   "b": "#D4670A",
+   "f": "#D93D57"
+  }
+ },
+ "themes": {
+  "light": {
+   "ink": "#1A1D21",
+   "bg": "#FFFFFF"
+  },
+  "dark": {
+   "ink": "#E6EDF3",
+   "bg": "#0D1117"
+  }
+ },
+ "mix": {
+  "p1": {
+   "light": "#253000",
+   "dark": "#C2AEE0"
+  },
+  "p2": {
+   "light": "#A10F06",
+   "dark": "#F57DA2"
+  }
+ },
+ "c3_cut": {
+  "angle_deg": 70.0,
+  "width": 96.0
+ },
+ "c2_cell": {
+  "pad": 95.0,
+  "radius_of_side": 0.2,
+  "wedge_out": 60.0
+ }
+}

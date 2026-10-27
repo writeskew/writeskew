@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>writeskew icon: the impossible fork</title>
+  <path fill="currentColor" d="M124.8 130.05L439.68 130.05L439.68 161.54L124.8 161.54Z"/>
+  <path fill="currentColor" d="M242.88 203.52L439.68 203.52L439.68 235.01L242.88 235.01Z"/>
+  <path fill="currentColor" d="M46.08 276.99L439.68 276.99L439.68 308.48L46.08 308.48Z"/>
+  <path fill="currentColor" d="M46.08 350.46L439.68 350.46L439.68 381.95L46.08 381.95Z"/>
+  <path fill="currentColor" d="M124.8 130.05L161.54 130.05L82.82 276.99L46.08 276.99Z"/>
+  <path fill="currentColor" d="M46.08 276.99L89.38 276.99L89.38 381.95L46.08 381.95Z"/>
+  <path fill="currentColor" d="M439.68 130.05a26.24 52.48 0 1 1 0 104.96a26.24 52.48 0 1 1 0 -104.96Z"/>
+  <path fill="currentColor" d="M439.68 276.99a26.24 52.48 0 1 1 0 104.96a26.24 52.48 0 1 1 0 -104.96Z"/>
+</svg>

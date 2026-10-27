@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept G: race window</title>
+  <!-- the read moment: neutral, follows the text colour -->
+  <path fill="currentColor" d="M4 10a2 2 0 0 1 4 0v44a2 2 0 0 1-4 0z"/>
+  <!-- buyer A -->
+  <path fill="#3574E0" d="M18 12h16a6 6 0 0 1 0 12H18a6 6 0 0 1 0-12z"/>
+  <!-- buyer B: reads a little later, inside the same window -->
+  <path fill="#B26A00" d="M26 40h8a6 6 0 0 1 0 12h-8a6 6 0 0 1 0-12z"/>
+  <!-- failure: both writes land on the same moment -->
+  <path fill="#D6336C" d="M48 10a6 6 0 0 1 12 0v44a6 6 0 0 1-12 0z"/>
+</svg>

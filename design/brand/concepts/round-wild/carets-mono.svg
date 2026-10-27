@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: two carets, one cell</title>
+  <path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10" d="M64 32H192V224H64Z"/>
+  <path fill="currentColor" d="M99.8 186V163.2H130.6V94.4H99.6V71.8Q110.6 71.8 117.6 70.6Q124.6 69.4 129.2 65.3Q133.8 61.2 137.2 52.4H158.4V163.2H184.8V186Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="round" d="M100 56V200M86 56H114M86 200H114"/>
+  <path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="round" d="M122 56L100 200"/>
+  <path fill="currentColor" d="M95.5 184a7 7 0 1 1 14 0a7 7 0 1 1 -14 0Z"/>
+</svg>

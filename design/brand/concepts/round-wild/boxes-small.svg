@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew wild: two transactions</title>
+  <path fill="none" stroke="#3574E0" stroke-width="4" stroke-linecap="square" stroke-linejoin="round" d="M6 6H34V38H6Z"/>
+  <path fill="none" stroke="#3574E0" stroke-width="2" stroke-linecap="square" stroke-linejoin="round" d="M14 14H26V30H14Z"/>
+  <path fill="none" stroke="#B26A00" stroke-width="4" stroke-linecap="square" stroke-linejoin="round" d="M22 22H58V58H22Z"/>
+  <path fill="#D6336C" d="M32 20L36 20L36 24L32 24Z"/>
+  <path fill="#D6336C" d="M20 36L24 36L24 40L20 40Z"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept B: double write (one colour)</title>
+  <!-- even-odd: the overlap is a hole, the update that got lost -->
+  <path fill="currentColor" fill-rule="evenodd" d="M13.5 12H45.5L38.5 40H6.5ZM25.5 24H57.5L50.5 52H18.5Z"/>
+</svg>

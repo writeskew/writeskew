@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: fork()</title>
+  <path fill="#3574E0" transform="translate(122 168) rotate(145) scale(1) translate(0 62)" d="M-17 -62L-11 -62L-11 -22L-17 -22ZM-7.67 -62L-1.67 -62L-1.67 -22L-7.67 -22ZM1.67 -62L7.67 -62L7.67 -22L1.67 -22ZM11 -62L17 -62L17 -22L11 -22ZM-17 -22L17 -22L17 -6L-17 -6ZM-5 -6L5 -6L5 90L-5 90Z"/>
+  <path fill="#B26A00" transform="translate(134 168) rotate(-145) scale(1) translate(0 62)" d="M-17 -62L-11 -62L-11 -22L-17 -22ZM-7.67 -62L-1.67 -62L-1.67 -22L-7.67 -22ZM1.67 -62L7.67 -62L7.67 -22L1.67 -22ZM11 -62L17 -62L17 -22L11 -22ZM-17 -22L17 -22L17 -6L-17 -6ZM-5 -6L5 -6L5 90L-5 90Z"/>
+  <path fill="#D6336C" d="M102 172a26 26 0 1 1 52 0a26 26 0 1 1 -52 0Z"/>
+</svg>

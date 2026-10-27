@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew wild: two-headed bookworm</title>
+  <path fill="currentColor" d="M23 24L41 24L41 47L23 47Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M17.5 24V44C17.5 58 46.5 58 46.5 44V24"/>
+  <path fill="currentColor" d="M10.5 22a7 7 0 1 1 14 0a7 7 0 1 1 -14 0ZM15.5 21a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"/>
+  <path fill="currentColor" d="M39.5 22a7 7 0 1 1 14 0a7 7 0 1 1 -14 0ZM44.5 21a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"/>
+</svg>

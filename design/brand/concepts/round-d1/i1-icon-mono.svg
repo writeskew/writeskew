@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>writeskew icon I1: the fork, full illusion</title>
+  <g transform="translate(256 256) rotate(-42) scale(0.9) translate(-215 -256)">
+  <path fill="currentColor" d="M134 133L360 133L360 163L134 163Z"/>
+  <path fill="currentColor" d="M235 205L360 205L360 235L235 235Z"/>
+  <path fill="currentColor" d="M96.54 277L360 277L360 307L96.54 307Z"/>
+  <path fill="currentColor" d="M70 349L360 349L360 379L70 379Z"/>
+  <path fill="currentColor" d="M134 133L168.5 133L104.5 379L70 379Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="24" d="M360 133a36.72 51 0 1 1 0 102a36.72 51 0 1 1 0 -102Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="24" d="M360 277a36.72 51 0 1 1 0 102a36.72 51 0 1 1 0 -102Z"/>
+  </g>
+</svg>

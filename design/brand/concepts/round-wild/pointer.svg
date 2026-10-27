@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: two-headed pointer</title>
+  <path fill="currentColor" d="M56 32L104 80L104 32L200 128L152 128L184 200L156 212L128 148L56 196Z"/>
+  <path fill="#3574E0" d="M56 32L104 80L56 80Z"/>
+  <path fill="#B26A00" d="M104 32L152 80L104 80Z"/>
+</svg>

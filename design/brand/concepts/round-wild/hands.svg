@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>writeskew wild: two hands, one book</title>
+  <path fill="#D6336C" d="M112 64L144 64L144 192L112 192Z"/>
+  <path fill="#3574E0" d="M22 104L78 104L78 152L22 152Z"/>
+  <path fill="none" stroke="#3574E0" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M74 104H124"/>
+  <path fill="none" stroke="#3574E0" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M74 144H124"/>
+  <path fill="#B26A00" d="M178 104L234 104L234 152L178 152Z"/>
+  <path fill="none" stroke="#B26A00" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M182 124H132"/>
+  <path fill="none" stroke="#B26A00" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M182 164H132"/>
+</svg>
