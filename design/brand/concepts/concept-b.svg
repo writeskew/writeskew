@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept B: double write</title>
+  <!-- buyer A's write -->
+  <path fill="#3574E0" d="M13.5 12H45.5L38.5 40H6.5Z"/>
+  <!-- buyer B's write, skewed in time -->
+  <path fill="#B26A00" d="M25.5 24H57.5L50.5 52H18.5Z"/>
+  <!-- failure: the part both writes claim -->
+  <path fill="#D6336C" d="M25.5 24H42.5L38.5 40H21.5Z"/>
+</svg>

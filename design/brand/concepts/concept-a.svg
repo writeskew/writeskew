@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept A: race window</title>
+  <!-- buyer A: starts first -->
+  <path fill="#3574E0" d="M10 12h24a6 6 0 0 1 0 12H10a6 6 0 0 1 0-12z"/>
+  <!-- buyer B: starts later, still inside the window -->
+  <path fill="#B26A00" d="M22 40h12a6 6 0 0 1 0 12H22a6 6 0 0 1 0-12z"/>
+  <!-- failure: both writes land on the same moment -->
+  <path fill="#D6336C" d="M48 10a6 6 0 0 1 12 0v44a6 6 0 0 1-12 0z"/>
+</svg>
