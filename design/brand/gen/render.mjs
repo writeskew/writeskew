@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
 
 async function page(input, output, width, height) {
   const browser = await chromium.launch();
-  const p = await browser.newPage({ viewport: { width: +width, height: +(height || 800) } });
+  const p = await browser.newPage({ viewport: { width: +width, height: +(height || 120) } });
   p.on('pageerror', (e) => console.error('pageerror:', e.message));
   await p.goto('file://' + resolve(input));
   await p.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
