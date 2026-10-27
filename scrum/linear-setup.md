@@ -1,5 +1,7 @@
 # Linear setup (after the GitHub issues exist)
 
+**Status, 27 Oct 2026:** done — workspace `linear.app/writeskew`, team `writeskew` (key `SKEW`, IST), T-shirt estimates, 1-week cycles from Mon 2 Nov (6 auto-created, auto-add started/completed issues on, active issues off), project "v0.1.0 race bugs" (1 Nov → 6 Dec, lead Rafi, Gate 1–5 milestones). **Still to do:** invite the team (§1), connect GitHub Issues sync (§4), views (§5). The 4 onboarding sample issues from Linear can be deleted.
+
 Linear is the planning view: cycles, burndown, velocity. GitHub stays the source of task state, and the repo YAML stays the source of task specs ([ADR-0002](../docs/adr/0002-tracking-github-linear-notion.md)). Agents never need Linear.
 
 ## 1. Workspace and team
