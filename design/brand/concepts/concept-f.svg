@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept F: overshoot</title>
+  <!-- one at a time: the result a correct app allows (neutral, follows the text colour) -->
+  <path fill="currentColor" d="M14 16H32V28H14a6 6 0 0 1 0-12z"/>
+  <!-- all at once: the same result ... -->
+  <path fill="currentColor" d="M14 36H32V48H14a6 6 0 0 1 0-12z"/>
+  <!-- failure: ... and then more than any serial order can give -->
+  <path fill="#D6336C" d="M36 36H50a6 6 0 0 1 0 12H36z"/>
+</svg>

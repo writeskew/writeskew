@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>writeskew concept D: shared middle</title>
+  <!-- buyer A: the top half of the s -->
+  <path fill="#3574E0" d="M16.8 8H56.8L54.4 20H46.4L47.2 16H23.2L20.8 28H12.8Z"/>
+  <!-- buyer B: the bottom half of the s -->
+  <path fill="#B26A00" d="M43.2 36H51.2L47.2 56H7.2L9.6 44H17.6L16.8 48H40.8Z"/>
+  <!-- failure: the middle stroke both halves claim -->
+  <path fill="#D6336C" d="M12.8 28H52.8L51.2 36H11.2Z"/>
+</svg>
