@@ -5,8 +5,9 @@
 //       page sets document.body.dataset.ready = "1".
 //   node design/brand/gen/render.mjs raster <in.svg> <WxH> [ink]
 //       Rasterise an SVG to W x H pixels and print the RGBA pixels as JSON (for CLI banners).
-//   node design/brand/gen/render.mjs frames <in.svg> <out-prefix> <WxH> <t1,t2,...> [bg]
-//       Pause an animated SVG at each time (seconds) and save one PNG per frame.
+//   node design/brand/gen/render.mjs frames <in.svg> <out-prefix> <WxH> <t1,t2,...> [bg] [motion]
+//       Pause an animated SVG (SMIL or CSS) at each time (seconds) and save one PNG per frame.
+//       motion "reduce" renders as a browser with prefers-reduced-motion would.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -43,18 +44,22 @@ async function raster(input, size, ink = '#1A1D21') {
   await browser.close();
 }
 
-async function frames(input, prefix, size, times, bg = '#FFFFFF') {
+async function frames(input, prefix, size, times, bg = '#FFFFFF', motion = 'no-preference') {
   const svg = readFileSync(input, 'utf8');
   const browser = await chromium.launch();
   const [w, h] = size.split('x').map(Number);
-  const p = await browser.newPage({ viewport: { width: w, height: h } });
+  const p = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: motion });
   await p.setContent(`<body style="margin:0;background:${bg}">` +
     svg.replace('<svg ', `<svg id="m" width="${w}" height="${h}" `) + '</body>');
   for (const [i, t] of times.split(',').entries()) {
     await p.evaluate((tt) => {
       const m = document.getElementById('m');
-      m.pauseAnimations();
+      m.pauseAnimations(); // SMIL
       m.setCurrentTime(tt);
+      for (const a of document.getAnimations()) { // CSS animations
+        a.pause();
+        a.currentTime = tt * 1000;
+      }
     }, +t);
     await p.waitForTimeout(50);
     await p.screenshot({ path: `${prefix}-${i}.png`, clip: { x: 0, y: 0, width: w, height: h } });

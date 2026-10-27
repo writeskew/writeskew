@@ -15,8 +15,10 @@ Scripts that make the wild-round mark concepts in `../concepts/round-wild/`. Run
 | 9. D1 refinement gates | `python design/brand/gen/refine_sheet.py` | Playwright | banners, `round-d1/sheet.png` |
 | 10. Glyph round marks | `uv run --with fonttools --with skia-pathops python design/brand/gen/glyph.py --font <800.woff>` | fontTools and skia-pathops (build tools: boolean operations on the real outlines) | `../concepts/round-glyph/` glyphs, hinted 16 and 32 px icons, wordmarks; `data/glyph-metrics.json` |
 | 11. Glyph round gates | `python design/brand/gen/glyph_sheet.py --icons <simple-icons>/icons` | Playwright; the simple-icons SVGs (CC0) for the era test, not committed | banners, `round-glyph/sheet.png` |
+| 12. Colour round marks | `uv run --with fonttools --with skia-pathops python design/brand/gen/colour.py --font <800.woff>` | Same as step 10 | `../concepts/round-colour/` C1, C2, C3 × P1, P2 (light and dark), one-colour versions, `c2-p2-motion.svg`; `data/colour.json` |
+| 13. Colour round gates | `python design/brand/gen/colour_sheet.py --icons <simple-icons>/icons` | Playwright; the simple-icons SVGs (CC0), with `slack.svg` from simple-icons 10.4.0 (later versions dropped it), not committed | banners, `round-colour/sheet.png` |
 
-Steps 1 and 2 are already done: `data/` holds their output, so steps 3 to 9 and 11 need no database and no font tools. Step 10 reads the font file itself.
+Steps 1 and 2 are already done: `data/` holds their output, so steps 3 to 9, 11 and 13 need no database and no font tools. Steps 10 and 12 read the font file itself.
 
 The race in `data/race.json` was captured on 27 October 2026 from a local copy of the planted bookshop (`racebench/apps/bookshop/planted`, 4 workers, PostgreSQL 16, N = 20, 10 bursts). Burst 3: 18 requests read stock = 1 within 9 ms, then all 18 committed an order. `data/gate.json` is the gate's own JSON for the same run. PostgreSQL logs time to the millisecond, so `capture_race.py` keeps the log line number to order events inside one millisecond.
 
