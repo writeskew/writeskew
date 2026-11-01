@@ -11,7 +11,7 @@ writeskew is an open-source CLI that finds data-corruption bugs that only appear
 | Member | Say | GitHub | Lanes |
 |---|---|---|---|
 | Rafi (Product Owner) | "I am Rafi" | Mustaqeem-Rafi | C Execution and oracle, D Output and agents |
-| Tejas | "I am Tejas" | tejas38206 | A Discovery |
+| Tejas | "I am Tejas" | theo-73 | A Discovery |
 | Pawan | "I am Pawan" | Pawanrudupa | B Sandbox, CI and RaceBench |
 | Javeria | "I am Javeria" | Javeria-taj | E Experience (design, report UI, site, docs, demo) |
 

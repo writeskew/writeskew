@@ -17,7 +17,7 @@ Public from day one is the plan (the PRD's "work in public"). If you want it pri
 ## 2. Add the team
 
 ```bash
-for u in tejas38206 Pawanrudupa Javeria-taj; do
+for u in theo-73 Pawanrudupa Javeria-taj; do
   gh api -X PUT "orgs/writeskew/memberships/$u" -f role=member
 done
 # Org → Teams → create "core" with all four; give "core" Write access to writeskew/writeskew.

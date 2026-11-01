@@ -1,6 +1,6 @@
 # Shaik Mohammed Mustaqeem Rafi — @Mustaqeem-Rafi
 
-Lanes: C Execution and oracle, D Output and agents. Roles: product-owner, maintainer. Default reviewer: @tejas38206.
+Lanes: C Execution and oracle, D Output and agents. Roles: product-owner, maintainer. Default reviewer: @theo-73.
 
 Every day: open your AI agent in the repo and say **"I am Rafi. Do today's task."** (or run `make today WHO=rafi`).
 
