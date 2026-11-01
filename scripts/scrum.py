@@ -520,6 +520,7 @@ def write_calendar(plan: Plan, root: Path = ROOT) -> None:
                             if len(t.days()) > 1
                             else ""
                         )
+
                         for t in s.tasks
                         if t.owner == m.id and d in t.days()
                     ]
@@ -536,7 +537,7 @@ def write_calendar(plan: Plan, root: Path = ROOT) -> None:
             lines += ["**Stretch pool** (only when the sprint's own tasks are done):", ""]
             lines += [f"- {link(t)} {t.title} — {plan.members[t.owner].name}" for t in stretch]
             lines.append("")
-    (root / "scrum" / "CALENDAR.md").write_text("\n".join(lines) + "\n")
+    (root / "scrum" / "CALENDAR.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     out = root / "scrum" / "members"
     out.mkdir(exist_ok=True)
@@ -570,7 +571,7 @@ def write_calendar(plan: Plan, root: Path = ROOT) -> None:
             ml.append(
                 f"| {when} | {link(t)} {t.title} | {t.size} | {', '.join(t.depends_on) or '—'} |"
             )
-        (out / f"{m.id}.md").write_text("\n".join(ml) + "\n")
+        (out / f"{m.id}.md").write_text("\n".join(ml) + "\n", encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- github
@@ -717,9 +718,9 @@ def github(plan: Plan, what: str, repo: str, apply: bool) -> None:
                     r = _gh(args, apply, input_text=body)
                     if apply and r.returncode == 0:
                         imap[t.id] = int(r.stdout.strip().rstrip("/").split("/")[-1])
-                        ISSUE_MAP.write_text(
-                            json.dumps(dict(sorted(imap.items())), indent=2) + "\n"
-                        )
+                        ISSUE_MAP.write_text(json.dumps(dict(sorted(imap.items())), indent=2) + "\n", encoding="utf-8")
+
+
                 elif pass_no == 2 or not apply:
                     _gh(
                         [

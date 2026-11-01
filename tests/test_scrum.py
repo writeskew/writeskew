@@ -44,7 +44,7 @@ def test_every_member_has_work_every_workday(plan) -> None:
             d += dt.timedelta(1)
 
 
-@pytest.mark.parametrize("who", ["tejas", "Tejas", "@tejas38206", "TEJAS38206"])
+@pytest.mark.parametrize("who", ["tejas", "Tejas", "@theo-73", "THEO-73", "@tejas38206", "TEJAS38206"])
 def test_member_lookup(plan, who) -> None:
     assert plan.member(who).id == "tejas"
 
@@ -78,7 +78,7 @@ def test_weekend_has_no_task(plan) -> None:
 
 def test_branch_and_pr_title(plan) -> None:
     t = plan.tasks["S1-A-01"]
-    assert t.branch("tejas38206").startswith("tejas38206/s1-a-01-")
+    assert t.branch("theo-73").startswith("theo-73/s1-a-01-")
     assert t.pr_title().endswith("[S1-A-01]")
     assert scrum.TASK_ID.search(t.pr_title())
 

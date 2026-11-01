@@ -13,13 +13,13 @@ members:
     aliases: [mustaqeem, rafi, smr]
     lanes: [C, D]
     roles: [product-owner, maintainer]
-    reviewer: tejas38206          # default reviewer for lane C PRs
+    reviewer: theo-73          # default reviewer for lane C PRs
     reviewer_by_lane: { D: Pawanrudupa }
 
   - id: tejas
     name: Tejas
-    github: tejas38206
-    aliases: [tejas]
+    github: theo-73
+    aliases: [tejas, theo-73, tejas38206]
     lanes: [A]
     roles: [maintainer]
     reviewer: Mustaqeem-Rafi
@@ -30,7 +30,7 @@ members:
     aliases: [pawan, pawanrudupa]
     lanes: [B]
     roles: [maintainer, heldout-author]
-    reviewer: tejas38206
+    reviewer: theo-73
 
   - id: javeria
     name: Javeria

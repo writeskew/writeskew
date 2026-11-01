@@ -7,7 +7,7 @@ Four people, five one-week sprints, one demo on **Sunday 6 December 2026**. This
 | Person | GitHub | Lanes | Also |
 |---|---|---|---|
 | Rafi | @Mustaqeem-Rafi | C Execution and oracle · D Output and agents | Product Owner, org owner, releases |
-| Tejas | @tejas38206 | A Discovery | |
+| Tejas | @theo-73 | A Discovery | |
 | Pawan | @Pawanrudupa | B Sandbox, CI and RaceBench | Writes the held-out set (private) |
 | Javeria | @Javeria-taj | E Experience: design, report UI, landing page, docs site, demo | |
 
