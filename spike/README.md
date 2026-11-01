@@ -83,6 +83,16 @@ Data for the open question on burst defaults: detect with small bursts (N = 2 to
 
 **4. Warm-up helps a little at N = 5, not at N = 20.** Keep it as an option, not a default.
 
+**5. A cold app hides the race: open the database connections first (1 Nov 2026, Docker).** Each uvicorn worker has its own SQLAlchemy pool, and the pool starts empty. A request that has to open a new PostgreSQL connection (TCP, backend start, SCRAM auth, pre-ping) reaches its read a few ms late. That is longer than the read-to-commit window, so the other request commits first and the burst misses. In CI the N = 2 gate found the race in about 72% of bursts (57 of 80 over 8 runs), and burst 1 missed in 7 of those 8 runs, so the ≥ 8 of 10 gate passed only 3 times. Measured on a laptop:
+
+| Run on a fresh app | Found | New app→database connections during the run |
+|---|---|---|
+| N = 2 gate, cold | 7 / 10 | 4 |
+| same gate after one `--n 20 --bursts 3` run | 10 / 10 | 0 |
+| N = 2, after the N = 20 warm-up, 3 fresh starts | 60 / 60 | — |
+
+`--warmup` (Finding 4) cannot fix this: it sends `GET /health`, which never touches the database. CI now runs a throwaway `--n 20 --bursts 3 --need 0` gate before each measured gate. The real burst engine should do the same through the route under test (task S1-C-01).
+
 ## Not done yet (week 1)
 
 - Run `spike/ws up / doctor / gate` in Docker on a real machine. Docker Hub is blocked in the sandbox where this was written, so the images were never built. `docker compose config` on the merged files is checked: every service is on the internal network only, and no ports are published.
