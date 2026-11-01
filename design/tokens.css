@@ -1,0 +1,120 @@
+/*
+ * writeskew design tokens. Shared by the HTML report, the landing page and the docs.
+ * Direction: Overprint. The page is warm paper; buyer A and buyer B are two riso ink plates;
+ * where their writes collide, the failure colour shows. Rules and measured contrast are in
+ * design/brand.md. Check every pair after a change: uv run python design/contrast.py
+ *
+ * Every colour is a plain hex value (no color-mix) so the contrast table is exact.
+ * The dark values appear twice, for the OS setting and for [data-theme="dark"];
+ * design/contrast.py fails if the two copies differ.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals: paper to ink. All text is ink, ink-muted or ink-subtle. */
+  --paper: #F7F4EE;          /* page */
+  --paper-raised: #FDFBF7;   /* cards, panels */
+  --paper-sunken: #EEEAE2;   /* code, inputs, the timeline track */
+  --rule: #DDD7CC;           /* hairlines and dividers (decoration, not a boundary) */
+  --rule-strong: #80786B;    /* borders that mark a boundary, axis lines, icons */
+  --ink: #1A1D21;            /* text, the mark's cell */
+  --ink-muted: #57524A;      /* secondary text */
+  --ink-subtle: #6B655B;     /* captions, axis labels, placeholders */
+
+  /* Brand inks: graphics and large text only, never normal text (brand.md). */
+  --buyer-a: #C2259E;        /* magenta plate: the first write */
+  --buyer-b: #D4670A;        /* orange plate: the second write */
+  --buyer-a-tint: #93237B;   /* buyers C, E, ...: a second strength of plate A */
+  --buyer-b-tint: #A05210;   /* buyers D, F, ...: a second strength of plate B */
+  --failure: #D93D57;        /* the break: race window, violated metric */
+  --pass: #08716B;           /* fix verified, no finding */
+
+  /* Washes: 8 % of an ink on paper. Text on a wash is ink. */
+  --buyer-a-wash: #F3E3E8;
+  --buyer-b-wash: #F4E9DC;
+  --failure-wash: #F5E5E2;
+  --pass-wash: #E4EAE4;
+
+  /* Solid fills that carry text (badges): text on them is --on-solid. */
+  --failure-solid: #B02842;
+  --pass-solid: #08716B;
+  --on-solid: #F7F4EE;
+
+  /* Overprint: how lane bars meet. Meaning never depends on it; the overlap is also
+     painted with --failure, hatched and labelled. */
+  --overprint: multiply;
+
+  --focus: #1A1D21;
+  --selection: #F3E3E8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --paper: #11100E;
+    --paper-raised: #1A1916;
+    --paper-sunken: #0A0908;
+    --rule: #2E2C28;
+    --rule-strong: #6E6A62;
+    --ink: #E6EDF3;
+    --ink-muted: #B4B0A8;
+    --ink-subtle: #9C978E;
+
+    --buyer-a: #C2259E;
+    --buyer-b: #D4670A;
+    --buyer-a-tint: #CC5DB6;
+    --buyer-b-tint: #D98D4B;
+    --failure: #D93D57;
+    --pass: #2BA89C;
+
+    --buyer-a-wash: #34142B;
+    --buyer-b-wash: #38210D;
+    --failure-wash: #39191D;
+    --pass-wash: #162E2A;
+
+    --failure-solid: #E46A80;
+    --pass-solid: #2BA89C;
+    --on-solid: #11100E;
+
+    --overprint: normal;
+
+    --focus: #E6EDF3;
+    --selection: #34142B;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #11100E;
+  --paper-raised: #1A1916;
+  --paper-sunken: #0A0908;
+  --rule: #2E2C28;
+  --rule-strong: #6E6A62;
+  --ink: #E6EDF3;
+  --ink-muted: #B4B0A8;
+  --ink-subtle: #9C978E;
+
+  --buyer-a: #C2259E;
+  --buyer-b: #D4670A;
+  --buyer-a-tint: #CC5DB6;
+  --buyer-b-tint: #D98D4B;
+  --failure: #D93D57;
+  --pass: #2BA89C;
+
+  --buyer-a-wash: #34142B;
+  --buyer-b-wash: #38210D;
+  --failure-wash: #39191D;
+  --pass-wash: #162E2A;
+
+  --failure-solid: #E46A80;
+  --pass-solid: #2BA89C;
+  --on-solid: #11100E;
+
+  --overprint: normal;
+
+  --focus: #E6EDF3;
+  --selection: #34142B;
+}
