@@ -33,3 +33,14 @@ Fields to show, with one caution each:
 - `smallest_n` (2) is strong evidence: "it fails with as few as 2 buyers". Show it when it is present; hide the line when it is null.
 - `read_sql` and `write_sql` keep their `%(pk_1)s` placeholders. Show them as they are, in a code block, with one gloss line: "`%(…)s` is a value filled in at run time".
 - `test_path` should come with the command to run it: `uv run pytest tests/writeskew/test_ws_001_checkout.py`.
+
+## References
+
+Links only; no images from these are committed. Each one is here for one thing writeskew should learn from it.
+
+- [Bartosz Ciechanowski](https://ciechanow.ski/): explains a mechanism by letting you move it. The model for the draggable race window: one control, and the picture answers at once.
+- [Jepsen analyses](https://jepsen.io/analyses): concurrency bugs reported from evidence. Every claim points to a history you can check. The model for "evidence, never confidence".
+- [Perfetto UI](https://ui.perfetto.dev/): many tracks on one time axis, with zoom from nanoseconds to seconds. The model for a timeline that must hold 2 buyers or 20.
+- [Up and Down the Ladder of Abstraction](https://worrydream.com/LadderOfAbstraction/) (Bret Victor): move from one concrete run to the pattern across all runs. The model for going from "buyer A and buyer B" to "9 of 10 bursts".
+- [Parable of the Polygons](https://ncase.me/polygons/) (Vi Hart and Nicky Case): a simulation you play before you are told the lesson. The model for "ten buyers, one book".
+- [Stencil riso colour library](https://www.stencil.wiki/colors): the riso ink plates behind the brand's magenta and orange, and how they overprint. The model for the tokens' overprint rule.
