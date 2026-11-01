@@ -44,7 +44,10 @@ def test_every_member_has_work_every_workday(plan) -> None:
             d += dt.timedelta(1)
 
 
-@pytest.mark.parametrize("who", ["tejas", "Tejas", "@theo-73", "THEO-73", "@tejas38206", "TEJAS38206"])
+@pytest.mark.parametrize(
+    "who",
+    ["tejas", "Tejas", "@theo-73", "THEO-73", "@tejas38206", "TEJAS38206"],
+)
 def test_member_lookup(plan, who) -> None:
     assert plan.member(who).id == "tejas"
 

@@ -520,7 +520,6 @@ def write_calendar(plan: Plan, root: Path = ROOT) -> None:
                             if len(t.days()) > 1
                             else ""
                         )
-
                         for t in s.tasks
                         if t.owner == m.id and d in t.days()
                     ]
@@ -718,8 +717,10 @@ def github(plan: Plan, what: str, repo: str, apply: bool) -> None:
                     r = _gh(args, apply, input_text=body)
                     if apply and r.returncode == 0:
                         imap[t.id] = int(r.stdout.strip().rstrip("/").split("/")[-1])
-                        ISSUE_MAP.write_text(json.dumps(dict(sorted(imap.items())), indent=2) + "\n", encoding="utf-8")
-
+                        ISSUE_MAP.write_text(
+                            json.dumps(dict(sorted(imap.items())), indent=2) + "\n",
+                            encoding="utf-8",
+                        )
 
                 elif pass_no == 2 or not apply:
                     _gh(
