@@ -118,3 +118,96 @@
   --focus: #E6EDF3;
   --selection: #34142B;
 }
+
+/* Type, space, shape, timeline and motion. The same in both themes. */
+:root {
+  /* Atkinson Hyperlegible Next and Mono (SIL OFL 1.1). The report embeds a subset or
+     falls back to the system stack; it never loads a font from the network. */
+  --font-sans: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    Consolas, "Liberation Mono", monospace;
+
+  /* Scale: perfect fourth (1.333) from 16 px. WCAG large text is >= 24 px, or >= 18.66 px
+     bold: --text-lg and up always count; --text-md counts only when bold. */
+  --text-xs: 0.8125rem;   /* 13 px: axis labels, the smallest text anywhere */
+  --text-sm: 0.875rem;    /* 14 px: captions, code in tables */
+  --text-base: 1rem;      /* 16 px: body */
+  --text-md: 1.333rem;    /* 21 px: lead, section labels */
+  --text-lg: 1.777rem;    /* 28 px: section titles */
+  --text-xl: 2.369rem;    /* 38 px: page title */
+  --text-2xl: 3.157rem;   /* 51 px: the headline number */
+  --text-display: clamp(3.157rem, 1.6rem + 6vw, 5.61rem); /* 51 to 90 px: "14 orders" */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --weight-heavy: 800;    /* the wordmark's weight; display and the headline only */
+
+  --leading-display: 1.05;
+  --leading-heading: 1.2;
+  --leading-body: 1.55;
+  --leading-code: 1.6;
+
+  --tracking-display: -0.025em;
+  --tracking-label: 0.06em;  /* small upper-case labels: BUYER A, RACE WINDOW */
+  --measure: 68ch;           /* longest line of prose */
+  --numeric: tabular-nums;   /* every number that lines up: timings, counts, money */
+
+  /* Space: the number is the size in multiples of 4 px. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem); /* page side margin: 16 px at 360 px wide */
+
+  /* Shape. The mark's cell has a corner radius of one fifth of its side, so a part's radius
+     is about one fifth of its height, capped at --radius-3 for large containers. */
+  --radius-1: 4px;     /* badges and chips, ~20 px tall */
+  --radius-2: 8px;     /* buttons and inputs, ~40 px tall */
+  --radius-3: 12px;    /* cards and panels */
+  --radius-cell: 20%;  /* square tiles only, like the mark */
+
+  /* Lines, not shadows: paper lies flat. Separate things with rules and space. */
+  --border-hair: 1px;
+  --border-rule: 1.5px;
+  --border-focus: 2px;
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--focus);
+
+  /* Timeline: one lane per buyer, on one time axis. */
+  --lane-height: 2.5rem;
+  --lane-gap: 0.5rem;
+  --lane-bar: 0.75rem;     /* thickness of a buyer's read-to-commit bar */
+  --event-dot: 0.625rem;   /* read, write, commit marks */
+  --axis-tick: 0.375rem;
+  --race-hatch: repeating-linear-gradient(
+    135deg, var(--failure) 0 2px, transparent 2px 6px
+  );                       /* the race window: hatched, so it is not colour alone */
+
+  /* Motion. --duration-race matches design/brand/motion.svg. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
+  --duration-1: 120ms;
+  --duration-2: 200ms;
+  --duration-3: 400ms;
+  --duration-race: 2000ms;
+
+  /* Widths to design at (media queries cannot read custom properties):
+     360 px (smallest phone), 720 px (two columns), 1080 px (report max width). */
+  --page-max: 1080px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-1: 0ms;
+    --duration-2: 0ms;
+    --duration-3: 0ms;
+    --duration-race: 0ms;
+  }
+}
