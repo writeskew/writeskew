@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Race Window</title>
+<meta name="description" content="Problem statement: data-corruption bugs that appear only when requests arrive together, and why no open tool finds them automatically.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tokens. Color encodes meaning only: buyer A, buyer B, and failure. Correct states stay neutral. */
+:root{
+  --bg:#F3F4F6; --surface:#FFFFFF; --ink:#171A21; --muted:#576070; --line:#D6DAE1; --line-strong:#AEB5C1;
+  --a:#2360C4; --a-soft:rgba(35,96,196,.14);
+  --b:#B05A0C; --b-soft:rgba(176,90,12,.14);
+  --bad:#C0302A; --bad-soft:rgba(192,48,42,.10);
+  --code-bg:#EEF0F3;
+  --text:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'Atkinson Hyperlegible Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --col:44rem; --wide:62rem;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111318; --surface:#181B22; --ink:#E8EAEE; --muted:#9AA2B1; --line:#2B303A; --line-strong:#4A5260;
+    --a:#76A6FF; --a-soft:rgba(118,166,255,.18);
+    --b:#F0A257; --b-soft:rgba(240,162,87,.18);
+    --bad:#FF6F66; --bad-soft:rgba(255,111,102,.13);
+    --code-bg:#1F232C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111318; --surface:#181B22; --ink:#E8EAEE; --muted:#9AA2B1; --line:#2B303A; --line-strong:#4A5260;
+  --a:#76A6FF; --a-soft:rgba(118,166,255,.18);
+  --b:#F0A257; --b-soft:rgba(240,162,87,.18);
+  --bad:#FF6F66; --bad-soft:rgba(255,111,102,.13);
+  --code-bg:#1F232C; color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.62 var(--text);-webkit-font-smoothing:antialiased}
+a{color:var(--a);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px;border-radius:3px}
+code{font:500 .86em/1 var(--mono);background:var(--code-bg);padding:.12em .35em;border-radius:4px}
+strong{font-weight:600}
+
+.wrap{max-width:var(--wide);margin:0 auto;padding:0 28px}
+.prose{max-width:var(--col)}
+p{margin:0 0 1em}
+ul,ol{padding-left:1.25em;margin:0 0 1em}
+li{margin:.3em 0}
+
+/* Header: the claim first, then the evidence you can touch. */
+header.top{padding:56px 0 8px}
+.meta{color:var(--muted);font-size:15px;margin:0 0 22px}
+h1{font:800 clamp(2.2rem,6.2vw,4.4rem)/1.04 var(--text);letter-spacing:-.015em;margin:0}
+h1 span{display:block;text-wrap:balance}
+.lede{font-size:clamp(1.08rem,1.6vw,1.25rem);line-height:1.55;margin:24px 0 0;max-width:40rem}
+
+section{padding:56px 0 8px}
+h2{font:800 clamp(1.7rem,3.4vw,2.3rem)/1.12 var(--text);letter-spacing:-.01em;margin:0 0 18px;max-width:24ch}
+h3{font:600 1.15rem/1.3 var(--text);margin:28px 0 8px}
+
+/* Figures: wider than text, because time runs left to right. */
+figure{margin:28px 0 8px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.svgbox{overflow-x:auto;padding:14px 10px 4px;-webkit-overflow-scrolling:touch}
+.svgbox svg{display:block;width:100%;height:auto;min-width:680px}
+.svgbox svg.narrow{min-width:0;max-width:480px;margin:0 auto}
+figcaption{color:var(--muted);font-size:15px;line-height:1.5;margin:12px 2px 0;max-width:var(--col)}
+
+/* SVG classes (styled here so both themes work). */
+svg text{font-family:var(--text);fill:var(--ink)}
+.t-s{font-size:13px} .t-m{font-size:14.5px} .t-l{font-size:16px;font-weight:600}
+.t-muted{fill:var(--muted)} .t-bad{fill:var(--bad);font-weight:600} .t-a{fill:var(--a);font-weight:600} .t-b{fill:var(--b);font-weight:600}
+.grid{stroke:var(--line);stroke-width:1}
+.axis{stroke:var(--line-strong);stroke-width:1}
+.lane{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.bar-a{fill:var(--a-soft);stroke:var(--a);stroke-width:2}
+.bar-b{fill:var(--b-soft);stroke:var(--b);stroke-width:2}
+.bar-ok{fill:var(--line);stroke:var(--line-strong);stroke-width:1.5}
+.bar-off{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
+.bar-bad{fill:var(--bad-soft);stroke:var(--bad);stroke-width:2}
+.dot-a{fill:var(--a)} .dot-b{fill:var(--b)} .dot-n{fill:var(--ink)}
+.link{stroke:var(--line-strong);stroke-width:1.25;stroke-dasharray:3 3;fill:none}
+.win{fill:url(#hatch);stroke:var(--bad);stroke-width:1.5}
+.hatch-line{stroke:var(--bad);stroke-opacity:.42;stroke-width:1.5}
+.stock-line{stroke:var(--ink);stroke-width:2;fill:none}
+.order{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.order-bad{fill:var(--bad-soft);stroke:var(--bad);stroke-width:2}
+.commit{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}
+
+/* Controls for figure 1 */
+.controls{border-top:1px solid var(--line);padding:16px 18px 18px;display:grid;gap:12px}
+.controls label{font-weight:600}
+.slider{position:relative;padding-top:26px}
+.zone{position:absolute;top:0;height:22px;border:1.5px solid var(--bad);background:var(--bad-soft);border-radius:4px;color:var(--bad);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--b);height:28px}
+.scale{position:relative;height:1.5em;color:var(--muted);font-size:13.5px;margin-top:2px}
+.scale>span{position:absolute;top:0;white-space:nowrap}
+.s-min{left:0}.s-max{right:0}.s-zero{transform:translateX(-50%)}
+.scale .short{display:none}
+.presets{display:flex;flex-wrap:wrap;gap:10px}
+button{font:600 15px/1.2 var(--text);color:var(--ink);background:var(--surface);border:1.5px solid var(--line-strong);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--ink)}
+button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.out{border-radius:8px;padding:12px 14px;font-size:16.5px;line-height:1.5;background:var(--code-bg)}
+.out.bad{background:var(--bad-soft);color:var(--ink);box-shadow:inset 3px 0 0 var(--bad)}
+.out b{font-weight:800}
+.out.bad b.verdict{color:var(--bad)}
+
+/* Code */
+pre{font:400 15px/1.6 var(--mono);background:var(--code-bg);border-radius:8px;padding:16px 18px;overflow-x:auto;margin:16px 0 18px;max-width:var(--col)}
+pre .c{color:var(--muted)}
+pre .r{color:var(--a);font-weight:500}
+
+/* Steps that are a real sequence */
+ol.steps{list-style:none;padding:0;counter-reset:s;max-width:var(--col)}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:2.2rem 1fr;gap:4px;margin:10px 0}
+ol.steps>li::before{content:counter(s);font-weight:800;color:var(--muted)}
+
+/* "Who tests how" rows */
+.who{max-width:var(--col);border-top:1px solid var(--line);margin:18px 0}
+.who>div{display:grid;grid-template-columns:12rem 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.who dt,.who dd{margin:0}
+.who dt{font-weight:600}
+
+/* Tables */
+.tbl{overflow-x:auto;margin:18px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);border-bottom:1.5px solid var(--line-strong)}
+td.harm{color:var(--bad);font-weight:600}
+tr.gap td{font-weight:600;border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+
+/* Evidence ledger: every number sits next to its source */
+.ledger{max-width:var(--col);margin:18px 0;border-top:1px solid var(--line)}
+.ledger>div{display:grid;grid-template-columns:1fr 13rem;gap:18px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ledger p{margin:0}
+.ledger .src{color:var(--muted);font-size:15px}
+blockquote.quote{margin:20px 0;max-width:var(--col);padding:0 0 0 18px;border-left:3px solid var(--line-strong);font-size:19px}
+blockquote.quote footer{color:var(--muted);font-size:15px;margin-top:6px}
+
+/* The problem statement itself */
+.statement{max-width:48rem;margin:10px 0 0;padding:26px 28px;background:var(--surface);border:1.5px solid var(--ink);border-radius:10px}
+.statement p{font-size:clamp(1.12rem,1.8vw,1.3rem);line-height:1.55}
+.statement p:last-child{margin:0}
+.statement .one{font-weight:800;font-size:clamp(1.3rem,2.4vw,1.6rem);line-height:1.3}
+
+/* Scope */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:var(--wide)}
+.two h3{margin-top:4px}
+
+/* Sources */
+ol.sources{font-size:15.5px;color:var(--muted);max-width:var(--col)}
+ol.sources a{word-break:break-word}
+
+footer.end{margin-top:56px;padding:28px 0 64px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+
+@media (max-width:760px){
+  body{font-size:17px}
+  .wrap{padding:0 16px}
+  header.top{padding-top:36px}
+  .who>div{grid-template-columns:1fr;gap:2px}
+  .ledger>div{grid-template-columns:1fr;gap:4px}
+  .two{grid-template-columns:1fr;gap:4px}
+  .statement{padding:20px 18px}
+  .zone{font-size:12px}
+  .scale .long{display:none}
+  .scale .short{display:inline}
+}
+@media print{
+  body{background:#fff}
+  .controls .presets,#rerun{display:none}
+  .panel{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="top">
+  <p class="meta">Problem statement, draft 1, 15 October 2026. The product name is not chosen yet.</p>
+  <h1><span>Tested one at a time.</span> <span>Used all at once.</span></h1>
+  <p class="lede">When two requests change the same data at the same moment, ordinary code sells the last item twice. Every test passes, because every test sends one request at a time. This page shows the bug, proves it is common, and defines what no open tool does today.</p>
+
+  <figure id="fig1" style="margin-top:34px">
+   <div class="panel">
+    <div class="svgbox">
+      <svg id="race" viewBox="0 0 960 320" role="img" aria-label="Timing diagram of two buyers and one book in stock.">
+        <defs>
+          <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line class="hatch-line" x1="0" y1="0" x2="0" y2="8"/>
+          </pattern>
+        </defs>
+        <g class="static"></g>
+        <g class="dyn"></g>
+      </svg>
+    </div>
+    <div class="controls">
+      <label for="bArrive">When does buyer B arrive?</label>
+      <div class="slider">
+        <div class="zone" id="zone">race window</div>
+        <input type="range" id="bArrive" min="-60" max="120" step="1" value="90" aria-describedby="fig1cap">
+        <div class="scale" aria-hidden="true"><span class="s-min"><span class="long">60 ms before A</span><span class="short">−60 ms</span></span><span class="s-zero" id="zeroLabel">same moment</span><span class="s-max"><span class="long">120 ms after A</span><span class="short">+120 ms</span></span></div>
+      </div>
+      <div class="presets" role="group" aria-label="Presets">
+        <button type="button" data-o="90">One at a time, like a test</button>
+        <button type="button" data-o="8">Almost together, like real users</button>
+      </div>
+      <div class="out" id="fig1out" role="status" aria-live="polite"></div>
+    </div>
+   </div>
+  <figcaption id="fig1cap">Figure 1. One book is in stock. Buyers A and B run the same checkout code. Each request reads the stock, waits about 40 ms for the app to work, then writes. Move buyer B. If both requests read before either one writes, both see 1 and both buy. The times are a simple model, not measurements of a real app.</figcaption>
+  </figure>
+</header>
+
+<section id="mechanism">
+  <div class="prose">
+    <h2>What happens inside the race window</h2>
+    <p>This is ordinary checkout code. It is the simplest way to write this handler, which is why it is so common:</p>
+  </div>
+<pre><code><span class="c"># FastAPI + SQLAlchemy</span>
+@app.post("/checkout")
+def checkout(book_id: int, db: Session):
+    book = db.get(Book, book_id)           <span class="r"># 1. read</span>
+    if book.stock &lt; 1:                     <span class="r"># 2. check</span>
+        raise HTTPException(409, "Sold out")
+    book.stock = book.stock - 1            <span class="r"># 3. write</span>
+    db.add(Order(book_id=book_id))
+    db.commit()</code></pre>
+  <ol class="steps">
+    <li><span><strong>Read.</strong> Buyer A reads stock 1. A few milliseconds later, buyer B also reads stock 1, because A has not written yet.</span></li>
+    <li><span><strong>Check.</strong> Both pass the check <code>stock &lt; 1</code>. Each request believes it got the last book.</span></li>
+    <li><span><strong>Write.</strong> A writes stock 0 and creates an order. B also writes 0, because it computes 1 − 1 from the value it read. B's write hides A's write.</span></li>
+  </ol>
+  <div class="prose">
+    <p>The result is the dangerous part. The stock column says 0, which looks correct. The orders table holds 2 orders for 1 book. Nothing crashed, and no error was logged. A customer finds the bug, not a test.</p>
+    <p>The fix is often one line. For example, let the database do the check and the write in one step:</p>
+  </div>
+<pre><code>UPDATE books SET stock = stock - 1
+WHERE id = :book_id AND stock &gt;= 1;      <span class="c">-- 0 rows changed means sold out</span></code></pre>
+  <div class="prose">
+    <p><strong>The hard part is not the fix. The hard part is knowing which line needs it.</strong></p>
+  </div>
+</section>
+
+<section id="tests">
+  <div class="prose">
+    <h2>Why every test misses it</h2>
+    <p>The race window is open only between a read and a write, often for a few milliseconds. A request lands inside it only when another request is already in progress on the same data. Every common way of testing sends one request, waits for the reply, and then sends the next:</p>
+  </div>
+  <dl class="who">
+    <div><dt>A developer</dt><dd>Clicks through the app. One click, one request, one reply.</dd></div>
+    <div><dt>A CI test suite</dt><dd>Runs tests one after another. Each request waits for the one before it.</dd></div>
+    <div><dt>An AI coding agent</dt><dd>Writes the handler, sends one request to check it, reads the reply, and moves on.</dd></div>
+  </dl>
+  <div class="prose">
+    <p>In all three, buyer B always arrives after A has written. That is the "one at a time" button in figure 1. The race window is never hit, so the bug is never seen. Real users do not wait their turn. A sale, a ticket release, a double-click, or a mobile app that retries a slow request puts two requests in the window at once.</p>
+  </div>
+</section>
+
+<section id="shape">
+  <div class="prose">
+    <h2>Five bugs, one shape</h2>
+    <p>The checkout bug is one example of a general pattern: <strong>check a condition, then write</strong>, as two separate steps. Each row below has the same shape and the same cause.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Bug</th><th>The check</th><th>The write</th><th>What a crowd causes</th></tr></thead>
+      <tbody>
+        <tr><td>Oversell</td><td>Is stock at least 1?</td><td>Lower stock, create an order</td><td class="harm">2 orders for 1 item</td></tr>
+        <tr><td>Coupon reuse</td><td>Is the coupon unused?</td><td>Apply the discount, mark it used</td><td class="harm">1 single-use coupon, many discounts</td></tr>
+        <tr><td>Double charge</td><td>Is this order unpaid?</td><td>Charge the card, save the payment</td><td class="harm">A retry charges the card twice</td></tr>
+        <tr><td>Duplicate account</td><td>Is the email free?</td><td>Insert the user</td><td class="harm">2 accounts with the same email</td></tr>
+        <tr><td>Lost update</td><td>Read the balance</td><td>Write balance + amount</td><td class="harm">One deposit disappears</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <blockquote class="quote">
+    “Any operation that reads a value, makes a decision, and then writes a value is a potential race condition.”
+    <footer>OWASP Business Logic Security Cheat Sheet</footer>
+  </blockquote>
+</section>
+
+<section id="evidence">
+  <div class="prose">
+    <h2>It is common, and it has been measured</h2>
+    <p>This is not a rare edge case. Two database research studies measured it in real, popular open-source applications.</p>
+  </div>
+  <div class="ledger">
+    <div><p>In 67 open-source Ruby on Rails apps, application-level validations were <strong>13.6 times more common</strong> than database transactions. Developers check in code, not in the database.</p><p class="src"><a href="https://blog.acolyer.org/2015/09/04/feral-concurrency-control-an-empirical-investigation-of-modern-application-integrity/">Feral Concurrency Control</a>, Bailis et al., SIGMOD 2015</p></div>
+    <div><p>In a concurrent test, a uniqueness validation still let <strong>about 700 duplicate records</strong> through.</p><p class="src">Same study</p></div>
+    <div><p>A study of 12 popular self-hosted e-commerce platforms found <strong>22 concurrency bugs</strong>: 9 in inventory, 8 in vouchers, and 5 in carts.</p><p class="src"><a href="https://blog.acolyer.org/2017/08/07/acidrain-concurrency-related-attacks-on-database-backed-web-applications/">ACIDRain</a>, Warszawski and Bailis, SIGMOD 2017</p></div>
+    <div><p>Those platforms back <strong>over 60% of the top 1 million</strong> e-commerce sites.</p><p class="src">Same study</p></div>
+  </div>
+  <div class="prose">
+    <p>Since then, more code is written faster. Many developers now let AI coding agents write and check their handlers. Check-then-write is the simplest way to write a handler, so it is what gets written, and it is checked one request at a time.</p>
+  </div>
+</section>
+
+<section id="gap">
+  <div class="prose">
+    <h2>What exists today, and what is missing</h2>
+    <p>Tools to <em>send</em> requests at the same moment already exist. Each one needs a person to decide where to look and what "correct" means. That is the expensive part, and it is the part nobody has automated for developers.</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Approach</th><th>Who picks what to race</th><th>Who decides what "correct" means</th><th>Leaves a failing test</th></tr></thead>
+      <tbody>
+        <tr><td>Security race tools (<a href="https://portswigger.net/research/smashing-the-state-machine">Turbo Intruder</a>, <a href="https://github.com/nxenon/h2spacex">h2spacex</a>, race-the-web)</td><td>A person</td><td>A person reads the responses</td><td>No</td></tr>
+        <tr><td>Small developer testers (<a href="https://github.com/hhw12409/idempotency-tester">idempotency-tester</a>, <a href="https://github.com/pavangupta352/interleave">interleave</a>)</td><td>A person, in YAML or code</td><td>A person writes the assertion</td><td>interleave: yes</td></tr>
+        <tr><td>Static code scanners with race rules</td><td>A pattern match</td><td>Nobody, so there is no proof</td><td>No</td></tr>
+        <tr><td>Research (ACIDRain's analysis of database logs)</td><td>Automatic</td><td>Serializability</td><td>No public developer tool</td></tr>
+        <tr class="gap"><td>Missing</td><td>Automatic</td><td>Automatic, then a person approves</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>The two small developer tools both appeared in September 2026 and had 2 to 4 GitHub stars when we checked in October. People feel this problem now. Nobody has made it automatic yet.</p>
+  </div>
+</section>
+
+<section id="statement">
+  <div class="prose">
+    <h2>The problem statement</h2>
+  </div>
+  <div class="statement">
+    <p class="one">Apps are tested one user at a time. Real users arrive together.</p>
+    <p>Developers, CI, and AI coding agents test web apps one request at a time. When two requests change the same data at the same moment, ordinary "check, then write" code sells the last item twice, redeems a coupon many times, charges a card twice on a retry, or creates duplicate accounts. These bugs pass every test and corrupt production data. Research measured this bug class a decade ago, but finding it still needs a person who already knows where to look.</p>
+    <p><strong>No open tool takes an app and, with zero hand-written scenarios, finds which operations can race, knows what "correct" means for them, proves the violation against the real database, and leaves a failing test that turns green when the bug is fixed.</strong></p>
+  </div>
+</section>
+
+<section id="idea">
+  <div class="prose">
+    <h2>The core idea: compare with one at a time</h2>
+    <p>To know that a result is wrong, a tool usually needs a rule written by a person. For this bug class, it does not. The app's own one-at-a-time behavior is the rule.</p>
+  </div>
+  <ol class="steps">
+    <li><span>Start from a saved copy of the database. Send N copies of a write request <strong>one at a time</strong>. Record the result.</span></li>
+    <li><span>Restore the same copy. Send the same N requests <strong>at the same moment</strong>. Record the result.</span></li>
+    <li><span>A correct app gives a result that some one-at-a-time order could also give. If no one-at-a-time order can give it, that is a bug, and the difference explains it.</span></li>
+  </ol>
+
+  <figure id="fig2">
+   <div class="panel">
+    <div class="svgbox">
+      <svg id="crowd" viewBox="0 0 960 600" role="img" aria-label="Ten buyers and one book, one at a time and all at once.">
+        <g class="dyn"></g>
+      </svg>
+    </div>
+    <div class="controls">
+      <div class="presets"><button type="button" id="rerun">Send the 10 requests again</button></div>
+      <div class="out bad" id="fig2out" role="status" aria-live="polite"></div>
+    </div>
+   </div>
+  <figcaption>Figure 2. Ten buyers, one book. Top: the requests run one at a time, so only the first buyer gets an order. Bottom: the same ten requests arrive within 60 ms. Every request that reads before the first write sees stock 1 and buys. Each bar runs from the read to the write. This is a simulation of the model in figure 1, not a real app.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>What counts as "the same result"</h3>
+    <p>Two correct runs can differ in harmless ways. Which buyer wins, the generated IDs, and the timestamps can all change. So the tool compares only what matters:</p>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Compare</th><th>Ignore</th></tr></thead>
+      <tbody>
+        <tr><td>Number of rows in each table</td><td>Which request won</td></tr>
+        <tr><td>Sums of numbers such as stock and balance</td><td>Generated IDs</td></tr>
+        <tr><td>Values that must be unique</td><td>Timestamps</td></tr>
+        <tr><td>The set of response codes (for example one 200 and nine 409)</td><td>The order of rows and responses</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>A second check uses rules read from the schema and the code, which a person approves once: a stock or balance must not go below zero, an email or a coupon code must be unique, a single-use flag must be set only once, and one idempotency key must create only one row.</p>
+    <p>This builds on ACIDRain's idea of checking serializability. The difference is that the tool tests it live, at the API, with a real burst of requests. The output is a failure that a developer can see and run again, not an analysis report.</p>
+  </div>
+</section>
+
+<section id="scope">
+  <div class="prose">
+    <h2>What we build first</h2>
+    <p><strong>Goal.</strong> Given a repo, or a running app with an OpenAPI file, and its PostgreSQL database: find data-corruption bugs that appear only under concurrent requests. Prove each one with a repeatable failure, point to the code, and check the fix. Do it in under 2 minutes, with zero hand-written tests, from a laptop, CI, or an AI coding agent.</p>
+  </div>
+  <div class="two">
+    <div>
+      <h3>In version 0.1 (demo on 6 December 2026)</h3>
+      <ul>
+        <li>FastAPI, SQLAlchemy, and PostgreSQL. HTTP only.</li>
+        <li>Four bug classes: limit overrun, duplicate creation, lost update, and retry duplication.</li>
+        <li>A terminal summary and a single-file HTML report.</li>
+        <li>A generated failing pytest test for each finding.</li>
+        <li>An MCP server, so AI coding agents can check their own changes.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Not in version 0.1</h3>
+      <ul>
+        <li>Capacity and load testing. This becomes module 2, from spec v0.3.</li>
+        <li>Message queues and more than one database.</li>
+        <li>Browser flows.</li>
+        <li>Servers the user does not own.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="prose">
+    <h3>How we will know it works</h3>
+    <ul>
+      <li><strong>RaceBench.</strong> At least 3 small apps with several planted bugs per class, written in different ways, plus clean versions that must produce no findings, and a held-out set we do not tune on.</li>
+      <li><strong>Speed.</strong> A first scan in under 2 minutes on the reference app, with setup already done.</li>
+      <li><strong>Real bugs.</strong> At least 3 genuine bugs in public open-source apps, found on local copies only and reported privately to the maintainers first.</li>
+      <li><strong>Agent use.</strong> An AI coding agent calls the tool, reads a finding, applies a fix, and sees the test turn green.</li>
+    </ul>
+    <h3>What happens to spec v0.3</h3>
+    <p>Most of it stays: the sandbox and its safety rules, ingest and the app map, the scouts, the seeder, the call-site hook, the verification contract, the evidence levels, the benchmark design, and the report. The capacity search, arrival-rate profiles, and the missing-index detector move to module 2.</p>
+  </div>
+</section>
+
+<section id="sources">
+  <div class="prose">
+    <h2>Sources</h2>
+  </div>
+  <ol class="sources">
+    <li>Bailis, Fekete, Franklin, Ghodsi, Hellerstein, Stoica. <a href="https://amplab.cs.berkeley.edu/wp-content/uploads/2015/06/feral-sigmod2015.pdf">Feral Concurrency Control: An Empirical Investigation of Modern Application Integrity</a>. SIGMOD 2015. Summary: <a href="https://blog.acolyer.org/2015/09/04/feral-concurrency-control-an-empirical-investigation-of-modern-application-integrity/">The Morning Paper</a>.</li>
+    <li>Warszawski, Bailis. ACIDRain: Concurrency-Related Attacks on Database-Backed Web Applications. SIGMOD 2017. Summary: <a href="https://blog.acolyer.org/2017/08/07/acidrain-concurrency-related-attacks-on-database-backed-web-applications/">The Morning Paper</a>.</li>
+    <li>OWASP. <a href="https://github.com/OWASP/CheatSheetSeries/blob/master/cheatsheets/Business_Logic_Security_Cheat_Sheet.md">Business Logic Security Cheat Sheet</a>, section on race conditions.</li>
+    <li>Kettle, PortSwigger. <a href="https://portswigger.net/research/smashing-the-state-machine">Smashing the state machine: the true potential of web race conditions</a>. Black Hat USA 2023.</li>
+    <li><a href="https://github.com/hhw12409/idempotency-tester">idempotency-tester</a> and <a href="https://github.com/pavangupta352/interleave">interleave</a> on GitHub, read in October 2026.</li>
+  </ol>
+</section>
+
+<footer class="end">
+  Draft 1 of the problem statement, 15 October 2026. Figures 1 and 2 are simulations of a simple timing model. Star counts and tool features were read in October 2026 and can change.
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent, text){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clear(g){ while (g.firstChild) g.removeChild(g.firstChild); }
+  // Wide screens: time runs left to right. Phones: the long axis is vertical, so time runs top to bottom.
+  var mq = window.matchMedia('(max-width: 760px)');
+  function narrow(){ return mq.matches; }
+
+  /* ---------- Model shared by both figures ---------- */
+  var W = 40;                 // ms between a request's read and its write
+  var T0 = -70, T1 = 170;     // visible time range in figure 1
+
+  function simulate(o){
+    var reqs = [{id:'A', read:0, write:W}, {id:'B', read:o, write:o + W}];
+    var ev = [];
+    reqs.forEach(function(r){ ev.push({t:r.read, type:'read', r:r}); ev.push({t:r.write, type:'write', r:r}); });
+    // at equal times a write commits before a read sees the row
+    ev.sort(function(a, b){ return (a.t - b.t) || (a.type === 'write' ? -1 : 1); });
+    var stock = 1, changes = [{t:T0, v:1}], orders = [];
+    ev.forEach(function(e){
+      if (e.type === 'read'){ e.r.seen = stock; e.r.pass = stock >= 1; }
+      else if (e.r.pass){ stock = e.r.seen - 1; changes.push({t:e.t, v:stock}); orders.push({t:e.t, by:e.r.id}); }
+    });
+    return {reqs:reqs, orders:orders, changes:changes};
+  }
+
+  /* ---------- Figure 1: two buyers ---------- */
+  var svg = document.getElementById('race');
+  var stat = svg.querySelector('.static');
+  var dyn = svg.querySelector('.dyn');
+  var input = document.getElementById('bArrive');
+
+  function drawWide(o, s, race){
+    var X0 = 150, X1 = 930;
+    function sx(t){ return X0 + (t - T0) * (X1 - X0) / (T1 - T0); }
+    var LANE = { A: 78, B: 150, stock: 222, orders: 272 };
+    svg.setAttribute('viewBox', '0 0 960 320');
+    svg.setAttribute('class', '');
+    for (var t = -60; t <= 160; t += 20){
+      el('line', {x1:sx(t), x2:sx(t), y1:44, y2:296, 'class':'grid'}, stat);
+      el('text', {x:sx(t), y:314, 'text-anchor':'middle', 'class':'t-s t-muted'}, stat, (t === 0 ? '0 ms' : t));
+    }
+    el('line', {x1:X0, x2:X1, y1:296, y2:296, 'class':'axis'}, stat);
+    el('text', {x:20, y:LANE.A + 5, 'class':'t-l t-a'}, stat, 'Buyer A');
+    el('text', {x:20, y:LANE.B + 5, 'class':'t-l t-b'}, stat, 'Buyer B');
+    el('text', {x:20, y:LANE.stock + 5, 'class':'t-l'}, stat, 'Stock');
+    el('text', {x:20, y:LANE.orders + 5, 'class':'t-l'}, stat, 'Orders');
+    [LANE.stock, LANE.orders].forEach(function(y){ el('line', {x1:X0, x2:X1, y1:y, y2:y, 'class':'lane'}, stat); });
+
+    var A = s.reqs[0], B = s.reqs[1];
+    if (race){
+      var w0 = Math.max(A.read, B.read), w1 = Math.min(A.write, B.write);
+      el('rect', {x:sx(w0), y:44, width:Math.max(2, sx(w1) - sx(w0)), height:252, 'class':'win'}, dyn);
+      el('text', {x:(sx(w0) + sx(w1)) / 2, y:32, 'text-anchor':'middle', 'class':'t-m t-bad'}, dyn, 'Race window: both have read, neither has written');
+    }
+    [A, B].forEach(function(r){
+      var y = LANE[r.id], cls = r.pass ? (r.id === 'A' ? 'bar-a' : 'bar-b') : 'bar-off';
+      el('rect', {x:sx(r.read), y:y - 13, width:sx(r.write) - sx(r.read), height:26, rx:4, 'class':cls}, dyn);
+      el('circle', {cx:sx(r.read), cy:y, r:5, 'class':r.id === 'A' ? 'dot-a' : 'dot-b'}, dyn);
+      el('path', {d:'M' + sx(r.read) + ' ' + (y + 13) + ' V ' + (LANE.stock - 8), 'class':'link'}, dyn);
+      el('text', {x:sx(r.read) - 10, y:y + 5, 'text-anchor':'end', 'class':'t-s'}, dyn, 'reads ' + r.seen);
+      if (r.pass){
+        el('path', {d:'M' + sx(r.write) + ' ' + (y + 13) + ' V ' + (LANE.orders - 8), 'class':'link'}, dyn);
+        el('text', {x:sx(r.write) + 8, y:y + 5, 'class':'t-s'}, dyn, 'writes 0, adds order');
+      } else {
+        el('text', {x:sx(r.write) + 8, y:y + 5, 'class':'t-s t-muted'}, dyn, 'sold out');
+      }
+    });
+    var ch = s.changes.concat([{t:T1}]);
+    for (var i = 0; i < ch.length - 1; i++){
+      var a = sx(Math.max(ch[i].t, T0)), b = sx(ch[i + 1].t);
+      el('line', {x1:a, x2:b, y1:LANE.stock, y2:LANE.stock, 'class':'stock-line'}, dyn);
+      if (b - a > 34) el('text', {x:(a + b) / 2, y:LANE.stock - 9, 'text-anchor':'middle', 'class':'t-m'}, dyn, String(ch[i].v));
+      if (i > 0) el('line', {x1:a, x2:a, y1:LANE.stock - 7, y2:LANE.stock + 7, 'class':'stock-line'}, dyn);
+    }
+    if (s.orders.length > 1){
+      el('text', {x:sx(s.changes[2].t) + 8, y:LANE.stock + 20, 'class':'t-s t-bad'}, dyn, 'second write hides the first');
+    }
+    var right = -Infinity;
+    s.orders.forEach(function(ord, k){
+      var x = sx(ord.t), bad = k > 0, left = Math.max(x - 36, right + 8);
+      el('line', {x1:x, x2:x, y1:LANE.orders - 8, y2:LANE.orders - 13, 'class':'stock-line'}, dyn);
+      el('rect', {x:left, y:LANE.orders - 13, width:72, height:26, rx:4, 'class':bad ? 'order-bad' : 'order'}, dyn);
+      el('text', {x:left + 36, y:LANE.orders + 5, 'text-anchor':'middle', 'class':'t-s' + (bad ? ' t-bad' : '')}, dyn, 'order ' + (k + 1));
+      right = left + 72;
+    });
+    if (s.orders.length > 1) el('text', {x:right + 10, y:LANE.orders + 5, 'class':'t-s t-bad'}, dyn, 'extra: 2 orders, 1 book');
+  }
+
+  function drawTall(o, s, race){
+    var Y0 = 64, Y1 = 556;
+    function sy(t){ return Y0 + (t - T0) * (Y1 - Y0) / (T1 - T0); }
+    var C = { A: 74, B: 190, stock: 286, orders: 334 };
+    svg.setAttribute('viewBox', '0 0 360 600');
+    svg.setAttribute('class', 'narrow');
+    for (var t = -60; t <= 160; t += 20){
+      el('line', {x1:42, x2:356, y1:sy(t), y2:sy(t), 'class':'grid'}, stat);
+      el('text', {x:36, y:sy(t) + 4, 'text-anchor':'end', 'class':'t-s t-muted'}, stat, (t === 0 ? '0 ms' : t));
+    }
+    el('line', {x1:42, x2:42, y1:Y0 - 6, y2:Y1, 'class':'axis'}, stat);
+    el('text', {x:C.A, y:30, 'text-anchor':'middle', 'class':'t-l t-a'}, stat, 'Buyer A');
+    el('text', {x:C.B, y:30, 'text-anchor':'middle', 'class':'t-l t-b'}, stat, 'Buyer B');
+    el('text', {x:C.stock, y:30, 'text-anchor':'middle', 'class':'t-m'}, stat, 'Stock');
+    el('text', {x:C.orders, y:30, 'text-anchor':'middle', 'class':'t-m'}, stat, 'Orders');
+    el('line', {x1:C.orders, x2:C.orders, y1:Y0, y2:Y1, 'class':'lane'}, stat);
+    el('text', {x:6, y:46, 'class':'t-s t-muted'}, stat, 'time');
+
+    var A = s.reqs[0], B = s.reqs[1];
+    if (race){
+      var w0 = Math.max(A.read, B.read), w1 = Math.min(A.write, B.write);
+      el('rect', {x:44, y:sy(w0), width:312, height:Math.max(2, sy(w1) - sy(w0)), 'class':'win'}, dyn);
+      el('rect', {x:44, y:574, width:16, height:16, 'class':'win'}, dyn);
+      el('text', {x:68, y:587, 'class':'t-s t-bad'}, dyn, 'Race window: both read, neither wrote');
+    }
+    [A, B].forEach(function(r){
+      var x = C[r.id], cls = r.pass ? (r.id === 'A' ? 'bar-a' : 'bar-b') : 'bar-off';
+      el('rect', {x:x - 11, y:sy(r.read), width:22, height:sy(r.write) - sy(r.read), rx:4, 'class':cls}, dyn);
+      el('circle', {cx:x, cy:sy(r.read), r:5, 'class':r.id === 'A' ? 'dot-a' : 'dot-b'}, dyn);
+      el('text', {x:x + 18, y:sy(r.read) + 5, 'class':'t-s'}, dyn, 'reads ' + r.seen);
+      if (r.pass){
+        el('text', {x:x + 18, y:sy(r.write) - 4, 'class':'t-s'}, dyn, 'writes 0,');
+        el('text', {x:x + 18, y:sy(r.write) + 12, 'class':'t-s'}, dyn, 'adds order');
+      } else {
+        el('text', {x:x + 18, y:sy(r.write), 'class':'t-s t-muted'}, dyn, 'sold out');
+      }
+    });
+    var ch = s.changes.concat([{t:T1}]);
+    for (var i = 0; i < ch.length - 1; i++){
+      var a = sy(Math.max(ch[i].t, T0)), b = sy(ch[i + 1].t);
+      el('line', {x1:C.stock, x2:C.stock, y1:a, y2:b, 'class':'stock-line'}, dyn);
+      if (b - a > 28) el('text', {x:C.stock + 9, y:(a + b) / 2 + 5, 'class':'t-m'}, dyn, String(ch[i].v));
+      if (i > 0) el('line', {x1:C.stock - 7, x2:C.stock + 7, y1:a, y2:a, 'class':'stock-line'}, dyn);
+    }
+    var bottom = -Infinity;
+    s.orders.forEach(function(ord, k){
+      var y = sy(ord.t), bad = k > 0, top = Math.max(y - 11, bottom + 6);
+      el('rect', {x:C.orders - 15, y:top, width:30, height:22, rx:4, 'class':bad ? 'order-bad' : 'order'}, dyn);
+      el('text', {x:C.orders, y:top + 16, 'text-anchor':'middle', 'class':'t-s' + (bad ? ' t-bad' : '')}, dyn, String(k + 1));
+      bottom = top + 22;
+    });
+  }
+
+  function drawFig1(o){
+    clear(stat); clear(dyn);
+    var s = simulate(o), race = Math.abs(o) < W;
+    if (narrow()) drawTall(o, s, race); else drawWide(o, s, race);
+
+    var out = document.getElementById('fig1out');
+    var when = o === 0 ? 'at the same moment as A' : (o > 0 ? o + ' ms after A' : (-o) + ' ms before A');
+    if (race){
+      out.className = 'out bad';
+      out.innerHTML = '<b class="verdict">Oversold.</b> Buyer B arrives ' + when + ', inside the race window. Both buyers read stock 1 before either one wrote. The stock column ends at 0, which looks correct, but there are <b>2 orders for 1 book</b>. No error was logged.';
+    } else if (o > 0){
+      out.className = 'out';
+      out.innerHTML = '<b>Correct.</b> Buyer B arrives ' + when + ', after A has written. B reads stock 0 and gets "sold out". 1 order, stock 0. This is how every test runs.';
+    } else {
+      out.className = 'out';
+      out.innerHTML = '<b>Correct.</b> Buyer B arrives ' + when + ' and finishes first. A reads stock 0 and gets "sold out". 1 order, stock 0.';
+    }
+    svg.setAttribute('aria-label', 'Timing diagram. Buyer B arrives ' + when + '. ' + (race ? 'Both buyers read stock 1 before either writes, so 2 orders are created for 1 book.' : 'The second buyer reads stock 0, so only 1 order is created.'));
+    input.setAttribute('aria-valuetext', 'Buyer B arrives ' + when);
+    document.querySelectorAll('#fig1 .presets button').forEach(function(btn){
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.o) === o));
+    });
+  }
+
+  // place the race-window band over the slider track
+  (function(){
+    var zone = document.getElementById('zone');
+    var min = Number(input.min), max = Number(input.max);
+    zone.style.left = ((-W - min) / (max - min) * 100) + '%';
+    zone.style.width = ((2 * W) / (max - min) * 100) + '%';
+    document.getElementById('zeroLabel').style.left = ((0 - min) / (max - min) * 100) + '%';
+  })();
+
+  input.addEventListener('input', function(){ drawFig1(Number(input.value)); });
+  document.querySelectorAll('#fig1 .presets button').forEach(function(btn){
+    btn.addEventListener('click', function(){ input.value = btn.dataset.o; drawFig1(Number(btn.dataset.o)); });
+  });
+
+  /* ---------- Figure 2: ten buyers ---------- */
+  var N = 10, JITTER = 60, GAP = 4, TMAX = 440;
+  var svg2 = document.getElementById('crowd');
+  var dyn2 = svg2.querySelector('.dyn');
+
+  function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function crowd(seed){
+    var r = rng(seed), arr = [];
+    for (var i = 0; i < N; i++) arr.push(Math.round(r() * JITTER));
+    arr.sort(function(a, b){ return a - b; });
+    var first = arr[0] + W;
+    return { reads: arr, firstWrite: first, orders: arr.filter(function(a){ return a < first; }).length };
+  }
+
+  function layout2(){
+    return narrow()
+      ? { w:400, h:640, lx0:68, lx1:292, outX:300, sumX:394, titleCls:'t-m', rowH:22, p2:330, axisY:600, gridStep:100 }
+      : { w:960, h:600, lx0:120, lx1:790, outX:816, sumX:940, titleCls:'t-l', rowH:20, p2:310, axisY:560, gridStep:50 };
+  }
+
+  function drawFig2(seed){
+    clear(dyn2);
+    var L = layout2();
+    function tx(t){ return L.lx0 + t * (L.lx1 - L.lx0) / TMAX; }
+    svg2.setAttribute('viewBox', '0 0 ' + L.w + ' ' + L.h);
+    svg2.setAttribute('class', narrow() ? 'narrow' : '');
+
+    function panel(y0, title, reads, firstWrite, summary, isBad){
+      el('text', {x:8, y:y0, 'class':L.titleCls}, dyn2, title);
+      el('text', {x:L.sumX, y:y0, 'text-anchor':'end', 'class':L.titleCls + (isBad ? ' t-bad' : '')}, dyn2, summary);
+      var rowH = L.rowH, top = y0 + 18;
+      for (var g = 0; g <= TMAX; g += L.gridStep){
+        el('line', {x1:tx(g), x2:tx(g), y1:top - 4, y2:top + N * rowH + 2, 'class':'grid'}, dyn2);
+      }
+      el('line', {x1:tx(firstWrite), x2:tx(firstWrite), y1:top - 4, y2:top + N * rowH + 2, 'class':'commit'}, dyn2);
+      el('text', {x:tx(firstWrite) + 6, y:top + N * rowH + 16, 'class':'t-s'}, dyn2, 'first write: stock 0');
+      var count = 0;
+      reads.forEach(function(rd, i){
+        var y = top + i * rowH, pass = rd < firstWrite, cls, label, lcls = 't-s';
+        if (pass){ count++; if (count === 1){ cls = 'bar-ok'; label = 'order'; } else { cls = 'bar-bad'; label = 'extra order'; lcls = 't-s t-bad'; } }
+        else { cls = 'bar-off'; label = 'sold out'; lcls = 't-s t-muted'; }
+        el('text', {x:8, y:y + 14, 'class':'t-s t-muted'}, dyn2, 'Buyer ' + (i + 1));
+        el('rect', {x:tx(rd), y:y + 3, width:tx(rd + W) - tx(rd), height:rowH - 7, rx:3, 'class':cls}, dyn2);
+        el('text', {x:L.outX, y:y + 14, 'class':lcls}, dyn2, label);
+      });
+    }
+
+    for (var t = 0; t <= TMAX; t += L.gridStep){
+      el('line', {x1:tx(t), x2:tx(t), y1:L.axisY, y2:L.axisY + 6, 'class':'axis'}, dyn2);
+      el('text', {x:tx(t), y:L.axisY + 24, 'text-anchor':'middle', 'class':'t-s t-muted'}, dyn2, t === 0 ? '0 ms' : String(t));
+    }
+    el('line', {x1:L.lx0, x2:L.lx1, y1:L.axisY, y2:L.axisY, 'class':'axis'}, dyn2);
+
+    var seq = []; for (var i = 0; i < N; i++) seq.push(i * (W + GAP));
+    panel(30, 'One at a time, like a test', seq, W, '1 order', false);
+    var c = crowd(seed);
+    panel(L.p2, 'All at once, like real users', c.reads, c.firstWrite, c.orders + ' orders from 1 book', c.orders > 1);
+
+    var out = document.getElementById('fig2out');
+    if (c.orders > 1){
+      out.className = 'out bad';
+      out.innerHTML = 'One at a time: <b>1 order</b>. All at once: <b class="verdict">' + c.orders + ' orders</b> from 1 book. No one-at-a-time order can create ' + c.orders + ' orders, so the tool reports a bug, with the difference as the evidence.';
+    } else {
+      out.className = 'out';
+      out.innerHTML = 'This time the arrivals were spread out, and only 1 order was created. A real scan sends many bursts, because one burst can miss the window.';
+    }
+    svg2.setAttribute('aria-label', 'Ten buyers, one book. One at a time: 1 order. All at once: ' + c.orders + ' orders.');
+  }
+
+  // start from a typical burst: the first seed that gives 6 orders
+  var seed = 1;
+  for (var s2 = 1; s2 < 500; s2++){ if (crowd(s2).orders === 6){ seed = s2; break; } }
+  document.getElementById('rerun').addEventListener('click', function(){ seed++; drawFig2(seed); });
+
+  function drawAll(){ drawFig1(Number(input.value)); drawFig2(seed); }
+  if (mq.addEventListener) mq.addEventListener('change', drawAll); else if (mq.addListener) mq.addListener(drawAll);
+  drawAll();
+})();
+</script>
+</body>
+</html>

@@ -363,7 +363,7 @@ tasks:
     paths: [site/]
     body: |
       ## Goal
-      The interactive parts of `problem-statement.html` live on the landing page, cleaned up and accessible.
+      The interactive parts of `design/reference/problem-statement.html` live on the landing page, cleaned up and accessible.
 
       ## Steps
       1. Bring over the burst simulation and the draggable race-window diagram (vanilla JS, one file `site/sim.js`).
