@@ -29,7 +29,7 @@ case "$cmd" in
     ;;
 
   gate)
-    "${DC[@]}" run --rm -T driver "$@"
+    "${DC[@]}" run --rm --build -T driver "$@"
     ;;
 
   doctor)
