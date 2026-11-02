@@ -119,7 +119,7 @@ tasks:
       1. `make setup` then `make check`. Ask Pawan or your AI agent for help if a command fails.
       2. Read `docs/design/brief.md`.
       3. Open `tests/fixtures/scan_report_bookshop.json` and `finding_ws001.json`. This is exactly the data the HTML report shows.
-      4. Open `problem-statement.html` from the claude.ai Project. Note what works and what doesn't: type, colour, the timing diagram, the burst simulation, the phone layout.
+      4. Open `design/reference/problem-statement.html` in a browser (a copy of the page in the claude.ai Project). Note what works and what doesn't: type, colour, the timing diagram, the burst simulation, the phone layout.
       5. Write `design/audit.md`: keep / change / drop, with a short reason for each. Add 3–6 reference links (sites or tools whose craft you admire, as links only; do not commit their images).
 
       ## Acceptance criteria
