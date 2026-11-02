@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>writeskew tokens · proof</title>
+<!-- A design proof of design/tokens.css, not a shipped page. It loads the two OFL fonts from
+     Google Fonts for convenience; the report and the site never do (see design/brand.md). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap">
+<link rel="icon" href="../site/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: var(--weight-regular) var(--text-base) / var(--leading-body) var(--font-sans);
+    font-variant-numeric: var(--numeric);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color var(--duration-3) var(--ease-out), color var(--duration-3) var(--ease-out);
+  }
+  ::selection { background: var(--selection); color: var(--ink); }
+  :focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-1); }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  code, .mono { font-family: var(--font-mono); }
+
+  /* Theme-aware images: the brand ships separate light and dark files. */
+  img.on-dark { display: none; }
+  :root[data-theme="dark"] img.on-light { display: none; }
+  :root[data-theme="dark"] img.on-dark { display: inline-block; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) img.on-light { display: none; }
+    :root:not([data-theme="light"]) img.on-dark { display: inline-block; }
+  }
+
+  /* The sheet: a proof with crop marks in its corners. */
+  .sheet {
+    position: relative;
+    max-width: calc(var(--page-max) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: var(--space-12) var(--gutter) var(--space-16);
+  }
+  .crop { position: absolute; width: var(--space-6); height: var(--space-6); pointer-events: none; }
+  .crop::before, .crop::after { content: ""; position: absolute; background: var(--rule-strong); }
+  .crop::before { width: 100%; height: var(--border-hair); }
+  .crop::after { width: var(--border-hair); height: 100%; }
+  .crop.tl { top: var(--space-3); left: var(--space-3); }
+  .crop.tr { top: var(--space-3); right: var(--space-3); transform: scaleX(-1); }
+  .crop.bl { bottom: var(--space-3); left: var(--space-3); transform: scaleY(-1); }
+  .crop.br { bottom: var(--space-3); right: var(--space-3); transform: scale(-1); }
+
+  .label {
+    font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .muted { color: var(--ink-muted); }
+  .subtle { color: var(--ink-subtle); }
+
+  /* Slug: the strip printers put outside the trim. */
+  .slug {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6);
+    padding-bottom: var(--space-4);
+    border-bottom: var(--border-hair) solid var(--rule);
+  }
+  .slug img { height: 32px; width: auto; vertical-align: middle; }
+  .slug .meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-right: auto; }
+  .slug .meta span { font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); }
+  .plates { display: flex; gap: var(--space-1); }
+  .plates i { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-1); display: block; }
+  .reg { width: 20px; height: 20px; color: var(--rule-strong); }
+
+  .theme { display: inline-flex; border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-2); padding: 2px; }
+  .theme button {
+    font: var(--weight-medium) var(--text-sm) / 1 var(--font-sans);
+    color: var(--ink-muted); background: transparent; border: 0; cursor: pointer;
+    padding: var(--space-2) var(--space-3); border-radius: calc(var(--radius-2) - 2px);
+    transition: background-color var(--duration-2) var(--ease-out), color var(--duration-2) var(--ease-out);
+  }
+  .theme button:hover { color: var(--ink); }
+  .theme button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  /* 01: the race as an overprint. */
+  .hero { display: grid; gap: var(--space-8); padding: var(--space-16) 0 var(--space-12); }
+  .kicker { display: flex; gap: var(--space-3); align-items: baseline; }
+  .kicker .no { font: var(--weight-bold) var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); }
+  h1 {
+    margin: 0;
+    font-size: var(--text-display);
+    font-weight: var(--weight-heavy);
+    line-height: var(--leading-display);
+    letter-spacing: var(--tracking-display);
+  }
+  h1 .line { display: block; }
+  h1 .hit { position: relative; white-space: nowrap; }
+  h1 .hit::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0.02em; height: 0.16em;
+    background: var(--race-hatch);
+  }
+  h1 .num-fail { color: var(--failure); } /* display size: large text, 4.02 to 4.31:1 */
+  .lead { max-width: var(--measure); margin: 0; font-size: var(--text-md); line-height: var(--leading-heading); color: var(--ink-muted); }
+  .lead strong { color: var(--ink); font-weight: var(--weight-bold); }
+
+  .proof {
+    position: relative; margin: 0;
+    padding: var(--space-8) var(--space-6) var(--space-6);
+    background: var(--paper-raised);
+    border: var(--border-hair) solid var(--rule);
+    border-radius: var(--radius-3);
+  }
+  .proof-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-6); }
+  .stage { position: relative; height: 168px; }
+  .plate {
+    position: absolute; height: 76px;
+    border-radius: var(--radius-2);
+    mix-blend-mode: var(--overprint);
+    transform-origin: left center;
+  }
+  .plate.a { top: 0; background: var(--buyer-a); }
+  .plate.b { top: 44px; background: var(--buyer-b); }
+  .window {
+    position: absolute; top: 44px; height: 32px;
+    background: var(--failure);
+    border-block: var(--border-focus) solid var(--ink);
+  }
+  .window::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, var(--paper) 0 1.5px, transparent 1.5px 6px); opacity: 0.55; }
+  .tag {
+    position: absolute; display: flex; gap: var(--space-2); align-items: center;
+    font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase;
+    background: var(--paper-raised); color: var(--ink); padding: var(--space-1) var(--space-2); border-radius: var(--radius-1);
+    white-space: nowrap;
+  }
+  .tag .mono { font-weight: var(--weight-regular); letter-spacing: 0; text-transform: none; color: var(--ink-muted); }
+  .tag.a { top: 8px; left: var(--space-2); }
+  .tag.b { top: 128px; }
+  .tag.w { top: 132px; right: 0; border: var(--border-hair) solid var(--failure); }
+  .axis { position: relative; height: 32px; margin-top: var(--space-4); border-top: var(--border-hair) solid var(--rule-strong); }
+  .axis span {
+    position: absolute; top: 0; transform: translateX(-50%);
+    font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); padding-top: var(--space-2);
+  }
+  .axis span::before { content: ""; position: absolute; top: 0; left: 50%; width: var(--border-hair); height: var(--axis-tick); background: var(--rule-strong); }
+  .events { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); margin: var(--space-6) 0 0; padding: var(--space-6) 0 0; border-top: var(--border-hair) solid var(--rule); list-style: none; }
+  .events li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-items: baseline; }
+  .events .t { font: var(--text-sm) / 1.3 var(--font-mono); color: var(--ink-subtle); grid-row: span 2; min-width: 4.5ch; text-align: right; }
+  .events .who { display: flex; align-items: center; gap: var(--space-2); }
+  .events .who i { width: var(--event-dot); height: var(--event-dot); border-radius: 50%; display: inline-block; }
+  .events .what { font-size: var(--text-sm); color: var(--ink-muted); }
+  .events code { font-size: var(--text-sm); color: var(--ink-subtle); }
+  .replay {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    font: var(--weight-bold) var(--text-sm) / 1 var(--font-sans); color: var(--ink);
+    background: transparent; border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-2);
+    padding: var(--space-2) var(--space-3); cursor: pointer;
+  }
+  .replay:hover { border-color: var(--ink); }
+  .play .plate.a { animation: write-in var(--duration-race) var(--ease-out) both; }
+  .play .plate.b { animation: write-in var(--duration-race) var(--ease-out) both; animation-delay: calc(var(--duration-race) * 0.06); }
+  .play .window, .play .tag.w { animation: break var(--duration-race) var(--ease-in-out) both; }
+  @keyframes write-in { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
+  @keyframes break { 0%, 55% { opacity: 0; } 70%, 100% { opacity: 1; } }
+
+  /* Sections */
+  section { padding: var(--space-12) 0; border-top: var(--border-hair) solid var(--rule); }
+  .sec-head { display: grid; grid-template-columns: 1fr; gap: var(--space-3); margin-bottom: var(--space-8); }
+  h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--leading-heading); }
+  .sec-head p { margin: 0; max-width: var(--measure); color: var(--ink-muted); }
+
+  /* 02: paper and ink as one strip, like a paper sample book. */
+  .ramp { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-4) 0; }
+  .ramp figure { margin: 0; display: grid; gap: var(--space-3); min-width: 0; }
+  .ramp .sw { height: 168px; border-block: var(--border-hair) solid var(--rule); }
+  .ramp figure:first-child .sw { border-left: var(--border-hair) solid var(--rule); border-radius: var(--radius-3) 0 0 var(--radius-3); }
+  .ramp figure:last-child .sw { border-radius: 0 var(--radius-3) var(--radius-3) 0; }
+  .ramp figcaption { display: grid; gap: var(--space-1); padding-right: var(--space-2); font: var(--text-xs) / 1.3 var(--font-mono); color: var(--ink-subtle); overflow-wrap: anywhere; }
+  .ramp figcaption b { color: var(--ink); }
+
+  /* 03: the plates. */
+  .inks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .ink { border: var(--border-hair) solid var(--rule); border-radius: var(--radius-3); background: var(--paper-raised); overflow: hidden; }
+  .ink .chip { height: 112px; position: relative; }
+  .ink .chip::after { content: attr(data-letter); position: absolute; right: var(--space-3); bottom: var(--space-1); font: var(--weight-heavy) var(--text-2xl) / 1 var(--font-sans); color: var(--paper-raised); opacity: 0.9; }
+  .ink .body { padding: var(--space-4); display: grid; gap: var(--space-2); }
+  .ink .row { display: flex; justify-content: space-between; gap: var(--space-2); font: var(--text-xs) / 1.3 var(--font-mono); color: var(--ink-muted); }
+  .ink .row b { color: var(--ink); font-weight: var(--weight-bold); }
+  .ink p { margin: 0; font-size: var(--text-sm); color: var(--ink-muted); }
+
+  /* 04: washes, badges, a callout */
+  .washes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .callout { padding: var(--space-6); border-radius: var(--radius-3); border-left: 4px solid; display: grid; gap: var(--space-3); }
+  .callout p { margin: 0; max-width: 52ch; }
+  .callout .label { display: flex; gap: var(--space-2); align-items: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    min-height: 24px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-1);
+    flex-wrap: wrap; max-width: 100%;
+    font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase;
+    color: var(--on-solid); justify-self: start;
+  }
+  .badge svg { width: 12px; height: 12px; }
+  .badge .mono { text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); }
+
+  /* 05: type */
+  .scale { display: grid; border-top: var(--border-hair) solid var(--rule); }
+  .step { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-4); align-items: baseline; padding: var(--space-4) 0; border-bottom: var(--border-hair) solid var(--rule); }
+  .step .meta { font: var(--text-xs) / 1.4 var(--font-mono); color: var(--ink-subtle); }
+  .step .meta b { display: block; color: var(--ink); font-weight: var(--weight-bold); }
+  .step .sample { min-width: 0; overflow-wrap: anywhere; }
+  .pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-8); }
+  .pair { background: var(--paper-sunken); border-radius: var(--radius-3); padding: var(--space-6); display: grid; gap: var(--space-3); min-width: 0; }
+  .pair .glyphs { font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: 1; letter-spacing: 0.08em; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-sm) / var(--leading-code) var(--font-mono); }
+  pre .k { font-weight: var(--weight-bold); }
+  pre .c { color: var(--ink-subtle); }
+
+  /* 06: space and shape */
+  .spaces { display: grid; gap: var(--space-2); }
+  .space { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: var(--space-4); font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); }
+  .space i { display: block; height: var(--space-3); background: var(--ink); border-radius: 1px; }
+  .shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-8); align-items: end; }
+  .shape { display: grid; gap: var(--space-3); justify-items: start; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--ink-subtle); }
+  .shape b { color: var(--ink); }
+  .s1 { height: 20px; width: 72px; border-radius: var(--radius-1); border: var(--border-rule) solid var(--ink); }
+  .s2 { height: 40px; width: 120px; border-radius: var(--radius-2); border: var(--border-rule) solid var(--ink); }
+  .s3 { height: 88px; width: 100%; max-width: 160px; border-radius: var(--radius-3); border: var(--border-rule) solid var(--ink); }
+  .s4 { width: 88px; aspect-ratio: 1; border-radius: var(--radius-cell); background: var(--ink); position: relative; }
+  .s4::before { content: ""; position: absolute; left: 50%; top: -6px; width: 14px; height: 26px; background: var(--failure); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); outline: 3px solid var(--paper); }
+
+  footer { padding-top: var(--space-8); border-top: var(--border-hair) solid var(--rule); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); font: var(--text-xs) / 1.5 var(--font-mono); color: var(--ink-subtle); }
+
+  @media (max-width: 1000px) {
+    .ramp { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .sheet { padding-top: var(--space-6); }
+    .hero { padding-top: var(--space-8); }
+    .inks, .washes, .pairs { grid-template-columns: minmax(0, 1fr); }
+    .ramp .sw { height: 96px; }
+    .ramp figure .sw { border-radius: 0; border-left: 0; }
+    .events { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 1fr; gap: var(--space-2); }
+    .shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .proof { padding: var(--space-6) var(--space-4) var(--space-4); }
+    .tag.w { right: auto; left: 0; }
+    .stage { height: 196px; }
+    .tag.b { top: 128px; }
+    .tag.w { top: 160px; }
+  }
+  @media (max-width: 420px) {
+    .ramp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+
+  <header class="slug">
+    <img class="on-light" src="brand/lockup.svg" alt="writeskew">
+    <img class="on-dark" src="brand/lockup-dark.svg" alt="writeskew">
+    <div class="meta" aria-label="Proof details">
+      <span>tokens.css</span><span>proof 01</span><span>Overprint</span><span id="theme-now">light</span>
+    </div>
+    <div class="plates" aria-hidden="true">
+      <i style="background: var(--buyer-a)"></i><i style="background: var(--buyer-b)"></i><i style="background: var(--failure)"></i><i style="background: var(--pass)"></i><i style="background: var(--ink)"></i>
+    </div>
+    <svg class="reg" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor"/><path d="M10 0v20M0 10h20" stroke="currentColor"/></svg>
+    <div class="theme" role="group" aria-label="Theme">
+      <button type="button" data-set="system" aria-pressed="true">System</button>
+      <button type="button" data-set="light" aria-pressed="false">Light</button>
+      <button type="button" data-set="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="kicker"><span class="no">01</span><span class="label">Overprint</span></div>
+      <h1>
+        <span class="line">1 copy in stock.</span>
+        <span class="line">One at a time: 1 order.</span>
+        <span class="line">At once: <span class="hit"><span class="num-fail">14</span> orders.</span></span>
+      </h1>
+      <p class="lead">Two ink plates, one sheet. <strong>Buyer A</strong> prints in magenta, <strong>buyer B</strong> in orange. Where both have read <code>stock = 1</code> and neither has saved, the plates overprint, and that overlap is the bug.</p>
+
+      <figure class="proof" id="proof" aria-labelledby="proof-cap">
+        <div class="proof-head">
+          <span class="label" id="proof-cap">WS-001 · POST /checkout · the race on one time axis</span>
+          <button class="replay" type="button" id="replay" aria-label="Replay the race">
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.5v9l8-4.5z" fill="currentColor"/></svg>Replay
+          </button>
+        </div>
+        <div class="stage" id="stage" role="img" aria-label="Buyer A runs from 0 to 2.40 ms, buyer B from 0.12 to 2.61 ms. Both have read stock = 1 and not committed between 0.12 and 2.40 ms: the race window, 2.28 ms long."></div>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <ol class="events" id="events"></ol>
+      </figure>
+    </div>
+
+    <section aria-labelledby="h-paper">
+      <div class="sec-head">
+        <div class="kicker"><span class="no">02</span><span class="label">Paper and ink</span></div>
+        <h2 id="h-paper">Eight neutrals, warm like paper stock</h2>
+        <p>Everything that is not a buyer, a failure or a pass is one of these. Text is always ink, ink-muted or ink-subtle. The ratios below are measured in this browser from the live tokens.</p>
+      </div>
+      <div class="ramp" id="ramp"></div>
+    </section>
+
+    <section aria-labelledby="h-plates">
+      <div class="sec-head">
+        <div class="kicker"><span class="no">03</span><span class="label">Plates</span></div>
+        <h2 id="h-plates">Four inks with one job each</h2>
+        <p>Graphics and large type only. On paper they pass 3:1, never relied on alone: every lane and every failure carries its name.</p>
+      </div>
+      <div class="inks" id="inks"></div>
+    </section>
+
+    <section aria-labelledby="h-wash">
+      <div class="sec-head">
+        <div class="kicker"><span class="no">04</span><span class="label">Washes and badges</span></div>
+        <h2 id="h-wash">Text sits on paper or a wash, in ink</h2>
+        <p>A wash is 8 % of an ink on paper (20 % on dark). The only text on a solid colour is a badge, and its fill is deepened so the word passes 4.5:1.</p>
+      </div>
+      <div class="washes">
+        <div class="callout" style="background: var(--failure-wash); border-color: var(--failure)">
+          <span class="badge" style="background: var(--failure-solid)">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h8L6 11z" fill="currentColor"/></svg>Reproduced <span class="mono">9 of 10 bursts</span>
+          </span>
+          <p>Buyer A and buyer B both read <code>stock = 1</code> before either one saved. Each one saw enough stock, so each one created an order. One copy was sold twice.</p>
+          <span class="label subtle">--failure-wash · --failure-solid</span>
+        </div>
+        <div class="callout" style="background: var(--pass-wash); border-color: var(--pass)">
+          <span class="badge" style="background: var(--pass-solid)">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Fix verified <span class="mono">clean twin · 0 of 50 bursts</span>
+          </span>
+          <p>With <code>SELECT … FOR UPDATE</code>, buyer B waits for buyer A to commit, then reads <code>stock = 0</code> and gets 409 Conflict.</p>
+          <span class="label subtle">--pass-wash · --pass-solid</span>
+        </div>
+        <div class="callout" style="background: var(--buyer-a-wash); border-color: var(--buyer-a)">
+          <span class="label">Buyer A</span>
+          <p>reads <code>stock = 1</code> at 0.00 ms, writes at 1.90 ms, commits at 2.40 ms.</p>
+        </div>
+        <div class="callout" style="background: var(--buyer-b-wash); border-color: var(--buyer-b)">
+          <span class="label">Buyer B</span>
+          <p>reads <code>stock = 1</code> at 0.12 ms, writes at 2.05 ms, commits at 2.61 ms.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-type">
+      <div class="sec-head">
+        <div class="kicker"><span class="no">05</span><span class="label">Type</span></div>
+        <h2 id="h-type">Atkinson Hyperlegible Next and Mono</h2>
+        <p>A perfect fourth from 16 px. Drawn so that letters people confuse look different, which is what SQL, file paths and timings need.</p>
+      </div>
+      <div class="scale" id="scale"></div>
+      <div class="pairs">
+        <div class="pair">
+          <span class="label subtle">Next · told apart</span>
+          <span class="glyphs">Il1 O0 bd</span>
+        </div>
+        <div class="pair">
+          <span class="label subtle">Mono · --text-sm on --paper-sunken</span>
+<pre><span class="c"># app/checkout.py:23  read</span>
+<span class="k">SELECT</span> books.id, books.stock
+<span class="k">FROM</span> books <span class="k">WHERE</span> books.id = %(pk_1)s
+<span class="c"># app/checkout.py:37  saved at commit</span>
+<span class="k">UPDATE</span> books <span class="k">SET</span> stock=%(stock)s</pre>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-shape">
+      <div class="sec-head">
+        <div class="kicker"><span class="no">06</span><span class="label">Space and shape</span></div>
+        <h2 id="h-shape">Counted in 4 px, cornered like the cell</h2>
+        <p>The mark's cell has a corner radius of one fifth of its side, so every part does too, up to 12 px. No shadows: paper lies flat.</p>
+      </div>
+      <div class="spaces" id="spaces"></div>
+      <div class="shapes">
+        <div class="shape"><span class="s1"></span><span><b>--radius-1</b> 4 px · 20 px tall</span></div>
+        <div class="shape"><span class="s2"></span><span><b>--radius-2</b> 8 px · 40 px tall</span></div>
+        <div class="shape"><span class="s3"></span><span><b>--radius-3</b> 12 px · the cap</span></div>
+        <div class="shape"><span class="s4"></span><span><b>--radius-cell</b> 20 % · tiles</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Ratios on this page are measured from the live tokens; design/contrast.py checks the same pairs.</span>
+    <span>Fixture: tests/fixtures/finding_ws001.json (illustrative timeline)</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+
+  // WCAG 2.1 contrast, the same formula as design/contrast.py.
+  const lum = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((s) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); };
+  const fmt = (r) => r.toFixed(2);
+
+  // The WS-001 timeline, as in the fixture.
+  const timeline = [
+    { t: 0.0, who: 0, action: "read", detail: "reads stock = 1", site: "app/checkout.py:23" },
+    { t: 0.12, who: 1, action: "read", detail: "reads stock = 1", site: "app/checkout.py:23" },
+    { t: 1.9, who: 0, action: "write", detail: "writes stock = 0, adds order 1", site: "app/checkout.py:37" },
+    { t: 2.05, who: 1, action: "write", detail: "writes stock = 0, adds order 2", site: "app/checkout.py:37" },
+    { t: 2.4, who: 0, action: "commit", detail: "commits" },
+    { t: 2.61, who: 1, action: "commit", detail: "commits" },
+    { t: 3.1, who: 0, action: "response", detail: "201 Created" },
+    { t: 3.3, who: 1, action: "response", detail: "201 Created" },
+  ];
+  const span = 3.5;
+  const x = (t) => `${(t / span) * 100}%`;
+  const buyers = [0, 1].map((who) => {
+    const ev = timeline.filter((e) => e.who === who);
+    return { read: ev.find((e) => e.action === "read").t, commit: ev.find((e) => e.action === "commit").t };
+  });
+  const win = { from: Math.max(...buyers.map((b) => b.read)), to: Math.min(...buyers.map((b) => b.commit)) };
+
+  const stage = document.getElementById("stage");
+  stage.innerHTML = `
+    <div class="plate a" style="left:${x(buyers[0].read)};width:calc(${x(buyers[0].commit - buyers[0].read)})"></div>
+    <div class="plate b" style="left:${x(buyers[1].read)};width:calc(${x(buyers[1].commit - buyers[1].read)})"></div>
+    <div class="window" style="left:${x(win.from)};width:calc(${x(win.to - win.from)})"></div>
+    <span class="tag a">Buyer A <span class="mono">0.00 → 2.40 ms</span></span>
+    <span class="tag b" style="left:${x(buyers[1].read)}">Buyer B <span class="mono">0.12 → 2.61 ms</span></span>
+    <span class="tag w">Race window <span class="mono">${(win.to - win.from).toFixed(2)} ms</span></span>`;
+
+  document.getElementById("axis").innerHTML = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
+    .map((t) => `<span style="left:${x(t)}">${t === span ? "ms" : t.toFixed(1)}</span>`).join("");
+
+  const ink = ["var(--buyer-a)", "var(--buyer-b)"];
+  document.getElementById("events").innerHTML = timeline.map((e) => `
+    <li><span class="t">${e.t.toFixed(2)}</span>
+      <span class="who"><i style="background:${ink[e.who]}"></i><span class="label">Buyer ${"AB"[e.who]}</span></span>
+      <span class="what">${e.detail}${e.site ? ` · <code>${e.site}</code>` : ""}</span></li>`).join("");
+
+  const proof = document.getElementById("proof");
+  const replay = () => { proof.classList.remove("play"); void proof.offsetWidth; proof.classList.add("play"); };
+  document.getElementById("replay").addEventListener("click", replay);
+
+  // 02 and 03 are drawn from the live tokens, so the numbers follow the theme.
+  const neutrals = ["--paper-sunken", "--paper", "--paper-raised", "--rule", "--rule-strong", "--ink-subtle", "--ink-muted", "--ink"];
+  const plates = [
+    { name: "--buyer-a", letter: "A", job: "Buyer A: the first write", tint: "--buyer-a-tint" },
+    { name: "--buyer-b", letter: "B", job: "Buyer B: the second write", tint: "--buyer-b-tint" },
+    { name: "--failure", letter: "", job: "The break: race window, a violated metric" },
+    { name: "--pass", letter: "", job: "Fix verified, or no finding" },
+    { name: "--buyer-a-tint", letter: "C", job: "Buyers C, E, …: plate A, second strength" },
+    { name: "--buyer-b-tint", letter: "D", job: "Buyers D, F, …: plate B, second strength" },
+  ];
+  const steps = [
+    ["--text-display", "Display · 800", "14 orders", "var(--weight-heavy)", "var(--leading-display)", "var(--tracking-display)"],
+    ["--text-2xl", "Headline · 800", "9 of 10 bursts", "var(--weight-heavy)", "var(--leading-display)", "var(--tracking-display)"],
+    ["--text-xl", "Page title · 700", "POST /checkout sells one copy twice", "var(--weight-bold)", "var(--leading-heading)", "0"],
+    ["--text-lg", "Section · 700", "Where in the code", "var(--weight-bold)", "var(--leading-heading)", "0"],
+    ["--text-md", "Lead · 400", "1 copy in stock, 20 buyers at once.", "var(--weight-regular)", "var(--leading-heading)", "0"],
+    ["--text-base", "Body · 400", "Stock still shows 0, so the stock column hides the bug: only the order count shows it.", "var(--weight-regular)", "var(--leading-body)", "0"],
+    ["--text-sm", "Caption · 400", "Race window: the time between a request's read and its write.", "var(--weight-regular)", "var(--leading-body)", "0"],
+    ["--text-xs", "Label · 700", "BUYER A · RACE WINDOW", "var(--weight-bold)", "1", "var(--tracking-label)"],
+  ];
+  const spaces = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+
+  const render = () => {
+    const paper = css("--paper");
+    document.getElementById("ramp").innerHTML = neutrals.map((n) => {
+      const v = css(n);
+      return `<figure><div class="sw" style="background:${v}"></div><figcaption><b>${n.slice(2)}</b><span>${v}</span><span>${fmt(ratio(v, paper))} : 1 on paper</span></figcaption></figure>`;
+    }).join("");
+    document.getElementById("inks").innerHTML = plates.map((p) => {
+      const v = css(p.name);
+      return `<div class="ink"><div class="chip" data-letter="${p.letter}" style="background:${v}"></div>
+        <div class="body"><span class="row"><b>${p.name}</b><span>${v}</span></span>
+        <span class="row"><span>on paper</span><b>${fmt(ratio(v, paper))} : 1</b></span>
+        <span class="row"><span>on raised · sunken</span><span>${fmt(ratio(v, css("--paper-raised")))} · ${fmt(ratio(v, css("--paper-sunken")))}</span></span>
+        <p>${p.job}</p></div></div>`;
+    }).join("");
+    document.getElementById("scale").innerHTML = steps.map(([tok, role, text, w, lh, tr]) => {
+      const probe = document.createElement("span");
+      probe.style.fontSize = `var(${tok})`;
+      document.body.appendChild(probe);
+      const px = parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove();
+      return `<div class="step"><span class="meta"><b>${tok}</b>${role} · ${Math.round(px)} px</span>
+        <span class="sample" style="font-size:var(${tok});font-weight:${w};line-height:${lh};letter-spacing:${tr};${tok === "--text-xs" ? "text-transform:uppercase" : ""}">${text}</span></div>`;
+    }).join("");
+    document.getElementById("spaces").innerHTML = spaces.map((n) =>
+      `<div class="space"><span>--space-${n} · ${n * 4}</span><i style="width:var(--space-${n})"></i></div>`).join("");
+    const dark = lum(paper) < 0.18;
+    document.getElementById("theme-now").textContent = dark ? "dark" : "light";
+  };
+
+  // Theme switch. The choice is a per-viewer convenience, so storage failures are ignored.
+  const buttons = [...document.querySelectorAll(".theme button")];
+  const apply = (mode) => {
+    if (mode === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === mode)));
+    try { localStorage.setItem("ws-theme", mode); } catch (_) {}
+    render();
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => apply(b.dataset.set)));
+  let saved = "system";
+  try { saved = new URLSearchParams(location.search).get("theme") || localStorage.getItem("ws-theme") || "system"; } catch (_) {}
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  apply(saved);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) replay();
+})();
+</script>
+</body>
+</html>
