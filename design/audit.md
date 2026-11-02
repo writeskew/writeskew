@@ -6,6 +6,53 @@ Task S0-E-01. Owner: Javeria (lane E). Read with [the design brief](../docs/desi
 
 `make setup` and `make check` pass on my machine (2 November 2026): ruff clean, 77 files formatted, 23 unit tests passed, 90 scrum tasks OK.
 
+## The problem-statement page: keep, change, drop
+
+What I looked at: [`reference/problem-statement.html`](reference/problem-statement.html) (draft 1, 15 October 2026), in Chromium at 1280, 800 and 360 px wide, in light and dark, with both presets of figure 1 and the first burst of figure 2. Text sizes and contrast ratios below are measured on that render, not estimated.
+
+### Keep
+
+| What | Why |
+|---|---|
+| **Atkinson Hyperlegible Next and Mono** | Already the brand's family. The slashed zero and the distinct 1, l and I matter in timings, SQL and file paths ("0 ms", "stock 1"). |
+| **The headline as two short balanced lines**, "Tested one at a time. / Used all at once.", with `text-wrap: balance` | The claim first, in plain words, before any figure. The token specimen's hero uses the same pattern. |
+| **Figure 1's four lanes: Buyer A, Buyer B, Stock, Orders** | The Stock lane ends at 0 and looks correct, while the Orders lane shows "order 2". That is exactly WS-001's "the stock column hides the bug". The report timeline should keep an outcome lane under the buyer lanes. |
+| **The race window as a hatched band across every lane**, bordered, with its definition written above it ("both have read, neither has written") | It is never colour alone (brief, principle 2), and the gloss is inside the picture, not in a footnote (principle 3). The tokens already have `--race-hatch` for it. |
+| **The slider "When does buyer B arrive?"** with the race-window zone drawn over its track, and the presets **"One at a time, like a test"** and **"Almost together, like real users"** | One control, and the picture answers at once. The presets tell both stories in one click each, and say why tests miss the bug. |
+| **The live verdict under each figure** (`role="status"`, `aria-live`, `aria-valuetext` on the slider) | Screen-reader users get the same story. The words "Oversold." and "Correct." carry the state, not the red. |
+| **Figure 2's two panels**, "One at a time: 1 order" over "All at once: 6 orders", with "Send the 10 requests again" and a seed that opens on a typical 6 | Serial equivalence as a picture: the core idea of the product, explained without a word of theory. It matches [`docs/problem-statement.md`](../docs/problem-statement.md). |
+| **Three outcomes told apart by fill and line**: the first order neutral, extra orders in the failure colour, "sold out" as a dashed outline | It still reads in greyscale and for colour-blind readers. |
+| **A vertical time axis on phones** | The long side of a phone is vertical, so time runs top to bottom and the bars keep their length. |
+| **The evidence ledger**: every number sits next to its source | Evidence, never confidence (principle 4). The landing page needs exactly this. |
+| **44 px buttons, print styles, and the `:root:not([data-theme="light"])` dark-mode pattern** | Touch targets, a page that prints, and the same theming pattern as `tokens.css`. |
+
+### Change
+
+| What | To | Why |
+|---|---|---|
+| Buyer A blue `#2360C4`, buyer B `#B05A0C`, failure `#C0302A`, on cool greys | The brand plates and warm paper from `tokens.css` | Blue is outside the brand. `#C0302A` red and `#B05A0C` orange are hard to tell apart for red-green colour-blind readers; the brand crimson leans to rose for that reason. |
+| Coloured text: the buyer labels, "Race window: …", "second write hides the first", "extra order", "Oversold.", the "What a crowd causes" column | Ink text next to a coloured mark, bar or swatch | Its own palette mostly passes (buyer B on the code background is the one failure, 4.26:1). With the brand inks, every one of these labels would fail: brand colours are not for normal text (`brand.md`). |
+| Links and the focus ring in buyer A's colour | Links in ink with an underline; focus with `--focus-ring` | A colour that means "buyer A" in the figure must not also mean "link". |
+| SVG labels that scale with the drawing: smallest label **9.8 px** at 800 px wide (figure drawn at 722 of 960 units), **11.0 px** and **9.9 px** in the phone versions of figures 1 and 2 | Labels that stay at 13 px or more (`--text-xs`) at every width: set them in HTML over the drawing, or divide the font size by the drawing's scale | Below 13 px the axis and the "reads 1" labels stop being readable, and they are the evidence. |
+| Figure 2 draws both panels on one 0 to 440 ms axis | Give the burst panel its own scale, or break the serial panel's axis | The whole burst sits in the first 60 ms, about 14 % of the width. On a phone the six extra orders share about 20 px. The panel that holds the bug gets the least room. |
+| The window ends at the **write** | End it at the **commit** ("saved"), as the report does | The ORM flushes the UPDATE at commit ([`tests/fixtures/README.md`](../tests/fixtures/README.md)), and the race window in the report runs from the read to the commit. The site and the report should tell the same story. |
+| Phone layout of figure 1: buyer B's "reads 1" sits on the race window's top border and is struck through by it; the order boxes touch the right edge; "−60 ms" and "same moment" under the slider nearly touch | Labels placed to avoid lines and each other, with a 16 px gutter | Measured at 360 px wide (see the render). |
+| At 360 px wide, three tables (`min-width: 640px`) and two code blocks scroll sideways inside a 328 px column | Tables become stacked rows (one card per bug), and the code wraps or shows a shorter excerpt | A hidden sideways scroll hides the right half of "What a crowd causes", which is the point of the table. |
+| "Buyer 1 … Buyer 10" in figure 2, "Buyer A / B" in figure 1 | Letters everywhere: Buyer A, B, C … J | The report labels buyers by letter (`timeline[].request` → "Buyer A"). One naming across the site and the report. |
+| Weight 600 for labels and `<strong>`; body 18 px / 1.62 | 700 for emphasis (the tokens have 400, 500, 700 and 800). Keep 18 px for the landing page's long prose, as a `--text-prose` step if S3-E-01 needs it | 600 is not one of the token weights, so the report would not embed it. 18 px suits long reading; the report's 16 px base is for dense data. |
+| Panel radius 10 px, button radius 8 px | `--radius-3` (12 px) for panels, `--radius-2` (8 px) for buttons | One radius rule, from the mark's cell. |
+| Draft 1 wording and numbers; the example handler with `if book.stock < 1` | The wording of [`docs/problem-statement.md`](../docs/problem-statement.md) (draft 2), and the bookshop's real `app/checkout.py` lines 23 and 37 | The reference README says draft 2 is the source of truth. Real line numbers tie the page to the report. |
+
+### Drop
+
+| What | Why |
+|---|---|
+| "The product name is not chosen yet." | It is writeskew now. |
+| The Google Fonts `<link>` | The site self-hosts the `woff2` files and the report embeds a subset: no third-party request, and both work offline. |
+| The dashed connectors from each read down to the Stock lane | With the time grid and the hatched band already lining up the times, they add a third set of lines to a busy figure. Highlight the stock value on hover or focus instead. |
+| Inset box shadows on the pressed preset and on the verdict box | The tokens use rules, not shadows. A `--border-rule` line does the same job. |
+| "What happens to spec v0.3" | Internal history of the plan. It does not belong on a public landing page. |
+
 ## What the report should not show
 
 The report template receives exactly [`finding_ws001.json`](../tests/fixtures/finding_ws001.json). Most fields should appear in some form. The ones below should **not** be shown as they are, either because they say nothing to a reader or because they say the wrong thing.
