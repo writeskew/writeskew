@@ -300,9 +300,11 @@ def main() -> int:
     else:
         ok = run.violations == 0
         print(f"GATE {'PASS' if ok else 'FAIL'}       need 0 of {a.bursts} on the clean twin")
-
+    
     if a.json:
-        with open(a.json, "w") as f:
+        out_path = os.path.abspath(a.json)
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, "w") as f:
             json.dump({"label": a.label, "args": vars(a), "serial": serial,
                        "violations": run.violations, "bursts": run.rows}, f, indent=2)
     return 0 if ok else 1

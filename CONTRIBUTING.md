@@ -24,7 +24,7 @@ make spike-up spike-gate ARGS="--n 2" spike-down   # optional: the week 1 burst 
 
 ## Branches, commits, PRs
 
-- Branch from `main`: `<your-github-login>/<task-id>-<short-slug>`, for example `tejas38206/s1-a-01-openapi-routes`.
+- Branch from `main`: `<your-github-login>/<task-id>-<short-slug>`, for example `theo-73/s1-a-01-openapi-routes`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat(discovery): list data-changing routes`. Types: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `ci`, `perf`, `design`.
 - PR title: the main commit message plus the task ID, e.g. `feat(discovery): list data-changing routes [S1-A-01]`.
 - PR body: use the template. It **must** contain `Closes #<issue>`. CI fails without it, and the issue closes when the PR merges.
