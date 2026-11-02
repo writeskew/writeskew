@@ -1,6 +1,6 @@
 # Pawan — @Pawanrudupa
 
-Lanes: B Sandbox, CI and RaceBench. Roles: maintainer, heldout-author. Default reviewer: @tejas38206.
+Lanes: B Sandbox, CI and RaceBench. Roles: maintainer, heldout-author. Default reviewer: @theo-73.
 
 Every day: open your AI agent in the repo and say **"I am Pawan. Do today's task."** (or run `make today WHO=pawan`).
 

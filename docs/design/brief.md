@@ -23,7 +23,7 @@ Owner: Javeria. Product sign-off: Rafi. This brief sets the direction. The tasks
 
 ## Starting points
 
-- `problem-statement.html` in the claude.ai Project: Atkinson Hyperlegible type, a draggable race-window diagram (vertical on phones), and the "ten buyers, one book" simulation. Reuse what works.
+- [`design/reference/problem-statement.html`](../../design/reference/problem-statement.html) (a copy of the page in the claude.ai Project): Atkinson Hyperlegible type, a draggable race-window diagram (vertical on phones), and the "ten buyers, one book" simulation. Reuse what works.
 - `tests/fixtures/scan_report_bookshop.json` and `finding_ws001.json`: real data to design against. The report template receives exactly this shape.
 
 ## Deliverables and where they live
