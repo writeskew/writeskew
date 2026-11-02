@@ -1,7 +1,8 @@
 # ADR-0004: Lanes build in parallel against shared contracts and fixtures
 
-- **Status:** Proposed — accepted at the 1 Nov kickoff (task S0-C-01)
+- **Status:** Accepted (2026-11-01, kickoff, task S0-C-01)
 - **Date:** 2026-10-27
+- **Contract changes at acceptance:** none. Contracts v0.1 (`src/writeskew/core/models.py`, `src/writeskew/core/interfaces.py`) and the fixtures in `tests/fixtures/` are accepted as they are.
 
 ## Context
 Four people, five weeks, five parts that feed each other. A phase plan ("discovery first, then execution") leaves people waiting and lets only one person understand each part.
