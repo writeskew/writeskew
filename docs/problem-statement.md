@@ -1,6 +1,6 @@
 # Problem statement
 
-Draft 2, 18 October 2026. Full requirements: [PRD](PRD.md). The interactive version (a draggable race-window timing diagram and the "ten buyers, one book" simulation) lives in the claude.ai Project as `problem-statement.html`. Lane E ports it to the landing page (task S3-E-02).
+Draft 2, 18 October 2026. Full requirements: [PRD](PRD.md). The interactive version (a draggable race-window timing diagram and the "ten buyers, one book" simulation) lives in the claude.ai Project as `problem-statement.html`; a copy of draft 1 is in [`design/reference/`](../design/reference/problem-statement.html). Lane E ports it to the landing page (task S3-E-02).
 
 ## One line
 
