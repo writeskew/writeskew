@@ -2,3 +2,7 @@
 
 FR-7..11.
 """
+
+from .compose import DockerSandbox
+
+__all__ = ["DockerSandbox"]
