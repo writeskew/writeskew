@@ -1,0 +1,7 @@
+writeskew doctor  ws-bookshop-planted
+  [32mPASS[0m  Docker daemon reachable
+  [32mPASS[0m  Docker Compose v2 (5.5.1)
+  [32mPASS[0m  egress blocked: the sandbox got out 0 ways; the control container got out (proof the probe works)
+        sandbox  {"reached": [], "blocked": {"dns example.com": "gaierror: [Errno -3] Temporary failure in name resolution", "tcp 1.1.1.1:443": "OSError: [Errno 101] Network is unreachable", "tcp 8.8.8.8:53": "OSError: [Errno 101] Network is unreachable"}}
+        control  {"reached": ["dns example.com", "tcp 1.1.1.1:443", "tcp 8.8.8.8:53"], "blocked": {}}
+  [32mPASS[0m  app server runs 5 worker processes

@@ -7,6 +7,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S0-A-01: Spike burst benchmark measurements and machine profile for Tejas's machine (`spike/results/tejas/`).
 - S0: repository scaffold, contracts v0.1 (`core/models.py`, `core/interfaces.py`), fixtures from the real bookshop app, CLI stubs, CI.
 - Week 1 spike: hand-written burst reproduces the planted oversell in 50 of 50 bursts at N = 2, and 0 of 50 on the clean twin (`spike/`).
 - S3-E-03 (part, done early): the writeskew mark, primary and statement lockups, favicons, GitHub avatar, social preview, OG image and CLI banner art (`design/brand/`, `site/`); brand rules in `design/brand.md`.
+- S1-C-01: burst engine in `writeskew.execution` (`burst()`: pre-opened connections, last-byte release, clear connect and timeout errors) and `warm_up()`, which opens the app's database connections before measured bursts.

@@ -39,6 +39,8 @@ services:
   # Sends the bursts from inside the sandbox network.
   driver:
     build: ${WS_SPIKE_DIR:?run through spike/ws}
+    volumes:
+      - ${WS_SPIKE_DIR}/results:/ws/spike/results
     networks: [ws_sandbox]
     environment:
       WS_TARGET: api:8000
