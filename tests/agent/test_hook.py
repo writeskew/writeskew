@@ -1,0 +1,332 @@
+"""Tests for the in-app SQL hook (Lane A).
+
+Verifies that the hook captures every SQL statement with its request ID,
+connection ID, transaction sequence, and nearest application call site,
+conforming to writeskew.core.models.SqlEvent.
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+
+from writeskew.agent import hook
+from writeskew.core.models import SqlEvent, SqlKind
+
+
+@pytest.fixture(autouse=True)
+def clean_hook_state():
+    """Ensure hook is uninstalled and state is reset before and after each test."""
+    hook.uninstall()
+    yield
+    hook.uninstall()
+
+
+def test_sitecustomize_noop_when_trace_dir_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC: With WRITESKEW_TRACE_DIR unset, importing sitecustomize does nothing."""
+    monkeypatch.delenv("WRITESKEW_TRACE_DIR", raising=False)
+    hook.uninstall()
+
+    import writeskew.agent.sitecustomize as sitecustomize
+
+    importlib.reload(sitecustomize)
+
+    assert not hook._installed
+
+
+def test_parse_sql() -> None:
+    """Verify SQL kind classification, table extraction, and FOR UPDATE detection."""
+    # SELECT query
+    kind, tables, for_update = hook.parse_sql("SELECT id, name FROM users WHERE id = :pk")
+    assert kind == "select"
+    assert tables == ["users"]
+    assert not for_update
+
+    # SELECT with FOR UPDATE
+    kind, tables, for_update = hook.parse_sql("SELECT * FROM books WHERE id = 1 FOR UPDATE")
+    assert kind == "select"
+    assert tables == ["books"]
+    assert for_update
+
+    # INSERT query
+    kind, tables, for_update = hook.parse_sql("INSERT INTO orders (user_id, qty) VALUES (1, 2)")
+    assert kind == "insert"
+    assert tables == ["orders"]
+    assert not for_update
+
+    # UPDATE query
+    kind, tables, for_update = hook.parse_sql("UPDATE books SET stock = 10 WHERE id = 1")
+    assert kind == "update"
+    assert tables == ["books"]
+    assert not for_update
+
+    # DELETE query
+    kind, tables, for_update = hook.parse_sql("DELETE FROM cart WHERE id = 5")
+    assert kind == "delete"
+    assert tables == ["cart"]
+    assert not for_update
+
+    # Multi-table query with JOIN and comments
+    sql = """
+    -- find orders for user
+    /* multi-line comment */
+    SELECT o.id, u.name
+    FROM orders AS o
+    JOIN users AS u ON o.user_id = u.id
+    WHERE o.status = 'pending'
+    """
+    kind, tables, for_update = hook.parse_sql(sql)
+    assert kind == "select"
+    assert "orders" in tables
+    assert "users" in tables
+    assert not for_update
+
+
+def test_hook_fastapi_sqlite_sync_and_async(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC: Lines validate against SqlEvent; Request ID is set in sync and async handlers,
+
+    None outside requests; Call site points at app file and line, never SQLAlchemy or hook.
+    """
+    trace_dir = tmp_path / "traces"
+    app_root = tmp_path / "app"
+    app_root.mkdir(parents=True)
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(app_root))
+
+    # Install the hook
+    hook.install()
+
+    # Create SQLite database
+    db_file = tmp_path / "test.db"
+    engine = create_engine(f"sqlite:///{db_file}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT, stock INTEGER)"))
+        conn.execute(text("INSERT INTO items (name, stock) VALUES ('book', 10)"))
+
+    # Create a small FastAPI app within the designated app root
+    app_code = """
+from fastapi import FastAPI
+from sqlalchemy import text
+
+def create_app(engine):
+    app = FastAPI()
+
+    @app.get("/sync-op")
+    def sync_route():
+        with engine.connect() as conn:
+            conn.execute(text("SELECT id, name, stock FROM items WHERE id = 1"))
+            conn.execute(text("UPDATE items SET stock = 11 WHERE id = 1"))
+        return {"status": "sync_ok"}
+
+    @app.get("/async-op")
+    async def async_route():
+        with engine.connect() as conn:
+            conn.execute(text("SELECT id, name, stock FROM items WHERE id = 1"))
+            conn.execute(text("UPDATE items SET stock = 12 WHERE id = 1"))
+        return {"status": "async_ok"}
+
+    return app
+"""
+    app_file = app_root / "service.py"
+    app_file.write_text(app_code, encoding="utf-8")
+
+    # Import and instantiate the app from the app_root
+    import sys
+
+    sys.path.insert(0, str(app_root))
+    try:
+        import service  # type: ignore
+
+        importlib.reload(service)
+        app = service.create_app(engine)
+    finally:
+        sys.path.pop(0)
+
+    client = TestClient(app)
+
+    # 1. Sync route with X-Writeskew-Request
+    resp_sync = client.get("/sync-op", headers={"X-Writeskew-Request": "req-sync-100"})
+    assert resp_sync.status_code == 200
+
+    # 2. Async route with X-Writeskew-Request
+    resp_async = client.get("/async-op", headers={"X-Writeskew-Request": "req-async-200"})
+    assert resp_async.status_code == 200
+
+    # 3. Route without X-Writeskew-Request header
+    resp_no_hdr = client.get("/sync-op")
+    assert resp_no_hdr.status_code == 200
+
+    # 4. Outside request execution
+    with engine.connect() as conn:
+        conn.execute(text("SELECT count(*) FROM items"))
+
+    # Read and validate the generated trace file
+    pid = os.getpid()
+    trace_file = trace_dir / f"{pid}.jsonl"
+    assert trace_file.exists(), f"Trace file {trace_file} was not created"
+
+    lines = [
+        line.strip() for line in trace_file.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    # We expect:
+    # 2 statements for CREATE TABLE & INSERT during setup
+    # 2 statements for sync-op
+    # 2 statements for async-op
+    # 2 statements for no_hdr sync-op
+    # 1 statement for outside query
+    assert len(lines) >= 9
+
+    events: list[SqlEvent] = []
+    for line in lines:
+        raw = json.loads(line)
+        ev = SqlEvent.model_validate(raw)
+        events.append(ev)
+
+    # Find events by request_id
+    sync_events = [e for e in events if e.request_id == "req-sync-100"]
+    assert len(sync_events) == 2
+    assert sync_events[0].kind == SqlKind.SELECT
+    assert sync_events[1].kind == SqlKind.UPDATE
+    for ev in sync_events:
+        assert ev.call_site is not None
+        assert ev.call_site.file == "service.py"
+        assert ev.call_site.function == "sync_route"
+        assert "sqlalchemy" not in ev.call_site.file
+        assert "hook" not in ev.call_site.file
+
+    async_events = [e for e in events if e.request_id == "req-async-200"]
+    assert len(async_events) == 2
+    assert async_events[0].kind == SqlKind.SELECT
+    assert async_events[1].kind == SqlKind.UPDATE
+    for ev in async_events:
+        assert ev.call_site is not None
+        assert ev.call_site.file == "service.py"
+        assert ev.call_site.function == "async_route"
+        assert "sqlalchemy" not in ev.call_site.file
+        assert "hook" not in ev.call_site.file
+
+    # Outside request statement
+    outside_events = [e for e in events if "count(*)" in e.statement]
+    assert len(outside_events) == 1
+    assert outside_events[0].request_id is None
+
+
+def test_overhead_measurement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC: Overhead note in the PR: time for 1,000 statements with and without the hook."""
+    db_file = tmp_path / "bench.db"
+    engine = create_engine(f"sqlite:///{db_file}")
+
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE bench (id INTEGER PRIMARY KEY, v INTEGER)"))
+        conn.execute(text("INSERT INTO bench (v) VALUES (1)"))
+
+    # 1. Benchmark without hook
+    hook.uninstall()
+    monkeypatch.delenv("WRITESKEW_TRACE_DIR", raising=False)
+
+    t0 = time.perf_counter()
+    with engine.connect() as conn:
+        for _ in range(1000):
+            conn.execute(text("SELECT v FROM bench WHERE id = 1"))
+    t_without = time.perf_counter() - t0
+
+    # 2. Benchmark with hook
+    trace_dir = tmp_path / "bench_traces"
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(Path(__file__).resolve().parent))
+    hook.install()
+
+    t0 = time.perf_counter()
+    with engine.connect() as conn:
+        for _ in range(1000):
+            conn.execute(text("SELECT v FROM bench WHERE id = 1"))
+    t_with = time.perf_counter() - t0
+
+    trace_file = trace_dir / f"{os.getpid()}.jsonl"
+    assert trace_file.exists()
+    line_count = len(trace_file.read_text(encoding="utf-8").splitlines())
+    assert line_count == 1000
+
+    overhead_per_stmt_us = ((t_with - t_without) / 1000) * 1e6
+    diff_ms = (t_with - t_without) * 1000
+    print(
+        f"\n[Overhead Benchmark] 1,000 statements:"
+        f"\n  Without hook: {t_without * 1000:.2f} ms ({t_without / 1000 * 1e6:.2f} µs/stmt)"
+        f"\n  With hook:    {t_with * 1000:.2f} ms ({t_with / 1000 * 1e6:.2f} µs/stmt)"
+        f"\n  Overhead:     {diff_ms:.2f} ms ({overhead_per_stmt_us:.2f} µs/stmt)"
+    )
+
+
+def test_txn_seq_increments_per_transaction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify that txn_seq increments for each begin event on the DBAPI connection."""
+    trace_dir = tmp_path / "traces"
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(tmp_path))
+    hook.install()
+
+    db_file = tmp_path / "txn.db"
+    engine = create_engine(f"sqlite:///{db_file}")
+
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE t (id INT)"))
+
+    # Transaction 1
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO t VALUES (1)"))
+
+    # Transaction 2 on same connection pool
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO t VALUES (2)"))
+
+    trace_file = trace_dir / f"{os.getpid()}.jsonl"
+    lines = [json.loads(line) for line in trace_file.read_text(encoding="utf-8").splitlines()]
+    events = [SqlEvent.model_validate(line) for line in lines]
+
+    insert_events = [e for e in events if e.kind == SqlKind.INSERT]
+    assert len(insert_events) >= 2
+    # First insert is in transaction 1, second in transaction 2 (or higher)
+    assert insert_events[0].txn_seq < insert_events[1].txn_seq
+
+
+def test_sitecustomize_error_never_raises(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    """Verify sitecustomize catches install() exceptions, writes to stderr, and never raises."""
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", "/some/trace/dir")
+
+    import writeskew.agent.sitecustomize as sitecustomize
+
+    def _failing_install():
+        raise RuntimeError("simulated engine failure")
+
+    monkeypatch.setattr(hook, "install", _failing_install)
+    # Reloading sitecustomize should catch and write to stderr
+    importlib.reload(sitecustomize)
+
+    captured = capsys.readouterr()
+    assert "writeskew agent: failed to install hook: simulated engine failure" in captured.err
+
+
+def test_clean_parameters() -> None:
+    """Verify parameters normalization for diverse Python types."""
+    import datetime
+    from decimal import Decimal
+
+    assert hook._clean_parameters(None) is None
+    assert hook._clean_parameters((1, 2, "a")) == [1, 2, "a"]
+    assert hook._clean_parameters({"k": (1, 2)}) == {"k": [1, 2]}
+
+    now = datetime.datetime(2026, 11, 3, 12, 0, 0)
+    cleaned = hook._clean_parameters({"ts": now, "amount": Decimal("19.99")})
+    assert cleaned == {"ts": "2026-11-03 12:00:00", "amount": "19.99"}

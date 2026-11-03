@@ -1,0 +1,323 @@
+"""In-app SQL hook for writeskew.
+
+Runs inside the target application container.
+STDLIB + target app's SQLAlchemy and Starlette ONLY.
+Never import from writeskew.* outside this package.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import contextvars
+import json
+import os
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+# ContextVar for X-Writeskew-Request header
+_current_request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "writeskew_request_id", default=None
+)
+
+# Lock for thread-safe writing to the trace file
+_trace_lock = threading.Lock()
+_open_files: dict[tuple[str, int], Any] = {}
+
+# Transaction sequence per DBAPI connection
+_txn_seq: dict[int, int] = {}
+_txn_lock = threading.Lock()
+
+# Installation status
+_installed = False
+_orig_starlette_call: Any = None
+
+_agent_file = Path(__file__).resolve()
+_agent_dir = _agent_file.parent
+_agent_dir_str = str(_agent_dir).lower()
+
+# Cache (filename, app_root_str) -> (is_app, rel_path_str)
+_frame_cache: dict[tuple[str, str], tuple[bool, str | None]] = {}
+
+_RE_KIND = re.compile(r"^\s*([a-zA-Z]+)")
+_RE_TABLES = re.compile(
+    r"\b(?:FROM|INTO|UPDATE|JOIN)\s+[`\"'\[]?([a-zA-Z_][\w.]*)[`\"'\]]?",
+    re.IGNORECASE,
+)
+_RE_FOR_UPDATE = re.compile(r"\bFOR\s+UPDATE\b", re.IGNORECASE)
+_SQL_KEYWORDS = {"select", "only", "lateral", "where", "set", "values", "dual"}
+
+
+def parse_sql(statement: str) -> tuple[str, list[str], bool]:
+    """Extract kind, table names, and for_update flag from SQL."""
+    clean = re.sub(r"--[^\n]*\n|/\*.*?\*/", " ", statement, flags=re.DOTALL).strip()
+    match_kind = _RE_KIND.match(clean)
+    first_word = match_kind.group(1).lower() if match_kind else ""
+    kind = first_word if first_word in {"select", "insert", "update", "delete"} else "other"
+
+    raw_tables = _RE_TABLES.findall(statement)
+    tables = sorted({t.strip("`\"'[]") for t in raw_tables if t.lower() not in _SQL_KEYWORDS})
+    for_update = bool(_RE_FOR_UPDATE.search(statement))
+    return kind, tables, for_update
+
+
+def _clean_parameters(parameters: Any) -> dict[str, Any] | list[Any] | None:
+    """Normalize parameters into JSON-compatible dict or list."""
+    if parameters is None:
+        return None
+    if isinstance(parameters, (dict, list, tuple)):
+        try:
+            return json.loads(json.dumps(parameters, default=str))
+        except Exception:
+            return None
+    return None
+
+
+def _get_connection_id(conn: Any) -> int:
+    """Extract unique DBAPI connection ID from SQLAlchemy connection."""
+    try:
+        raw_conn = getattr(conn, "connection", conn)
+        dbapi_conn = getattr(raw_conn, "dbapi_connection", raw_conn)
+        return id(dbapi_conn)
+    except Exception:
+        return id(conn)
+
+
+def _find_call_site(app_root: Path) -> dict[str, Any] | None:
+    """Walk stack from inside out, returning the nearest application frame."""
+    app_root_str = str(app_root)
+    frame = sys._getframe(2)
+
+    while frame is not None:
+        code = frame.f_code
+        filename = code.co_filename
+        if filename and not filename.startswith("<"):
+            fn_lower = filename.lower()
+            if "site-packages" in fn_lower or "dist-packages" in fn_lower:
+                frame = frame.f_back
+                continue
+            if _agent_dir_str in fn_lower:
+                frame = frame.f_back
+                continue
+
+            cache_key = (filename, app_root_str)
+            cached = _frame_cache.get(cache_key)
+            if cached is not None:
+                is_app, rel_path = cached
+                if is_app and rel_path is not None:
+                    return {
+                        "file": rel_path,
+                        "line": frame.f_lineno,
+                        "function": code.co_name,
+                    }
+                frame = frame.f_back
+                continue
+
+            try:
+                filepath = Path(filename).resolve()
+            except Exception:
+                _frame_cache[cache_key] = (False, None)
+                frame = frame.f_back
+                continue
+
+            try:
+                if filepath == _agent_file or filepath.is_relative_to(_agent_dir):
+                    _frame_cache[cache_key] = (False, None)
+                    frame = frame.f_back
+                    continue
+            except (ValueError, AttributeError):
+                pass
+
+            parts = [p.lower() for p in filepath.parts]
+            if "site-packages" in parts or "dist-packages" in parts:
+                _frame_cache[cache_key] = (False, None)
+                frame = frame.f_back
+                continue
+
+            try:
+                if filepath.is_relative_to(app_root):
+                    rel = filepath.relative_to(app_root).as_posix()
+                    _frame_cache[cache_key] = (True, rel)
+                    return {
+                        "file": rel,
+                        "line": frame.f_lineno,
+                        "function": code.co_name,
+                    }
+                else:
+                    _frame_cache[cache_key] = (False, None)
+            except (ValueError, AttributeError):
+                _frame_cache[cache_key] = (False, None)
+
+        frame = frame.f_back
+    return None
+
+
+def _write_trace_line(event_data: dict[str, Any]) -> None:
+    """Write an event dictionary as a JSON line to $WRITESKEW_TRACE_DIR/<pid>.jsonl."""
+    trace_dir = os.environ.get("WRITESKEW_TRACE_DIR")
+    if not trace_dir:
+        return
+
+    pid = os.getpid()
+    key = (trace_dir, pid)
+    line = json.dumps(event_data, default=str)
+    with _trace_lock:
+        f = _open_files.get(key)
+        if f is None or f.closed:
+            os.makedirs(trace_dir, exist_ok=True)
+            path = Path(trace_dir) / f"{pid}.jsonl"
+            f = open(path, "a", encoding="utf-8")  # noqa: SIM115
+            _open_files[key] = f
+        f.write(line + "\n")
+        f.flush()
+
+
+def _on_begin(conn: Any) -> None:
+    """Track transaction sequence number on DBAPI connection begin."""
+    cid = _get_connection_id(conn)
+    with _txn_lock:
+        _txn_seq[cid] = _txn_seq.get(cid, 0) + 1
+
+
+def _before_cursor_execute(
+    conn: Any,
+    cursor: Any,
+    statement: str,
+    parameters: Any,
+    context: Any,
+    executemany: bool,
+) -> None:
+    """Capture SQL execution before cursor execute."""
+    trace_dir = os.environ.get("WRITESKEW_TRACE_DIR")
+    if not trace_dir:
+        return
+
+    try:
+        ts_ns = time.monotonic_ns()
+        pid = os.getpid()
+        req_id = _current_request_id.get()
+        cid = _get_connection_id(conn)
+        with _txn_lock:
+            seq = _txn_seq.get(cid, 1)
+
+        kind, tables, for_update = parse_sql(statement)
+
+        app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
+        app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
+        call_site = _find_call_site(app_root)
+
+        event_data = {
+            "ts_ns": ts_ns,
+            "pid": pid,
+            "request_id": req_id,
+            "connection_id": cid,
+            "txn_seq": seq,
+            "kind": kind,
+            "statement": " ".join(statement.split()),
+            "parameters": _clean_parameters(parameters),
+            "tables": tables,
+            "for_update": for_update,
+            "call_site": call_site,
+        }
+        _write_trace_line(event_data)
+    except Exception as err:
+        sys.stderr.write(f"writeskew hook error: {err}\n")
+
+
+def _extract_request_id(scope: dict[str, Any]) -> str | None:
+    """Extract X-Writeskew-Request header from ASGI HTTP scope."""
+    if scope.get("type") == "http":
+        for k, v in scope.get("headers", []):
+            if k.lower() == b"x-writeskew-request":
+                try:
+                    return v.decode("utf-8")
+                except Exception:
+                    return v.decode("latin1", errors="replace")
+    return None
+
+
+def _wrap_starlette() -> None:
+    """Wrap Starlette.__call__ to propagate request ID via contextvars."""
+    global _orig_starlette_call
+    try:
+        from starlette.applications import Starlette
+    except ImportError:
+        return
+
+    if _orig_starlette_call is not None:
+        return
+
+    _orig_starlette_call = Starlette.__call__
+
+    async def _wrapped_call(self: Any, scope: Any, receive: Any, send: Any) -> None:
+        req_id = _extract_request_id(scope)
+        token = _current_request_id.set(req_id)
+        try:
+            await _orig_starlette_call(self, scope, receive, send)
+        finally:
+            _current_request_id.reset(token)
+
+    Starlette.__call__ = _wrapped_call
+
+
+def install() -> None:
+    """Install the writeskew hook into SQLAlchemy Engine and Starlette."""
+    global _installed
+    if _installed:
+        return
+    _installed = True
+
+    _wrap_starlette()
+
+    try:
+        from sqlalchemy import event
+        from sqlalchemy.engine import Engine
+
+        if not event.contains(Engine, "before_cursor_execute", _before_cursor_execute):
+            event.listen(Engine, "before_cursor_execute", _before_cursor_execute)
+        if not event.contains(Engine, "begin", _on_begin):
+            event.listen(Engine, "begin", _on_begin)
+    except ImportError:
+        pass
+
+
+def uninstall() -> None:
+    """Remove listeners and wrappers; clean up open file descriptors."""
+    global _installed, _orig_starlette_call
+    if not _installed:
+        return
+
+    try:
+        from sqlalchemy import event
+        from sqlalchemy.engine import Engine
+
+        if event.contains(Engine, "before_cursor_execute", _before_cursor_execute):
+            event.remove(Engine, "before_cursor_execute", _before_cursor_execute)
+        if event.contains(Engine, "begin", _on_begin):
+            event.remove(Engine, "begin", _on_begin)
+    except Exception:
+        pass
+
+    if _orig_starlette_call is not None:
+        try:
+            from starlette.applications import Starlette
+
+            Starlette.__call__ = _orig_starlette_call
+        except Exception:
+            pass
+        _orig_starlette_call = None
+
+    with _trace_lock:
+        for f in _open_files.values():
+            with contextlib.suppress(Exception):
+                f.close()
+        _open_files.clear()
+
+    with _txn_lock:
+        _txn_seq.clear()
+
+    _frame_cache.clear()
+    _installed = False
