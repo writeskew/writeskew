@@ -1,6 +1,6 @@
 """A local HTTP/1.1 server for the burst tests. Standard library only; runs as its own process.
 
-    python tests/execution/local_server.py [--status 201] [--silent]
+    python tests/execution/local_server.py [--status 201] [--delay-ms 0] [--silent]
 
 Prints "PORT <n>" once it listens on 127.0.0.1. For each request it records when the first
 byte arrived and when the request was complete (headers plus Content-Length body), using
@@ -9,7 +9,9 @@ the same process the server thread competes with the burst for the GIL and stret
 release loop, which would measure the test, not the burst.
 
 Control paths (not recorded): GET /__stats returns the records as JSON; POST /__reset
-clears them. With --silent the server reads each request and never answers.
+clears them. A request to /status/<n> is answered with status n instead of --status.
+With --delay-ms the server waits that long after a request is complete before it answers.
+With --silent the server reads each request and never answers.
 """
 
 from __future__ import annotations
@@ -35,8 +37,19 @@ def reply(writer: asyncio.StreamWriter, status: int, body: bytes) -> None:
     writer.write(head.encode() + body)
 
 
+def status_for(path: bytes, default: int) -> int:
+    prefix = b"/status/"
+    if path.startswith(prefix) and path[len(prefix) :].isdigit():
+        return int(path[len(prefix) :])
+    return default
+
+
 async def handle(
-    reader: asyncio.StreamReader, writer: asyncio.StreamWriter, status: int, silent: bool
+    reader: asyncio.StreamReader,
+    writer: asyncio.StreamWriter,
+    status: int,
+    delay_ms: int,
+    silent: bool,
 ) -> None:
     try:
         first = await reader.read(1)
@@ -60,7 +73,8 @@ async def handle(
             RECORDS["peers"].append(writer.get_extra_info("peername")[1])
             if silent:
                 await asyncio.Event().wait()  # never answer; the test ends the process
-            reply(writer, status, b"ok")
+            await asyncio.sleep(delay_ms / 1000)
+            reply(writer, status_for(path, status), b"ok")
         await writer.drain()
     except (asyncio.IncompleteReadError, ConnectionError):
         return
@@ -71,10 +85,11 @@ async def handle(
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--status", type=int, default=201)
+    ap.add_argument("--delay-ms", type=int, default=0)
     ap.add_argument("--silent", action="store_true")
     a = ap.parse_args()
     server = await asyncio.start_server(
-        lambda r, w: handle(r, w, a.status, a.silent), "127.0.0.1", 0
+        lambda r, w: handle(r, w, a.status, a.delay_ms, a.silent), "127.0.0.1", 0
     )
     print(f"PORT {server.sockets[0].getsockname()[1]}", flush=True)
     await server.serve_forever()
