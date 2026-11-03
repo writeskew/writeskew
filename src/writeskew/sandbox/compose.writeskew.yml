@@ -9,6 +9,8 @@
 #   - no privileged mode, no new privileges, all capabilities dropped on the app
 #   - at least 4 server workers (WEB_CONCURRENCY)
 #   - resource limits so a runaway app cannot take the machine down
+#   - SQL hook mounted read-only at /writeskew/agent
+#   - trace folder mounted read-write at /writeskew/trace (and /writeskew/out in driver)
 
 networks:
   ws_sandbox:
@@ -32,6 +34,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       WEB_CONCURRENCY: "4"
+      PYTHONPATH: "${WS_APP_PYTHONPATH}"
+      WRITESKEW_TRACE_DIR: "/writeskew/trace"
+      WRITESKEW_APP_ROOT: "${WS_APP_ROOT}"
+    volumes:
+      - type: bind
+        source: ${WS_AGENT_DIR}
+        target: /writeskew/agent
+        read_only: true
+      - type: bind
+        source: ${WS_TRACE_DIR}
+        target: /writeskew/trace
+        read_only: false
     mem_limit: 1g
     cpus: 2
 
@@ -43,6 +57,11 @@ services:
     networks: [ws_sandbox]
     environment:
       WS_TARGET: api:8000
+    volumes:
+      - type: bind
+        source: ${WS_OUT_DIR}
+        target: /writeskew/out
+        read_only: false
     depends_on:
       api:
         condition: service_started

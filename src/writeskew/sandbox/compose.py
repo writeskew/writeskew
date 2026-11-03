@@ -14,6 +14,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import psycopg
+import yaml
+
 from writeskew.core.config import Config, load
 from writeskew.core.models import IdentityMode, SeedPlan
 
@@ -30,9 +33,10 @@ def normalize_dsn(raw: str) -> str:
 
     E.g. postgresql+psycopg://user:pass@host:5432/db -> postgresql://user:pass@host:5432/db
     """
-    if raw.startswith("postgresql+"):
-        _, rest = raw.split("://", 1)
-        return f"postgresql://{rest}"
+    if "://" in raw:
+        scheme, rest = raw.split("://", 1)
+        base_scheme = scheme.split("+", 1)[0]
+        return f"{base_scheme}://{rest}"
     return raw
 
 
@@ -64,6 +68,7 @@ class DockerSandbox:
         app_dir: str | Path,
         config: Config | None = None,
         trace_dir: Path | None = None,
+        agent_dir: str | Path | None = None,
     ) -> None:
         self.app_dir = Path(app_dir).resolve()
         self.config = config if config is not None else load(self.app_dir)
@@ -90,12 +95,108 @@ class DockerSandbox:
         else:
             self.repo_root = Path(__file__).resolve().parents[3]
 
-        self.trace_dir = trace_dir or (self.app_dir / ".writeskew" / "traces")
+        if agent_dir is not None:
+            self.agent_dir = Path(agent_dir).resolve()
+        elif "WS_AGENT_DIR" in os.environ:
+            self.agent_dir = Path(os.environ["WS_AGENT_DIR"]).resolve()
+        else:
+            import writeskew
+
+            self.agent_dir = (Path(writeskew.__file__).resolve().parent / "agent").resolve()
+
+        if not self.agent_dir.exists():
+            raise FileNotFoundError(f"writeskew agent directory does not exist: {self.agent_dir}")
+
+        self.out_dir = (self.app_dir / ".writeskew").resolve()
+        self.trace_dir = (
+            Path(trace_dir).resolve() if trace_dir is not None else (self.out_dir / "trace")
+        )
         self.base_url = f"http://{self.config.app.service}:8000"
         self.host_port = (self.config.app.service, 8000)
         self._cached_dsn: str | None = None
         self._snapshot_state: Any = None
         self._last_restore_in_db_ms: float | None = None
+
+        # Precompute app env vars safely (never raising)
+        self._app_pythonpath, self._app_root = self._detect_app_env()
+
+    def _detect_app_env(self) -> tuple[str, str]:
+        """Detect existing PYTHONPATH and WORKDIR from compose config and Dockerfile safely."""
+        app_pythonpath = "/writeskew/agent"
+        app_root = "/app"
+
+        try:
+            compose_pp: str | None = None
+            compose_wd: str | None = None
+            dockerfile_path: Path | None = None
+
+            if self.app_compose_file.exists():
+                with open(self.app_compose_file, encoding="utf-8") as f:
+                    cfg_data = yaml.safe_load(f) or {}
+                if isinstance(cfg_data, dict):
+                    service_data = cfg_data.get("services", {}).get(self.config.app.service, {})
+                    if isinstance(service_data, dict):
+                        compose_wd = service_data.get("working_dir")
+
+                        env_spec = service_data.get("environment")
+                        if isinstance(env_spec, dict):
+                            val = env_spec.get("PYTHONPATH")
+                            if val is not None:
+                                compose_pp = str(val)
+                        elif isinstance(env_spec, list):
+                            for item in env_spec:
+                                if isinstance(item, str) and item.startswith("PYTHONPATH="):
+                                    compose_pp = item.split("=", 1)[1]
+                                    break
+
+                        build_spec = service_data.get("build")
+                        if isinstance(build_spec, str):
+                            b_path = self.app_dir / build_spec
+                            dockerfile_path = b_path / "Dockerfile" if b_path.is_dir() else b_path
+                        elif isinstance(build_spec, dict):
+                            context = build_spec.get("context", ".")
+                            df_name = build_spec.get("dockerfile", "Dockerfile")
+                            dockerfile_path = self.app_dir / context / df_name
+
+            if dockerfile_path is None or not dockerfile_path.exists():
+                default_df = self.app_dir / "Dockerfile"
+                if default_df.exists():
+                    dockerfile_path = default_df
+
+            dockerfile_pp: str | None = None
+            dockerfile_wd: str | None = None
+
+            if dockerfile_path and dockerfile_path.exists():
+                lines = dockerfile_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                for line in lines:
+                    line_clean = line.strip()
+                    if line_clean.upper().startswith("WORKDIR"):
+                        parts = line_clean.split(None, 1)
+                        if len(parts) == 2:
+                            wd = parts[1].strip()
+                            if dockerfile_wd and not wd.startswith("/"):
+                                dockerfile_wd = f"{dockerfile_wd.rstrip('/')}/{wd}"
+                            else:
+                                dockerfile_wd = wd
+                    elif line_clean.upper().startswith("ENV"):
+                        parts = line_clean[3:].strip()
+                        if parts.startswith("PYTHONPATH="):
+                            dockerfile_pp = parts.split("=", 1)[1].strip().strip("\"'")
+                        elif parts.startswith("PYTHONPATH "):
+                            dockerfile_pp = parts.split(None, 1)[1].strip().strip("\"'")
+
+            effective_wd = compose_wd or dockerfile_wd
+            if effective_wd:
+                app_root = effective_wd
+
+            effective_pp = compose_pp or dockerfile_pp
+            if effective_pp:
+                app_pythonpath = f"{effective_pp}:/writeskew/agent"
+
+        except Exception:
+            pass
+
+        return app_pythonpath, app_root
 
     def _base_compose_cmd(self) -> list[str]:
         return [
@@ -110,30 +211,53 @@ class DockerSandbox:
         ]
 
     def _compose_env(self) -> dict[str, str]:
-        env = os.environ.copy()
+        env = dict(os.environ)
         env["WS_REPO_ROOT"] = self.repo_root.as_posix()
         env["WS_DRIVER_DOCKERFILE"] = self.driver_dockerfile.as_posix()
+        env["WS_AGENT_DIR"] = self.agent_dir.as_posix()
+        env["WS_TRACE_DIR"] = self.trace_dir.as_posix()
+        env["WS_OUT_DIR"] = self.out_dir.as_posix()
+        env["WS_APP_PYTHONPATH"] = str(self._app_pythonpath)
+        env["WS_APP_ROOT"] = str(self._app_root)
         return env
+
+    def _compose_config(self) -> dict[str, Any]:
+        """Run docker compose config --format json and return the parsed dict."""
+        cmd = [*self._base_compose_cmd(), "config", "--format", "json"]
+        proc = subprocess.run(
+            cmd,
+            env=self._compose_env(),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=True,
+        )
+        return json.loads(proc.stdout)
 
     @property
     def db_dsn(self) -> str:
+        """Database connection string for the app inside the sandbox network."""
         if self._cached_dsn is None:
-            cmd = [*self._base_compose_cmd(), "config", "--format", "json"]
-            proc = subprocess.run(
-                cmd,
-                env=self._compose_env(),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=True,
-            )
-            data = json.loads(proc.stdout)
-            self._cached_dsn = extract_dsn_from_compose_json(data, self.config.app.service)
+            cfg = self._compose_config()
+            raw_dsn = extract_dsn_from_compose_json(cfg, self.config.app.service)
+            from .guard import assert_inside_sandbox
+
+            assert_inside_sandbox(raw_dsn, cfg)
+            self._cached_dsn = raw_dsn
         return self._cached_dsn
+
+    def connect(self, **kwargs: Any) -> psycopg.Connection:
+        """Open a guarded psycopg connection to the sandbox database."""
+        from .guard import connect as guarded_connect
+
+        cfg = self._compose_config()
+        return guarded_connect(self.db_dsn, cfg, **kwargs)
 
     def up(self) -> None:
         """Start the sandbox services in detached mode and wait until healthy."""
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        self.trace_dir.mkdir(parents=True, exist_ok=True)
         cmd = [*self._base_compose_cmd(), "up", "-d", "--build", "--wait"]
         try:
             subprocess.run(
