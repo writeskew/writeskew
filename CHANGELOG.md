@@ -13,4 +13,5 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - Week 1 spike: hand-written burst reproduces the planted oversell in 50 of 50 bursts at N = 2, and 0 of 50 on the clean twin (`spike/`).
 - S3-E-03 (part, done early): the writeskew mark, primary and statement lockups, favicons, GitHub avatar, social preview, OG image and CLI banner art (`design/brand/`, `site/`); brand rules in `design/brand.md`.
 - S1-C-01: burst engine in `writeskew.execution` (`burst()`: pre-opened connections, last-byte release, clear connect and timeout errors) and `warm_up()`, which opens the app's database connections before measured bursts.
+- S1-C-02: one-at-a-time runs (`writeskew.execution.serial()`) and generic normalization (`writeskew.oracle.normalize()`: a count per table and sums of numeric non-key, non-generated columns from the PostgreSQL catalog, plus `response.codes`; same state in any row order gives the same metrics).
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.

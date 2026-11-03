@@ -21,8 +21,10 @@ SERVER = Path(__file__).with_name("local_server.py")
 
 
 class LocalHttpServer:
-    def __init__(self, *, silent: bool = False) -> None:
-        args = [sys.executable, str(SERVER)] + (["--silent"] if silent else [])
+    def __init__(self, *, silent: bool = False, delay_ms: int = 0) -> None:
+        self.delay_ms = delay_ms
+        args = [sys.executable, str(SERVER), "--delay-ms", str(delay_ms)]
+        args += ["--silent"] if silent else []
         self._proc = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
         assert self._proc.stdout is not None
         line = self._proc.stdout.readline()
@@ -64,6 +66,14 @@ def http_server() -> Iterator[LocalHttpServer]:
 @pytest.fixture
 def silent_server() -> Iterator[LocalHttpServer]:
     server = LocalHttpServer(silent=True)
+    yield server
+    server.stop()
+
+
+@pytest.fixture
+def slow_server() -> Iterator[LocalHttpServer]:
+    """Waits 40 ms after each request is complete before it answers."""
+    server = LocalHttpServer(delay_ms=40)
     yield server
     server.stop()
 
