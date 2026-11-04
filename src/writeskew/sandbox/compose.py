@@ -94,6 +94,8 @@ class DockerSandbox:
         self.base_url = f"http://{self.config.app.service}:8000"
         self.host_port = (self.config.app.service, 8000)
         self._cached_dsn: str | None = None
+        self._snapshot_state: Any = None
+        self._last_restore_in_db_ms: float | None = None
 
     def _base_compose_cmd(self) -> list[str]:
         return [
@@ -173,6 +175,52 @@ class DockerSandbox:
                 return
             raise RuntimeError(f"docker compose down failed (code {proc.returncode}):\n{err}")
 
+    def exec_in_service(
+        self,
+        service: str,
+        cmd: list[str] | str,
+        check: bool = True,
+        capture_output: bool = True,
+        input_data: str | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """Execute a command inside a specified service container."""
+        cmd_args = ["sh", "-c", cmd] if isinstance(cmd, str) else list(cmd)
+        full_cmd = [*self._base_compose_cmd(), "exec", "-T", service, *cmd_args]
+        try:
+            return subprocess.run(
+                full_cmd,
+                input=input_data,
+                env=self._compose_env(),
+                check=check,
+                capture_output=capture_output,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+        except subprocess.CalledProcessError as err:
+            msg = (
+                f"Command {full_cmd} failed (code {err.returncode}):\n"
+                f"STDOUT: {err.stdout}\n"
+                f"STDERR: {err.stderr}"
+            )
+            raise RuntimeError(msg) from err
+
+    def exec_in_db(
+        self,
+        cmd: list[str] | str,
+        check: bool = True,
+        capture_output: bool = True,
+        input_data: str | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """Execute a command inside the db container."""
+        return self.exec_in_service(
+            "db",
+            cmd,
+            check=check,
+            capture_output=capture_output,
+            input_data=input_data,
+        )
+
     def exec_in_driver(
         self,
         cmd: list[str] | str,
@@ -180,23 +228,29 @@ class DockerSandbox:
         capture_output: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         """Execute a command inside the driver container."""
-        cmd_args = ["sh", "-c", cmd] if isinstance(cmd, str) else list(cmd)
-        full_cmd = [*self._base_compose_cmd(), "exec", "-T", "driver", *cmd_args]
-        return subprocess.run(
-            full_cmd,
-            env=self._compose_env(),
+        return self.exec_in_service(
+            "driver",
+            cmd,
             check=check,
             capture_output=capture_output,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
         )
 
     def snapshot(self) -> None:
-        raise NotImplementedError("snapshot() will be implemented in S1-B-02")
+        """Capture database state before runs (FR-9, S1-B-02)."""
+        from .snapshot import snapshot_database
+
+        self._snapshot_state = snapshot_database(self)
 
     def restore(self) -> None:
-        raise NotImplementedError("restore() will be implemented in S1-B-02")
+        """Restore database to the snapshot state (FR-9, S1-B-02)."""
+        from .snapshot import restore_database
+
+        restore_database(self, self._snapshot_state)
+
+    @property
+    def last_restore_in_db_ms(self) -> float | None:
+        """In-database execution duration (in milliseconds) of the most recent restore."""
+        return self._last_restore_in_db_ms
 
     def seed(self, plan: SeedPlan) -> None:
         raise NotImplementedError("seed() will be implemented in S1-B-04")
