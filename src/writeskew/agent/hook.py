@@ -96,7 +96,13 @@ def _find_call_site(app_root: Path) -> dict[str, Any] | None:
         filename = code.co_filename
         if filename and not filename.startswith("<"):
             fn_lower = filename.lower()
-            if "site-packages" in fn_lower or "dist-packages" in fn_lower:
+            if (
+                "site-packages" in fn_lower
+                or "dist-packages" in fn_lower
+                or ".venv" in fn_lower
+                or "/venv/" in fn_lower
+                or "\\venv\\" in fn_lower
+            ):
                 frame = frame.f_back
                 continue
             if _agent_dir_str in fn_lower:
@@ -132,7 +138,7 @@ def _find_call_site(app_root: Path) -> dict[str, Any] | None:
                 pass
 
             parts = [p.lower() for p in filepath.parts]
-            if "site-packages" in parts or "dist-packages" in parts:
+            if any(p in {".venv", "venv", "site-packages", "dist-packages"} for p in parts):
                 _frame_cache[cache_key] = (False, None)
                 frame = frame.f_back
                 continue
@@ -177,9 +183,12 @@ def _write_trace_line(event_data: dict[str, Any]) -> None:
 
 def _on_begin(conn: Any) -> None:
     """Track transaction sequence number on DBAPI connection begin."""
-    cid = _get_connection_id(conn)
-    with _txn_lock:
-        _txn_seq[cid] = _txn_seq.get(cid, 0) + 1
+    try:
+        cid = _get_connection_id(conn)
+        with _txn_lock:
+            _txn_seq[cid] = _txn_seq.get(cid, 0) + 1
+    except Exception as err:
+        sys.stderr.write(f"writeskew hook error on begin: {err}\n")
 
 
 def _before_cursor_execute(

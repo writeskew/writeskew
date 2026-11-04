@@ -330,3 +330,89 @@ def test_clean_parameters() -> None:
     now = datetime.datetime(2026, 11, 3, 12, 0, 0)
     cleaned = hook._clean_parameters({"ts": now, "amount": Decimal("19.99")})
     assert cleaned == {"ts": "2026-11-03 12:00:00", "amount": "19.99"}
+
+
+def test_subprocess_sitecustomize_auto_import(tmp_path: Path) -> None:
+    """Verify Python automatically imports sitecustomize via PYTHONPATH in a separate process."""
+    import subprocess
+    import sys
+
+    trace_dir = tmp_path / "traces"
+    app_root = tmp_path / "app"
+    app_root.mkdir()
+    script = app_root / "runner.py"
+    script.write_text(
+        """
+from sqlalchemy import create_engine, text
+
+engine = create_engine("sqlite:///:memory:")
+with engine.connect() as conn:
+    conn.execute(text("SELECT 42"))
+""",
+        encoding="utf-8",
+    )
+
+    repo_root = Path(__file__).resolve().parents[2]
+    agent_dir = repo_root / "src" / "writeskew" / "agent"
+
+    env = os.environ.copy()
+    existing_pythonpath = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = (
+        f"{agent_dir}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else str(agent_dir)
+    )
+    env["WRITESKEW_TRACE_DIR"] = str(trace_dir)
+    env["WRITESKEW_APP_ROOT"] = str(app_root)
+
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        env=env,
+        capture_output=True,
+        text=True,
+        cwd=str(app_root),
+        check=False,
+    )
+    assert proc.returncode == 0, f"Process failed: {proc.stderr}"
+
+    trace_files = list(trace_dir.glob("*.jsonl"))
+    assert len(trace_files) == 1
+    lines = trace_files[0].read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+    ev = SqlEvent.model_validate(json.loads(lines[0]))
+    assert ev.kind == SqlKind.SELECT
+    assert ev.call_site is not None
+    assert ev.call_site.file == "runner.py"
+
+
+def test_find_call_site_default_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify _find_call_site defaults to Path.cwd() when WRITESKEW_APP_ROOT is unset."""
+    monkeypatch.delenv("WRITESKEW_APP_ROOT", raising=False)
+    trace_dir = tmp_path / "traces"
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    hook.install()
+
+    engine = create_engine("sqlite:///:memory:")
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+
+    trace_file = trace_dir / f"{os.getpid()}.jsonl"
+    lines = trace_file.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+    ev = SqlEvent.model_validate(json.loads(lines[0]))
+    assert ev.call_site is not None
+    assert "test_hook.py" in ev.call_site.file
+    assert ev.call_site.function == "test_find_call_site_default_cwd"
+
+
+def test_on_begin_handles_exception(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    """Verify _on_begin writes error to stderr and never raises if connection lookup fails."""
+
+    def _failing_get_id(_conn):
+        raise ValueError("simulated id failure")
+
+    monkeypatch.setattr(hook, "_get_connection_id", _failing_get_id)
+    hook._on_begin(None)
+
+    captured = capsys.readouterr()
+    assert "writeskew hook error on begin: simulated id failure" in captured.err
