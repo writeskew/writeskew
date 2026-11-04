@@ -58,21 +58,13 @@ def test_docker_sandbox_lifecycle() -> None:
         assert sandbox.host_port == ("api", 8000)
         assert sandbox.db_dsn == "postgresql://bookshop:bookshop@db:5432/bookshop"
 
-        # exec_in_driver: verify health endpoint from driver container inside network
+        # exec_in_driver: verify health endpoint from driver container (succeeds with no sleep)
         probe_code = (
-            "import urllib.request, json, time\n"
-            "deadline = time.time() + 30\n"
-            "while time.time() < deadline:\n"
-            "    try:\n"
-            "        resp = urllib.request.urlopen('http://api:8000/health')\n"
-            "        data = json.loads(resp.read())\n"
-            "        assert data == {'ok': True}\n"
-            "        print('DRIVER_HEALTH_OK')\n"
-            "        break\n"
-            "    except Exception:\n"
-            "        time.sleep(0.5)\n"
-            "else:\n"
-            "    raise TimeoutError('api:8000/health not healthy after 30s')\n"
+            "import urllib.request, json\n"
+            "resp = urllib.request.urlopen('http://api:8000/health')\n"
+            "data = json.loads(resp.read())\n"
+            "assert data == {'ok': True}\n"
+            "print('DRIVER_HEALTH_OK')\n"
         )
         proc = sandbox.exec_in_driver(["python", "-c", probe_code])
         assert proc.returncode == 0
