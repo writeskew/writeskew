@@ -7,6 +7,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
+- S1-B-01: DockerSandbox runtime managing isolated Compose override lifecycle, driver container execution, and non-published database networking (src/writeskew/sandbox/).
 - S1-B-03: SQL hook mount, shared trace directory between app and driver, and database guard refusing outside hosts (src/writeskew/sandbox/).
 - S1-A-02: In-app SQL hook capturing statements, request IDs, call sites, and transactions (src/writeskew/agent/).
 - S1-A-01: OpenAPI 3.x route mapping in `writeskew.discovery` (`routes_from_openapi()`, `fetch_openapi()`, local `$ref` resolution, and authentication requirement detection).
@@ -18,3 +20,6 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-C-02: one-at-a-time runs (`writeskew.execution.serial()`) and generic normalization (`writeskew.oracle.normalize()`: a count per table and sums of numeric non-key, non-generated columns from the PostgreSQL catalog, plus `response.codes`; same state in any row order gives the same metrics).
 - S1-C-03: serial-equivalence `compare()` and the evidence loop in `writeskew.oracle` (`run_target()`: route warm-up, one-at-a-time baseline, bursts until the 2nd violation; `level()`: Reproduced from 2 violations). Burst defaults decided in ADR-0003 (Accepted): `[scan] burst_size` 20 → 2, `bursts = 10`, new `impact_size = 20` (contract change).
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
+
+### Fixed
+- S1-B-02: Fix table discovery to discover partitioned parent tables only and map partition FK edges, preventing duplicate row inserts on restore (src/writeskew/sandbox/snapshot.py).
