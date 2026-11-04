@@ -108,3 +108,109 @@ def test_guard_against_real_planted_app_compose_config() -> None:
     # Refuse outside target with real compose config
     with pytest.raises(OutsideSandboxError):
         assert_inside_sandbox("postgresql://localhost:5432/bookshop", compose_cfg)
+
+
+@pytest.mark.parametrize(
+    "ip_or_numeric_host",
+    [
+        "10.0.0.5",
+        "127.0.0.1",
+        "localhost",
+        "192.168.1.10",
+        "2130706433",
+        "0x7f000001",
+        "127.1",
+    ],
+)
+@pytest.mark.parametrize("form", ["url", "keyword"])
+def test_guard_refuses_ip_or_numeric_services_even_if_in_compose(
+    ip_or_numeric_host: str, form: str
+) -> None:
+    """Security test: guard must refuse IP, numeric, and localhost hosts even if
+
+    a compose service on the internal sandbox network is named that way.
+    """
+    cfg: dict[str, Any] = {
+        "networks": {"ws_sandbox": {"internal": True}},
+        "services": {
+            ip_or_numeric_host: {"networks": ["ws_sandbox"]},
+        },
+    }
+    dsn = (
+        f"postgresql://{ip_or_numeric_host}/app"
+        if form == "url"
+        else f"host={ip_or_numeric_host} dbname=app"
+    )
+    with pytest.raises(OutsideSandboxError):
+        assert_inside_sandbox(dsn, cfg)
+
+
+def test_assert_inside_sandbox_requires_exactly_one_arg() -> None:
+    """Either compose_config or allowed_hosts must be given, never neither or both."""
+    with pytest.raises(ValueError, match="Exactly one of compose_config or allowed_hosts"):
+        assert_inside_sandbox("postgresql://db/app")
+
+    with pytest.raises(ValueError, match="Exactly one of compose_config or allowed_hosts"):
+        assert_inside_sandbox(
+            "postgresql://db/app",
+            compose_config=MOCK_COMPOSE_CONFIG,
+            allowed_hosts=frozenset({"db"}),
+        )
+
+
+def test_allowed_services_excludes_ips_and_localhost() -> None:
+    """allowed_services extracts internal services while stripping localhost and numeric/IP."""
+    from writeskew.sandbox.guard import allowed_services
+
+    cfg: dict[str, Any] = {
+        "networks": {"ws_internal": {"internal": True}},
+        "services": {
+            "api": {"networks": ["ws_internal"]},
+            "db": {"networks": ["ws_internal"]},
+            "driver": {"networks": ["ws_internal"]},
+            "localhost": {"networks": ["ws_internal"]},
+            "10.0.0.5": {"networks": ["ws_internal"]},
+            "127.1": {"networks": ["ws_internal"]},
+            "0x7f000001": {"networks": ["ws_internal"]},
+            "outside": {"networks": ["other_net"]},
+        },
+    }
+    services = allowed_services(cfg)
+    assert services == frozenset({"api", "db", "driver"})
+
+
+def test_guard_with_allowed_hosts_acceptance_and_refusal() -> None:
+    """allowed_hosts behaves identically to compose_config and still refuses IP/localhost."""
+    # Acceptance
+    assert_inside_sandbox("postgresql://db/app", allowed_hosts=frozenset({"db", "api"}))
+
+    # Refusal of outside host
+    with pytest.raises(OutsideSandboxError):
+        assert_inside_sandbox("postgresql://external/app", allowed_hosts=frozenset({"db"}))
+
+    # Refusal of IP, numeric, or localhost even if someone injected them into allowed_hosts
+    dirty_allowed = frozenset({"db", "10.0.0.5", "127.0.0.1", "localhost", "127.1", "0x7f000001"})
+    for bad_host in ["10.0.0.5", "127.0.0.1", "localhost", "127.1", "0x7f000001"]:
+        with pytest.raises(OutsideSandboxError):
+            assert_inside_sandbox(f"postgresql://{bad_host}/app", allowed_hosts=dirty_allowed)
+
+
+def test_guard_connect_with_allowed_hosts_makes_no_subprocess_calls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Calling connect(dsn, allowed_hosts=...) makes ZERO subprocess calls."""
+    import subprocess
+    from unittest.mock import MagicMock
+
+    from writeskew.sandbox.guard import connect
+
+    mock_run = MagicMock()
+    monkeypatch.setattr(subprocess, "run", mock_run)
+
+    mock_psycopg_connect = MagicMock()
+    monkeypatch.setattr("psycopg.connect", mock_psycopg_connect)
+
+    conn = connect("postgresql://db/app", allowed_hosts=frozenset({"db"}))
+    assert conn == mock_psycopg_connect.return_value
+    mock_run.assert_not_called()
+    mock_psycopg_connect.assert_called_once()

@@ -69,6 +69,7 @@ class DockerSandbox:
         config: Config | None = None,
         trace_dir: Path | None = None,
         agent_dir: str | Path | None = None,
+        ready_timeout: float = 30.0,
     ) -> None:
         self.app_dir = Path(app_dir).resolve()
         self.config = config if config is not None else load(self.app_dir)
@@ -107,6 +108,7 @@ class DockerSandbox:
         if not self.agent_dir.exists():
             raise FileNotFoundError(f"writeskew agent directory does not exist: {self.agent_dir}")
 
+        self.ready_timeout = float(ready_timeout)
         self.out_dir = (self.app_dir / ".writeskew").resolve()
         self.trace_dir = (
             Path(trace_dir).resolve() if trace_dir is not None else (self.out_dir / "trace")
@@ -114,6 +116,7 @@ class DockerSandbox:
         self.base_url = f"http://{self.config.app.service}:8000"
         self.host_port = (self.config.app.service, 8000)
         self._cached_dsn: str | None = None
+        self._cached_allowed_hosts: frozenset[str] | None = None
         self._snapshot_state: Any = None
         self._last_restore_in_db_ms: float | None = None
 
@@ -236,6 +239,22 @@ class DockerSandbox:
         return json.loads(proc.stdout)
 
     @property
+    def allowed_hosts(self) -> frozenset[str]:
+        """Allowed database host service names on the internal sandbox network.
+
+        Computed once from the compose configuration and cached until up() or down().
+        In the driver container (S1-D-01), Docker is not available. The host computes
+        this property and passes it into the driver container (e.g. as JSON or env var),
+        enabling the driver to run connect(dsn, allowed_hosts=...) with zero Docker CLI calls.
+        """
+        if self._cached_allowed_hosts is None:
+            from .guard import allowed_services
+
+            cfg = self._compose_config()
+            self._cached_allowed_hosts = allowed_services(cfg)
+        return self._cached_allowed_hosts
+
+    @property
     def db_dsn(self) -> str:
         """Database connection string for the app inside the sandbox network."""
         if self._cached_dsn is None:
@@ -243,19 +262,23 @@ class DockerSandbox:
             raw_dsn = extract_dsn_from_compose_json(cfg, self.config.app.service)
             from .guard import assert_inside_sandbox
 
-            assert_inside_sandbox(raw_dsn, cfg)
+            assert_inside_sandbox(raw_dsn, allowed_hosts=self.allowed_hosts)
             self._cached_dsn = raw_dsn
         return self._cached_dsn
 
     def connect(self, **kwargs: Any) -> psycopg.Connection:
-        """Open a guarded psycopg connection to the sandbox database."""
+        """Open a guarded psycopg connection to the sandbox database.
+
+        Uses cached allowed_hosts without invoking docker compose config on every call.
+        """
         from .guard import connect as guarded_connect
 
-        cfg = self._compose_config()
-        return guarded_connect(self.db_dsn, cfg, **kwargs)
+        return guarded_connect(self.db_dsn, allowed_hosts=self.allowed_hosts, **kwargs)
 
     def up(self) -> None:
         """Start the sandbox services in detached mode and wait until healthy."""
+        self._cached_dsn = None
+        self._cached_allowed_hosts = None
         self.out_dir.mkdir(parents=True, exist_ok=True)
         self.trace_dir.mkdir(parents=True, exist_ok=True)
         cmd = [*self._base_compose_cmd(), "up", "-d", "--build", "--wait"]
@@ -279,8 +302,48 @@ class DockerSandbox:
                 self.down()
             raise
 
+        # Poll app service from driver until it answers HTTP requests
+        target_url = f"{self.base_url.rstrip('/')}/"
+        poll_script = (
+            "import sys, time, urllib.error, urllib.request\n"
+            f"url = {target_url!r}\n"
+            f"deadline = time.time() + {self.ready_timeout}\n"
+            "last_err = 'No connection attempt completed'\n"
+            "while time.time() < deadline:\n"
+            "    try:\n"
+            "        urllib.request.urlopen(url, timeout=2)\n"
+            "        sys.exit(0)\n"
+            "    except urllib.error.HTTPError:\n"
+            "        # Any HTTP response code (including 404/500) counts as answering\n"
+            "        sys.exit(0)\n"
+            "    except Exception as exc:\n"
+            "        last_err = f'{type(exc).__name__}: {exc}'\n"
+            "        time.sleep(0.25)\n"
+            "sys.stderr.write(f'App failed to answer before deadline. Last error: {last_err}\\n')\n"
+            "sys.exit(1)\n"
+        )
+        try:
+            res = self.exec_in_driver(["python", "-c", poll_script], check=False)
+            if res.returncode != 0:
+                err_detail = (res.stderr or res.stdout or "").strip()
+                raise RuntimeError(
+                    f"App service '{self.host_port[0]}' failed to become ready at {target_url} "
+                    f"within {self.ready_timeout}s: {err_detail}"
+                )
+        except Exception as err:
+            with contextlib.suppress(Exception):
+                self.down()
+            if isinstance(err, RuntimeError) and "failed to become ready" in str(err):
+                raise
+            raise RuntimeError(
+                f"App service '{self.host_port[0]}' failed to become ready within "
+                f"{self.ready_timeout}s: {err}"
+            ) from err
+
     def down(self) -> None:
         """Stop and remove sandbox containers, networks, and volumes."""
+        self._cached_dsn = None
+        self._cached_allowed_hosts = None
         cmd = [*self._base_compose_cmd(), "down", "-v", "--remove-orphans"]
         proc = subprocess.run(
             cmd,

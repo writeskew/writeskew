@@ -85,20 +85,12 @@ def test_mount_hook_and_share_trace(tmp_path: Path) -> None:
         assert sandbox.trace_dir == sandbox.out_dir / "trace"
         assert sandbox.trace_dir.is_dir()
 
-        # 2. Send request from driver to trigger app activity
+        # 2. Send request from driver to trigger app activity (succeeds with no sleep)
         probe_cmd = (
-            "import urllib.request, json, time\n"
-            "deadline = time.time() + 30\n"
-            "while time.time() < deadline:\n"
-            "    try:\n"
-            "        resp = urllib.request.urlopen('http://api:8000/health')\n"
-            "        assert resp.status == 200\n"
-            "        print('REQUEST_OK')\n"
-            "        break\n"
-            "    except Exception:\n"
-            "        time.sleep(0.5)\n"
-            "else:\n"
-            "    raise TimeoutError('health endpoint not responsive')\n"
+            "import urllib.request\n"
+            "resp = urllib.request.urlopen('http://api:8000/health')\n"
+            "assert resp.status == 200\n"
+            "print('REQUEST_OK')\n"
         )
         proc = sandbox.exec_in_driver(["python", "-c", probe_cmd])
         assert proc.returncode == 0
