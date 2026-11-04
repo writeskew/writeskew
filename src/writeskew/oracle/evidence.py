@@ -1,0 +1,120 @@
+"""Repeat the burst until the evidence is in, then name the evidence level (FR-18, ADR-0003).
+
+For one target and one identity mode:
+
+1. Warm up: a few throwaway bursts through the route under test, as large as the largest
+   burst, so every server worker has opened its database connections. On a cold app a
+   request that has to open one reads late and the burst misses (spike/README.md, Finding 5).
+2. One run with the copies sent one at a time: the baseline.
+3. Bursts of the same copies. A burst whose state differs from the baseline is a violation.
+   Detection stops at the 2nd violation, which is enough for Reproduced, unless the user set
+   the number of bursts and so asked for the full rate ("7 of 10").
+
+The executor restores the sandbox before every run (core/interfaces.py), so the warm-up and
+each burst start from the same data. Warm-up runs are not counted and not returned.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import NamedTuple
+
+from writeskew.core.config import ScanSection
+from writeskew.core.interfaces import Executor, Sandbox
+from writeskew.core.models import (
+    Difference,
+    EvidenceLevel,
+    HttpRequest,
+    NormalizedState,
+    Rate,
+    Run,
+)
+
+from .compare import compare
+
+REPRODUCED_AT = 2  # violations; PRD "Evidence levels"
+
+
+@dataclass(frozen=True)
+class BurstPolicy:
+    max_bursts: int = 10
+    stop_at: int | None = REPRODUCED_AT  # stop after this many violations; None runs all
+    warm_up_rounds: int = 3
+    warm_up_copies: int = 20
+
+
+# The one large burst for the headline ("14 orders from 1 copy"), after detection warmed up.
+IMPACT = BurstPolicy(max_bursts=1, stop_at=None, warm_up_rounds=0)
+
+
+class TargetResult(NamedTuple):
+    rate: Rate
+    worst: NormalizedState | None  # the burst state furthest from the baseline, if any
+    runs: list[Run]  # the serial run, then every counted burst
+
+
+def detection_policy(scan: ScanSection) -> BurstPolicy:
+    """The ADR-0003 detection policy for a `[scan]` section."""
+    full_rate = "bursts" in scan.model_fields_set
+    return BurstPolicy(
+        max_bursts=scan.bursts,
+        stop_at=None if full_rate else REPRODUCED_AT,
+        warm_up_copies=scan.impact_size,
+    )
+
+
+def run_target(
+    sandbox: Sandbox,
+    executor: Executor,
+    copies: Sequence[HttpRequest],
+    policy: BurstPolicy,
+) -> TargetResult:
+    """Warm up, run the copies one at a time, then burst them until the policy stops."""
+    if not copies:
+        raise ValueError("run_target needs at least one copy")
+    warm = _cycle(copies, max(policy.warm_up_copies, len(copies)))
+    for _ in range(policy.warm_up_rounds):
+        executor.burst(sandbox, warm)
+
+    serial = executor.serial(sandbox, list(copies))
+    runs = [serial]
+    violations = 0
+    worst: NormalizedState | None = None
+    worst_score: tuple[float, int] | None = None
+    for _ in range(policy.max_bursts):
+        run = executor.burst(sandbox, list(copies))
+        runs.append(run)
+        differences = compare(serial.state, run.state)
+        if not differences:
+            continue
+        violations += 1
+        score = _score(differences)
+        if worst_score is None or score > worst_score:
+            worst, worst_score = run.state, score
+        if policy.stop_at is not None and violations >= policy.stop_at:
+            break
+    return TargetResult(Rate(violations=violations, bursts=len(runs) - 1), worst, runs)
+
+
+def level(rate: Rate) -> EvidenceLevel:
+    """Reproduced from the 2nd violation on. Fewer stays Suspected (never fails a build)."""
+    if rate.violations >= REPRODUCED_AT:
+        return EvidenceLevel.REPRODUCED
+    return EvidenceLevel.SUSPECTED
+
+
+def _score(differences: list[Difference]) -> tuple[float, int]:
+    """Bigger is worse: total change in row counts, then the number of changed metrics."""
+    rows = sum(
+        abs(d.burst - d.serial)
+        for d in differences
+        if d.metric.endswith(".count")
+        and not isinstance(d.serial, list)
+        and not isinstance(d.burst, list)
+    )
+    return rows, len(differences)
+
+
+def _cycle(copies: Sequence[HttpRequest], n: int) -> list[HttpRequest]:
+    return [copies[i % len(copies)] for i in range(n)]

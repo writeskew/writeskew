@@ -15,6 +15,7 @@
 | 27 Oct | Burst defaults proposed: detect at small N, show impact at N = 20 | [ADR-0003](adr/0003-burst-defaults.md) (Proposed) |
 | 27 Oct | Lanes build against shared contracts and fixtures | [ADR-0004](adr/0004-contracts-first-lanes.md) |
 | 27 Oct | Long-term direction: capacity module and full suite for v1.0 | [ROADMAP.md](ROADMAP.md) |
+| 4 Nov | Burst defaults decided (replaces FR-13's "N = 20, 10 bursts"): warm up through the route, detect at N = 2 with up to 10 bursts and stop at the 2nd violation, then one N = 20 burst for the headline. Config: `burst_size = 2`, `bursts = 10`, `impact_size = 20` | [ADR-0003](adr/0003-burst-defaults.md) (Accepted) |
 
 ## Summary
 
@@ -353,7 +354,7 @@ The biggest risk is timing: a burst that misses the race window finds nothing. T
 These need a decision; the first three block week 1.
 
 1. ~~Who owns each workstream, and how many people build version 0.1?~~ *Answered 27 Oct: 4 people, see scrum/team.yaml.*
-2. Default burst settings: start at N = 20 and 10 bursts, then tune on RaceBench? *Proposal in ADR-0003, decided in task S1-C-03.*
+2. ~~Default burst settings: start at N = 20 and 10 bursts, then tune on RaceBench?~~ *Decided 4 Nov: detect at N = 2 after a warm-up, then one N = 20 burst; ADR-0003 (Accepted).*
 3. HTTP/1.1 last-byte synchronization only, or HTTP/2 single-packet sending too, in version 0.1? *HTTP/1.1 only for v0.1 (ADR-0005); revisit after S5 measurements.*
 4. ~~License: Apache-2.0 or MIT?~~ *Apache-2.0, ADR-0001.*
 5. Second stack after version 0.1: Django ORM (validation-heavy, like the Rails apps in the study) or Express with Prisma?
