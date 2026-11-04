@@ -13,6 +13,6 @@ def test_version() -> None:
 
 
 def test_stub_commands_name_their_task() -> None:
-    result = runner.invoke(app, ["scan", "."])
+    result = runner.invoke(app, ["show", "WS-001"])
     assert result.exit_code == NOT_BUILT
-    assert "S1-D-01" in result.output
+    assert "S2-D-01" in result.output

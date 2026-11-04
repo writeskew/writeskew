@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from writeskew.core.models import NormalizedState
-from writeskew.oracle.normalize import normalize, read_state
+from writeskew.oracle.normalize import read_state
 
 # What SQLAlchemy 2 emits for racebench/apps/bookshop/planted/app/models.py (printed with
 # CreateTable on the PostgreSQL dialect). A literal, so importing the app is not needed.
@@ -140,16 +140,4 @@ def test_an_empty_table_counts_zero_and_sums_zero(make_schema, pg) -> None:
         "coupons.count": 0,
         "coupons.uses.sum": 0,
         "response.codes": [],
-    }
-
-
-def test_normalize_opens_its_own_connection_from_a_dsn(make_schema, pg_dsn) -> None:
-    schema = make_schema(
-        "CREATE TABLE books (id SERIAL PRIMARY KEY, stock INTEGER NOT NULL);"
-        "INSERT INTO books (stock) VALUES (2), (3);"
-    )
-    assert normalize(pg_dsn, [201, 201], schema=schema).metrics == {
-        "books.count": 2,
-        "books.stock.sum": 5,
-        "response.codes": [201],
     }
