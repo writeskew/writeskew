@@ -1,0 +1,2588 @@
+{
+  "C": {
+    "name": "Method C (In-DB Table Copy)",
+    "median_in_db": 16.4675,
+    "p95_in_db": 25.56225,
+    "median_e2e": 768.2657000259496,
+    "p95_e2e": 877.4928499478847,
+    "all_responsive": true,
+    "in_db_times": [
+      20.475,
+      16.852,
+      17.085,
+      25.614,
+      15.03,
+      14.413,
+      15.725,
+      16.041,
+      25.407,
+      14.242,
+      16.582,
+      16.413,
+      18.563,
+      16.974,
+      16.475,
+      16.858,
+      15.04,
+      16.46,
+      14.262,
+      15.946,
+      15.408,
+      18.432,
+      16.169,
+      23.766
+    ],
+    "e2e_times": [
+      782.0078999502584,
+      784.4782000174746,
+      757.4465000070632,
+      791.971700033173,
+      752.1318999351934,
+      788.3507000515237,
+      801.5826999908313,
+      730.8652000501752,
+      804.6763999154791,
+      730.1742000272498,
+      768.411900033243,
+      794.2120999796316,
+      782.4049999471754,
+      762.5897999387234,
+      901.7649999586865,
+      757.5370999984443,
+      745.7254999317229,
+      745.6194999394938,
+      768.1195000186563,
+      776.1852000840008,
+      738.5480999946594,
+      791.2902999669313,
+      734.1231999453157,
+      765.1944999815896
+    ],
+    "checks": [
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 12
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 1,
+              "stock_left": 11
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "B": {
+    "name": "Method B (pg_dump / pg_restore)",
+    "median_in_db": 1301.574442491983,
+    "p95_in_db": 1406.7429662449285,
+    "median_e2e": 1531.2640499905683,
+    "p95_e2e": 1654.9917249940336,
+    "all_responsive": true,
+    "in_db_times": [
+      1376.9741599971894,
+      1299.1130550508387,
+      1330.7571100536734,
+      1303.318770014448,
+      1318.9582599618006,
+      1414.5699999993667,
+      1309.090610028943,
+      1293.2065750006586,
+      1293.2922549603973,
+      1333.2886650343426,
+      1350.7282849343028,
+      1299.830114969518,
+      1326.3501149427611,
+      1383.261864981614,
+      1262.7834599930793,
+      1295.000330003677,
+      1351.7215099767782,
+      1329.221840039827,
+      1267.7328400779516,
+      1254.4196300324984,
+      1271.749004983576,
+      1277.1316300029866,
+      1285.3519799595233,
+      1294.448424957227
+    ],
+    "e2e_times": [
+      1619.9695999966934,
+      1528.3683000598103,
+      1565.5966000631452,
+      1533.3162000169978,
+      1551.7155999550596,
+      1664.199999999255,
+      1540.1066000340506,
+      1521.4195000007749,
+      1521.5202999534085,
+      1568.574900040403,
+      1589.0920999227092,
+      1529.2118999641389,
+      1560.4118999326602,
+      1627.3668999783695,
+      1485.627599991858,
+      1523.5298000043258,
+      1590.2605999726802,
+      1563.7904000468552,
+      1491.4504000917077,
+      1475.7878000382334,
+      1496.1752999806777,
+      1502.5078000035137,
+      1512.1787999523804,
+      1522.8804999496788
+    ],
+    "checks": [
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 11
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 2,
+              "stock_left": 10
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "A": {
+    "name": "Method A (Template DB)",
+    "median_in_db": 68.12049999999999,
+    "p95_in_db": 145.62800000000001,
+    "median_e2e": 823.2527499785647,
+    "p95_e2e": 1001.0295000101905,
+    "all_responsive": true,
+    "in_db_times": [
+      68.827,
+      61.544,
+      75.742,
+      81.527,
+      78.175,
+      64.071,
+      71.685,
+      166.995,
+      58.105,
+      65.605,
+      63.548,
+      66.032,
+      75.322,
+      76.007,
+      67.414,
+      61.818,
+      62.79,
+      71.753,
+      76.758,
+      76.242,
+      67.245,
+      60.058,
+      69.883,
+      61.345
+    ],
+    "e2e_times": [
+      806.4570999704301,
+      811.7564000422135,
+      800.0416000140831,
+      831.3262000447139,
+      822.9088999796659,
+      784.3123000347987,
+      790.4395000077784,
+      923.806400038302,
+      824.7938000131398,
+      797.5228000432253,
+      823.5965999774635,
+      785.4640000732616,
+      945.9117000224069,
+      809.0663999319077,
+      786.7049999767914,
+      1019.4021000061184,
+      829.2901000240818,
+      807.4693999951705,
+      927.9336000327021,
+      878.5275000846013,
+      800.4482999676839,
+      844.8531000176445,
+      868.3987999102101,
+      857.7655999688432
+    ],
+    "checks": [
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      },
+      {
+        "all_ok": true,
+        "state_matches": true,
+        "state_diff": {},
+        "health_ok": true,
+        "book_ok": true,
+        "checkout_ok": true,
+        "http_results": {
+          "health": [
+            200,
+            {
+              "ok": true
+            }
+          ],
+          "book": [
+            200,
+            {
+              "id": 3,
+              "title": "Notes on Distributed Ledgers",
+              "price_paise": 49900,
+              "stock": 10
+            }
+          ],
+          "checkout": [
+            201,
+            {
+              "order_id": 3,
+              "stock_left": 9
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

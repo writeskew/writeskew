@@ -4,5 +4,6 @@ FR-7..11.
 """
 
 from .compose import DockerSandbox
+from .snapshot import filter_user_tables, is_snapshot_table
 
-__all__ = ["DockerSandbox"]
+__all__ = ["DockerSandbox", "filter_user_tables", "is_snapshot_table"]

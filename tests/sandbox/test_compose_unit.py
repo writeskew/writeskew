@@ -114,12 +114,8 @@ def test_sandbox_runtime_checkable() -> None:
     assert sandbox.host_port == ("api", 8000)
     assert sandbox.trace_dir.name == "traces"
 
-    # Stubbed methods raise NotImplementedError naming the future tasks
-    with pytest.raises(NotImplementedError, match="S1-B-02"):
-        sandbox.snapshot()
-
-    with pytest.raises(NotImplementedError, match="S1-B-02"):
-        sandbox.restore()
+    assert callable(sandbox.snapshot)
+    assert callable(sandbox.restore)
 
     with pytest.raises(NotImplementedError, match="S1-B-04"):
         sandbox.seed(SeedPlan())
