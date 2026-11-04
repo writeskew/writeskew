@@ -1,6 +1,6 @@
 """writeskew.toml: overrides only (PRD, Config). A missing file means all defaults.
 
-Defaults follow the PRD; burst defaults are under review in docs/adr/0003-burst-defaults.md.
+Defaults follow the PRD. Burst defaults follow docs/adr/0003-burst-defaults.md (Accepted).
 """
 
 from __future__ import annotations
@@ -26,8 +26,16 @@ class AppSection(_Section):
 
 
 class ScanSection(_Section):
-    burst_size: int = Field(20, ge=2)
-    bursts: int = Field(10, ge=1)
+    """ADR-0003: detect with small bursts, then show the impact with one large burst."""
+
+    burst_size: int = Field(2, ge=2, description="Copies per detection burst (`--n`)")
+    bursts: int = Field(
+        10,
+        ge=1,
+        description="Most detection bursts per identity mode. Unless set, detection stops "
+        "at the 2nd violation (enough for Reproduced).",
+    )
+    impact_size: int = Field(20, ge=2, description="Copies in the one burst for the headline")
     identities: list[IdentityMode] = Field(
         default_factory=lambda: [IdentityMode.SAME_USER, IdentityMode.MANY_USERS]
     )

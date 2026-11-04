@@ -10,6 +10,12 @@ def test_defaults_without_file(tmp_path: Path) -> None:
     assert cfg.scan.identities == [IdentityMode.SAME_USER, IdentityMode.MANY_USERS]
 
 
+def test_burst_defaults_follow_adr_0003(tmp_path: Path) -> None:
+    """Detect with 2 copies, up to 10 bursts; one 20-copy burst shows the impact."""
+    scan = load(tmp_path).scan
+    assert (scan.burst_size, scan.bursts, scan.impact_size) == (2, 10, 20)
+
+
 def test_prd_example(tmp_path: Path) -> None:
     (tmp_path / "writeskew.toml").write_text(
         '[app]\ncompose = "docker-compose.yml"\nservice = "api"\nworkers = 4\n\n'
