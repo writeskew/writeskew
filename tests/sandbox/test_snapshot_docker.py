@@ -331,3 +331,100 @@ def test_docker_snapshot_partitioned_tables() -> None:
         # Re-snapshot to return sandbox to clean bookshop state
         sandbox.snapshot()
         sandbox.down()
+
+
+@pytest.mark.docker
+def test_docker_snapshot_schema_isolation() -> None:
+    """Verify snapshot/restore only operates on the public schema:
+
+    1. Create a second schema (ws_other_test) with a table and sequence, and insert rows.
+    2. Snapshot the database.
+    3. Mutate BOTH the public schema (books/orders) and the other schema (ws_other_test.items).
+    4. Restore the database.
+    5. Assert:
+       - Public tables are restored to their snapshot state.
+       - The other schema is untouched by restore (still holds mutated rows).
+       - No ws_snap_* copy exists for the other schema.
+    6. Drop ws_other_test in finally block.
+    """
+    app_dir = Path("racebench/apps/bookshop/planted").resolve()
+    sandbox = DockerSandbox(app_dir)
+    cmd = psql_command(sandbox.db_dsn)
+
+    sandbox.up()
+
+    schema_name = "ws_other_test"
+    cleanup_sql = f'DROP SCHEMA IF EXISTS "{schema_name}" CASCADE;'
+
+    sandbox.exec_in_db(cmd, input_data=cleanup_sql)
+
+    try:
+        # Create second schema with table and sequence
+        setup_sql = f"""
+        CREATE SCHEMA "{schema_name}";
+        CREATE TABLE "{schema_name}"."items" (
+            id serial primary key,
+            name text,
+            qty int
+        );
+        INSERT INTO "{schema_name}"."items" (name, qty) VALUES ('widget', 10);
+        """
+        sandbox.exec_in_db(cmd, input_data=setup_sql)
+
+        # Record public baseline
+        baseline_public = _query_db_state(sandbox)
+
+        # Snapshot
+        sandbox.snapshot()
+
+        # Mutate both schemas
+        mutate_sql = f"""
+        BEGIN;
+        UPDATE books SET stock = stock - 1 WHERE id = 3;
+        UPDATE "{schema_name}"."items" SET qty = 999 WHERE id = 1;
+        COMMIT;
+        """
+        sandbox.exec_in_db(cmd, input_data=mutate_sql)
+
+        # Restore
+        sandbox.restore()
+
+        # 1. Assert public tables are restored
+        restored_public = _query_db_state(sandbox)
+        assert restored_public == baseline_public, "Public schema was not restored"
+
+        # 2. Assert other schema is untouched by restore (still holds mutated value 999)
+        q_other = f"{psql_command(sandbox.db_dsn)} -A -t"
+        check_other = sandbox.exec_in_db(
+            q_other, input_data=f'SELECT qty FROM "{schema_name}"."items" WHERE id = 1;'
+        ).stdout.strip()
+        assert check_other == "999", (
+            f"Other schema was affected by restore: expected 999, got {check_other}"
+        )
+
+        # 3. Assert no ws_snap_* copy exists for the other schema
+        check_snaps_sql = f"""
+        SELECT count(*)
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = '{schema_name}' AND c.relname LIKE 'ws_snap_%';
+        """
+        snap_count = int(sandbox.exec_in_db(q_other, input_data=check_snaps_sql).stdout.strip())
+        assert snap_count == 0, f"Found {snap_count} ws_snap_* tables in {schema_name}"
+
+        # Also assert items was not snapshotted into public ws_snap_items
+        check_pub_snap_sql = """
+        SELECT count(*)
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relname = 'ws_snap_items';
+        """
+        pub_snap_cnt = int(
+            sandbox.exec_in_db(q_other, input_data=check_pub_snap_sql).stdout.strip()
+        )
+        assert pub_snap_cnt == 0, "Found ws_snap_items in public schema"
+
+    finally:
+        sandbox.exec_in_db(cmd, input_data=cleanup_sql)
+        sandbox.snapshot()
+        sandbox.down()

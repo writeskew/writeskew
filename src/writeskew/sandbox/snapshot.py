@@ -7,6 +7,7 @@ Implements in-database table copy (Method C from ADR-0006):
 - Complete: preserves sequence state (last_value, is_called) and identity columns.
 - Dependency-aware: topologically sorts tables to satisfy foreign key constraints.
 - Partition-aware: discovers partitioned parent tables only and maps partition FKs.
+- Public-schema scoped: restricts discovery and restore to the public schema.
 """
 
 from __future__ import annotations
@@ -25,12 +26,10 @@ USER_TABLES_SQL = """
 SELECT c.relname
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind IN ('r', 'p')
+WHERE n.nspname = 'public'
+  AND c.relkind IN ('r', 'p')
   AND NOT c.relispartition
   AND c.relpersistence != 't'
-  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-  AND n.nspname NOT LIKE 'pg_temp_%'
-  AND n.nspname NOT LIKE 'pg_toast_temp_%'
   AND c.relname NOT LIKE 'ws_snap_%'
 ORDER BY c.relname;
 """
@@ -43,8 +42,8 @@ FROM pg_inherits i
 JOIN pg_class c_child ON c_child.oid = i.inhrelid
 JOIN pg_class c_parent ON c_parent.oid = i.inhparent
 JOIN pg_namespace n ON n.oid = c_child.relnamespace
-WHERE c_child.relispartition
-  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+WHERE n.nspname = 'public'
+  AND c_child.relispartition
   AND c_child.relname NOT LIKE 'ws_snap_%';
 """
 
@@ -52,8 +51,33 @@ EXISTING_SNAPSHOTS_SQL = """
 SELECT c.relname
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+WHERE n.nspname = 'public'
   AND c.relname LIKE 'ws_snap_%';
+"""
+
+TABLE_DEPENDENCIES_SQL = """
+SELECT
+    tc.table_name AS dependent_table,
+    ccu.table_name AS referenced_table
+FROM information_schema.table_constraints AS tc
+JOIN information_schema.key_column_usage AS kcu
+  ON tc.constraint_name = kcu.constraint_name
+  AND tc.table_schema = kcu.table_schema
+JOIN information_schema.constraint_column_usage AS ccu
+  ON ccu.constraint_name = tc.constraint_name
+  AND ccu.table_schema = tc.table_schema
+WHERE tc.constraint_type = 'FOREIGN KEY'
+  AND tc.table_schema = 'public'
+  AND ccu.table_schema = 'public'
+  AND tc.table_name NOT LIKE 'ws_snap_%'
+  AND ccu.table_name NOT LIKE 'ws_snap_%';
+"""
+
+USER_SEQUENCES_SQL = """
+SELECT sequence_schema, sequence_name
+FROM information_schema.sequences
+WHERE sequence_schema = 'public'
+ORDER BY sequence_schema, sequence_name;
 """
 
 
@@ -190,24 +214,8 @@ def get_user_tables(sandbox: DockerSandbox) -> list[str]:
 
 def get_table_dependencies(sandbox: DockerSandbox) -> list[tuple[str, str]]:
     """Query foreign key relationships (dependent_table, referenced_table)."""
-    sql = """
-    SELECT
-        tc.table_name AS dependent_table,
-        ccu.table_name AS referenced_table
-    FROM information_schema.table_constraints AS tc
-    JOIN information_schema.key_column_usage AS kcu
-      ON tc.constraint_name = kcu.constraint_name
-      AND tc.table_schema = kcu.table_schema
-    JOIN information_schema.constraint_column_usage AS ccu
-      ON ccu.constraint_name = tc.constraint_name
-      AND ccu.table_schema = tc.table_schema
-    WHERE tc.constraint_type = 'FOREIGN KEY'
-      AND tc.table_schema NOT IN ('pg_catalog', 'information_schema')
-      AND tc.table_name NOT LIKE 'ws_snap_%'
-      AND ccu.table_name NOT LIKE 'ws_snap_%';
-    """
     cmd = f"{psql_command(sandbox.db_dsn)} -A -t -F '\t'"
-    proc = sandbox.exec_in_db(cmd, input_data=sql)
+    proc = sandbox.exec_in_db(cmd, input_data=TABLE_DEPENDENCIES_SQL)
     fks: list[tuple[str, str]] = []
     for line in proc.stdout.strip().splitlines():
         if line.strip():
@@ -239,14 +247,8 @@ def get_existing_snapshot_tables(sandbox: DockerSandbox) -> list[str]:
 
 def get_user_sequences(sandbox: DockerSandbox) -> list[SequenceState]:
     """Discover all user sequences and their current state (last_value, is_called)."""
-    sql_list = """
-    SELECT sequence_schema, sequence_name
-    FROM information_schema.sequences
-    WHERE sequence_schema NOT IN ('pg_catalog', 'information_schema')
-    ORDER BY sequence_schema, sequence_name;
-    """
     cmd = f"{psql_command(sandbox.db_dsn)} -A -t -F '\t'"
-    proc = sandbox.exec_in_db(cmd, input_data=sql_list)
+    proc = sandbox.exec_in_db(cmd, input_data=USER_SEQUENCES_SQL)
 
     seq_names: list[tuple[str, str]] = []
     for line in proc.stdout.strip().splitlines():

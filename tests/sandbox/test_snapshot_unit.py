@@ -8,6 +8,10 @@ from __future__ import annotations
 import re
 
 from writeskew.sandbox.snapshot import (
+    EXISTING_SNAPSHOTS_SQL,
+    PARTITION_MAP_SQL,
+    TABLE_DEPENDENCIES_SQL,
+    USER_SEQUENCES_SQL,
     USER_TABLES_SQL,
     SequenceState,
     build_restore_sql,
@@ -44,10 +48,25 @@ def test_user_tables_discovery_sql() -> None:
 
     # Exclusions
     assert "ws_snap_%" in sql
-    assert "pg_catalog" in sql
-    assert "information_schema" in sql
-    assert "pg_toast" in sql
     assert "relpersistence" in sql
+
+
+def test_catalog_queries_public_schema_filter() -> None:
+    """Verify all catalog discovery queries restrict strictly to the public schema."""
+    # 1. USER_TABLES_SQL must restrict to public
+    assert re.search(r"n\.nspname\s*=\s*'public'", USER_TABLES_SQL) is not None
+
+    # 2. TABLE_DEPENDENCIES_SQL must restrict to public
+    assert re.search(r"tc\.table_schema\s*=\s*'public'", TABLE_DEPENDENCIES_SQL) is not None
+
+    # 3. PARTITION_MAP_SQL must restrict to public
+    assert re.search(r"n\.nspname\s*=\s*'public'", PARTITION_MAP_SQL) is not None
+
+    # 4. USER_SEQUENCES_SQL must restrict to public
+    assert re.search(r"sequence_schema\s*=\s*'public'", USER_SEQUENCES_SQL) is not None
+
+    # 5. EXISTING_SNAPSHOTS_SQL must restrict to public
+    assert re.search(r"n\.nspname\s*=\s*'public'", EXISTING_SNAPSHOTS_SQL) is not None
 
 
 def test_map_partition_edges() -> None:
