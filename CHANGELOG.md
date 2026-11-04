@@ -9,6 +9,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ### Added
 - S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
 - S1-B-01: DockerSandbox runtime managing isolated Compose override lifecycle, driver container execution, and non-published database networking (src/writeskew/sandbox/).
+- S1-B-03: SQL hook mount, shared trace directory between app and driver, and database guard refusing outside hosts (src/writeskew/sandbox/).
 - S1-A-02: In-app SQL hook capturing statements, request IDs, call sites, and transactions (src/writeskew/agent/).
 - S1-A-01: OpenAPI 3.x route mapping in `writeskew.discovery` (`routes_from_openapi()`, `fetch_openapi()`, local `$ref` resolution, and authentication requirement detection).
 - S0-A-01: Spike burst benchmark measurements and machine profile for Tejas's machine (`spike/results/tejas/`).
