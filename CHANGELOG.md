@@ -22,4 +22,5 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 
 ### Fixed
+- S1-B-02 (follow-up): snapshot and restore over a guarded database connection (`snapshot_over_connection()`, `restore_over_connection()`), and `DriverSandbox` for the driver container, which reads the host's hand-off file `.writeskew/sandbox.json` (`write_handoff()`); a restore from the driver takes about 2 ms on the bookshop.
 - S1-B-02: Fix table discovery to discover partitioned parent tables only and map partition FK edges, preventing duplicate row inserts on restore (src/writeskew/sandbox/snapshot.py).
