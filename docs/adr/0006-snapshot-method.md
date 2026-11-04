@@ -72,3 +72,10 @@ We will implement **Method C (In-Database Table Copy)** for database snapshots a
 - Snapshot and restore operations are fast (~16 ms in DB) and atomic.
 - App processes maintain stable pooled connections across runs without dropped-socket errors.
 - Any table discovery or oracle queries must explicitly ignore `ws_snap_*` tables.
+
+
+## Amendment: Partitioned Table Discovery (2026-11-04)
+
+Review of S1-B-02 revealed that `information_schema.tables` discovered both partitioned parent tables (`relkind = 'p'`) and their leaf partitions (`relkind = 'r'`, `relispartition = true`). Consequently, restore inserted rows twice (into parent and into each partition), failing unique constraints or duplicating data.
+
+The discovery query now inspects `pg_class` directly with `relkind IN ('r', 'p') AND NOT relispartition` to discover parent tables only. PostgreSQL's `TRUNCATE ... CASCADE` on the parent automatically truncates all partitions, and `INSERT` into the parent table automatically routes data to the appropriate partitions. Foreign key dependencies involving partitions are remapped to their parent tables using `pg_inherits` so topological sorting correctly resolves dependencies. Additionally, `snapshot()` drops all existing `ws_snap_*` tables dynamically before creating new ones.

@@ -6,6 +6,7 @@ Implements in-database table copy (Method C from ADR-0006):
 - Safe: preserves active app connections and connection pools.
 - Complete: preserves sequence state (last_value, is_called) and identity columns.
 - Dependency-aware: topologically sorts tables to satisfy foreign key constraints.
+- Partition-aware: discovers partitioned parent tables only and maps partition FKs.
 """
 
 from __future__ import annotations
@@ -20,6 +21,41 @@ if TYPE_CHECKING:
 
 SNAPSHOT_PREFIX = "ws_snap_"
 
+USER_TABLES_SQL = """
+SELECT c.relname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p')
+  AND NOT c.relispartition
+  AND c.relpersistence != 't'
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+  AND n.nspname NOT LIKE 'pg_temp_%'
+  AND n.nspname NOT LIKE 'pg_toast_temp_%'
+  AND c.relname NOT LIKE 'ws_snap_%'
+ORDER BY c.relname;
+"""
+
+PARTITION_MAP_SQL = """
+SELECT
+    c_child.relname AS partition_name,
+    c_parent.relname AS parent_name
+FROM pg_inherits i
+JOIN pg_class c_child ON c_child.oid = i.inhrelid
+JOIN pg_class c_parent ON c_parent.oid = i.inhparent
+JOIN pg_namespace n ON n.oid = c_child.relnamespace
+WHERE c_child.relispartition
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+  AND c_child.relname NOT LIKE 'ws_snap_%';
+"""
+
+EXISTING_SNAPSHOTS_SQL = """
+SELECT c.relname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+  AND c.relname LIKE 'ws_snap_%';
+"""
+
 
 def is_snapshot_table(name: str) -> bool:
     """Return True if the table name belongs to writeskew snapshot storage."""
@@ -31,9 +67,46 @@ def filter_user_tables(tables: list[str]) -> list[str]:
     return [t for t in tables if not is_snapshot_table(t)]
 
 
+def map_partition_edges(
+    dependencies: list[tuple[str, str]],
+    partition_map: dict[str, str],
+) -> list[tuple[str, str]]:
+    """Map foreign key dependency edges so partitions map to their parent tables.
+
+    If a dependent or referenced table is a partition, it is mapped to its parent table.
+    Multi-level sub-partitions are resolved recursively to the root parent.
+    Self-dependencies (where dependent == referenced after mapping) are dropped.
+    Duplicates are removed while preserving order.
+    """
+    mapped: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+
+    for dep, ref in dependencies:
+        dep_parent = dep
+        visited_dep: set[str] = set()
+        while dep_parent in partition_map and dep_parent not in visited_dep:
+            visited_dep.add(dep_parent)
+            dep_parent = partition_map[dep_parent]
+
+        ref_parent = ref
+        visited_ref: set[str] = set()
+        while ref_parent in partition_map and ref_parent not in visited_ref:
+            visited_ref.add(ref_parent)
+            ref_parent = partition_map[ref_parent]
+
+        if dep_parent != ref_parent:
+            edge = (dep_parent, ref_parent)
+            if edge not in seen:
+                seen.add(edge)
+                mapped.append(edge)
+
+    return mapped
+
+
 def topological_sort(
     tables: list[str],
     dependencies: list[tuple[str, str]],
+    partition_map: dict[str, str] | None = None,
 ) -> list[str]:
     """Sort tables in topological order (referenced parents before dependents).
 
@@ -42,10 +115,16 @@ def topological_sort(
         dependencies: List of (dependent_table, referenced_table) tuples.
             For example, ('orders', 'users') means 'orders' depends on 'users',
             so 'users' must appear before 'orders'.
+        partition_map: Optional mapping of partition names to their parent tables.
+            If provided, dependency edges involving partitions are mapped to
+            their parent tables.
 
     Returns:
         A list of table names ordered such that dependencies are satisfied first.
     """
+    if partition_map:
+        dependencies = map_partition_edges(dependencies, partition_map)
+
     table_set = set(tables)
     # in_degree: number of unsatisfied dependencies for each table
     # dependents_map: map of referenced -> list of dependent tables
@@ -102,17 +181,9 @@ def psql_command(dsn: str) -> str:
 
 
 def get_user_tables(sandbox: DockerSandbox) -> list[str]:
-    """Discover all user base tables in the public schema, excluding snapshot tables."""
-    sql = """
-    SELECT table_name
-    FROM information_schema.tables
-    WHERE table_schema = 'public'
-      AND table_type = 'BASE TABLE'
-      AND table_name NOT LIKE 'ws_snap_%'
-    ORDER BY table_name;
-    """
+    """Discover user base and partitioned parent tables, excluding snapshots and partitions."""
     cmd = f"{psql_command(sandbox.db_dsn)} -A -t"
-    proc = sandbox.exec_in_db(cmd, input_data=sql)
+    proc = sandbox.exec_in_db(cmd, input_data=USER_TABLES_SQL)
     raw_tables = [line.strip() for line in proc.stdout.strip().splitlines() if line.strip()]
     return filter_user_tables(raw_tables)
 
@@ -131,7 +202,7 @@ def get_table_dependencies(sandbox: DockerSandbox) -> list[tuple[str, str]]:
       ON ccu.constraint_name = tc.constraint_name
       AND ccu.table_schema = tc.table_schema
     WHERE tc.constraint_type = 'FOREIGN KEY'
-      AND tc.table_schema = 'public'
+      AND tc.table_schema NOT IN ('pg_catalog', 'information_schema')
       AND tc.table_name NOT LIKE 'ws_snap_%'
       AND ccu.table_name NOT LIKE 'ws_snap_%';
     """
@@ -144,6 +215,26 @@ def get_table_dependencies(sandbox: DockerSandbox) -> list[tuple[str, str]]:
             if len(parts) == 2:
                 fks.append((parts[0], parts[1]))
     return fks
+
+
+def get_partition_parent_map(sandbox: DockerSandbox) -> dict[str, str]:
+    """Query partition-to-parent table mapping from pg_inherits."""
+    cmd = f"{psql_command(sandbox.db_dsn)} -A -t -F '\t'"
+    proc = sandbox.exec_in_db(cmd, input_data=PARTITION_MAP_SQL)
+    partition_map: dict[str, str] = {}
+    for line in proc.stdout.strip().splitlines():
+        if line.strip():
+            parts = line.strip().split("\t")
+            if len(parts) == 2:
+                partition_map[parts[0]] = parts[1]
+    return partition_map
+
+
+def get_existing_snapshot_tables(sandbox: DockerSandbox) -> list[str]:
+    """Discover all existing ws_snap_* tables in the database."""
+    cmd = f"{psql_command(sandbox.db_dsn)} -A -t"
+    proc = sandbox.exec_in_db(cmd, input_data=EXISTING_SNAPSHOTS_SQL)
+    return [line.strip() for line in proc.stdout.strip().splitlines() if line.strip()]
 
 
 def get_user_sequences(sandbox: DockerSandbox) -> list[SequenceState]:
@@ -182,16 +273,20 @@ def get_user_sequences(sandbox: DockerSandbox) -> list[SequenceState]:
 def build_snapshot_sql(
     tables_in_order: list[str],
     sequences: list[SequenceState],
+    existing_snapshots: list[str] | None = None,
 ) -> str:
     """Build the SQL script that creates table snapshots and metadata."""
-    lines: list[str] = [
-        "BEGIN;",
-        f'DROP TABLE IF EXISTS "{SNAPSHOT_PREFIX}_metadata" CASCADE;',
-        f'DROP TABLE IF EXISTS "{SNAPSHOT_PREFIX}_sequences" CASCADE;',
-    ]
+    drops = set(existing_snapshots or [])
+    drops.add(f"{SNAPSHOT_PREFIX}_metadata")
+    drops.add(f"{SNAPSHOT_PREFIX}_sequences")
+    for tbl in tables_in_order:
+        drops.add(f"{SNAPSHOT_PREFIX}{tbl}")
+
+    lines: list[str] = ["BEGIN;"]
+    for snap_tbl in sorted(drops):
+        lines.append(f'DROP TABLE IF EXISTS "{snap_tbl}" CASCADE;')
 
     for tbl in tables_in_order:
-        lines.append(f'DROP TABLE IF EXISTS "{SNAPSHOT_PREFIX}{tbl}" CASCADE;')
         lines.append(f'CREATE TABLE "{SNAPSHOT_PREFIX}{tbl}" AS TABLE "{tbl}" WITH DATA;')
 
     # Metadata table recording table ordering
@@ -276,15 +371,18 @@ def snapshot_database(sandbox: DockerSandbox) -> SnapshotState:
 
     Creates in-database copies of all user tables (prefixed with ws_snap_),
     records table dependency order, and captures sequence values.
+    Drops all existing ws_snap_* tables so stale copies cannot linger.
     """
     user_tables = get_user_tables(sandbox)
     dependencies = get_table_dependencies(sandbox)
-    ordered_tables = topological_sort(user_tables, dependencies)
+    partition_map = get_partition_parent_map(sandbox)
+    ordered_tables = topological_sort(user_tables, dependencies, partition_map)
     sequences = get_user_sequences(sandbox)
+    existing_snapshots = get_existing_snapshot_tables(sandbox)
 
     state = SnapshotState(tables=ordered_tables, sequences=sequences)
 
-    sql = build_snapshot_sql(ordered_tables, sequences)
+    sql = build_snapshot_sql(ordered_tables, sequences, existing_snapshots=existing_snapshots)
     cmd = psql_command(sandbox.db_dsn)
     sandbox.exec_in_db(cmd, input_data=sql)
 

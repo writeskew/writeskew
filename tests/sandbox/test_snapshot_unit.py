@@ -5,12 +5,16 @@ These run without Docker (-m "not docker").
 
 from __future__ import annotations
 
+import re
+
 from writeskew.sandbox.snapshot import (
+    USER_TABLES_SQL,
     SequenceState,
     build_restore_sql,
     build_snapshot_sql,
     filter_user_tables,
     is_snapshot_table,
+    map_partition_edges,
     psql_command,
     topological_sort,
 )
@@ -27,6 +31,68 @@ def test_snapshot_table_filtering() -> None:
     raw = ["books", "ws_snap_books", "orders", "ws_snap__metadata", "users", "ws_snap__sequences"]
     filtered = filter_user_tables(raw)
     assert filtered == ["books", "orders", "users"]
+
+
+def test_user_tables_discovery_sql() -> None:
+    """Verify discovery SQL queries pg_class, filters partitions, and excludes system objects."""
+    sql = USER_TABLES_SQL
+    assert "pg_class" in sql
+    # Must contain relkind IN ('r', 'p') and NOT relispartition
+    assert re.search(r"relkind\s+IN\s*\(\s*'r'\s*,\s*'p'\s*\)", sql) is not None
+    assert "relispartition" in sql
+    assert re.search(r"NOT\s+(?:\w+\.)?relispartition", sql) is not None
+
+    # Exclusions
+    assert "ws_snap_%" in sql
+    assert "pg_catalog" in sql
+    assert "information_schema" in sql
+    assert "pg_toast" in sql
+    assert "relpersistence" in sql
+
+
+def test_map_partition_edges() -> None:
+    """Verify partition FK edges map to their parent tables and drop self-cycles."""
+    partition_map = {
+        "orders_2026_q1": "orders",
+        "orders_2026_q2": "orders",
+        "events_sub": "events_p1",
+        "events_p1": "events",
+    }
+    deps = [
+        ("orders_2026_q1", "users"),
+        ("orders_2026_q2", "users"),
+        ("audit_log", "orders_2026_q1"),
+        ("orders_2026_q1", "orders"),  # self-cycle between partition and parent
+        ("events_sub", "users"),  # multi-level subpartition
+        ("clean_table", "other_table"),  # unmapped tables
+    ]
+
+    mapped = map_partition_edges(deps, partition_map)
+
+    assert mapped == [
+        ("orders", "users"),
+        ("audit_log", "orders"),
+        ("events", "users"),
+        ("clean_table", "other_table"),
+    ]
+
+
+def test_snapshot_topological_sort_with_partitions() -> None:
+    """Verify topological sort resolves partition FK dependencies to parent ordering."""
+    tables = ["orders", "users", "events"]
+    deps = [
+        ("orders_p1", "users"),
+        ("events_sub", "orders_p1"),
+    ]
+    partition_map = {
+        "orders_p1": "orders",
+        "events_sub": "events_p1",
+        "events_p1": "events",
+    }
+
+    ordered = topological_sort(tables, deps, partition_map)
+    assert ordered.index("users") < ordered.index("orders")
+    assert ordered.index("orders") < ordered.index("events")
 
 
 def test_snapshot_topological_sort_basic() -> None:
@@ -87,6 +153,19 @@ def test_build_snapshot_sql() -> None:
     assert "VALUES ('public', 'users_id_seq', 10, TRUE);" in sql
     assert "VALUES ('public', 'books_id_seq', 1, FALSE);" in sql
     assert "COMMIT;" in sql
+
+
+def test_build_snapshot_sql_drops_all_existing() -> None:
+    """Verify build_snapshot_sql drops any existing ws_snap_* tables passed in."""
+    tables = ["users"]
+    seqs: list[SequenceState] = []
+    existing = ["ws_snap_stale_dropped_table", "ws_snap_users"]
+
+    sql = build_snapshot_sql(tables, seqs, existing_snapshots=existing)
+    assert 'DROP TABLE IF EXISTS "ws_snap_stale_dropped_table" CASCADE;' in sql
+    assert 'DROP TABLE IF EXISTS "ws_snap_users" CASCADE;' in sql
+    assert 'DROP TABLE IF EXISTS "ws_snap__metadata" CASCADE;' in sql
+    assert 'DROP TABLE IF EXISTS "ws_snap__sequences" CASCADE;' in sql
 
 
 def test_build_restore_sql() -> None:
