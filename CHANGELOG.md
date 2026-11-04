@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-A-02: In-app SQL hook capturing statements, request IDs, call sites, and transactions (src/writeskew/agent/).
 - S1-A-01: OpenAPI 3.x route mapping in `writeskew.discovery` (`routes_from_openapi()`, `fetch_openapi()`, local `$ref` resolution, and authentication requirement detection).
 - S0-A-01: Spike burst benchmark measurements and machine profile for Tejas's machine (`spike/results/tejas/`).
 - S0: repository scaffold, contracts v0.1 (`core/models.py`, `core/interfaces.py`), fixtures from the real bookshop app, CLI stubs, CI.
