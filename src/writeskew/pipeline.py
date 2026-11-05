@@ -1,0 +1,226 @@
+"""The scan pipeline (S1-D-01). The steps are in docs/architecture.md, "Pipeline and seams".
+
+It depends on the protocols in core/interfaces.py only; the CLI passes the real classes.
+
+    scan()         up, then scan_inside(), then down: down always runs, even after an error.
+    scan_inside()  everything that talks to the app or its database: routes, dry run,
+                   targets, then for each target and identity mode: seed, snapshot, and
+                   detect (oracle/evidence.py, ADR-0003); then one impact burst for a
+                   Reproduced finding.
+
+The real API and database answer only inside the sandbox network, so `writeskew scan`
+runs scan_inside() in the driver container (`writeskew _inner`, see cli.py), and scan()
+serves tests and in-process use.
+
+Rules (product decisions, S1-D-01):
+- A target with no violation in any identity mode passes: its route goes in `passed`.
+- One finding per route, from the identity mode that showed the bug most clearly (most
+  violations, then fewest bursts). Findings are numbered WS-001, ... in route order.
+- `Finding.rate` and `Finding.n` describe the detection bursts. For a Reproduced finding,
+  `serial`, `worst_burst`, `differences` and the headline come from the impact burst (or
+  from detection, if the impact burst happened to miss).
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+
+from writeskew import __version__
+from writeskew.core.config import Config, ScanSection
+from writeskew.core.interfaces import Discovery, Executor, Oracle, Sandbox
+from writeskew.core.models import (
+    AppInfo,
+    EvidenceLevel,
+    Finding,
+    HttpRequest,
+    IdentityMode,
+    RequestTrace,
+    Route,
+    ScanReport,
+    SeedPlan,
+    Target,
+)
+from writeskew.oracle.evidence import IMPACT, TargetResult, detection_policy, level, run_target
+from writeskew.output.headline import headline
+
+STACK = "FastAPI, SQLAlchemy 2, PostgreSQL"  # the one stack of v0.1; detection is S4-D-04
+
+SandboxFactory = Callable[[Path, Config], Sandbox]
+
+
+def app_info(app_dir: Path) -> AppInfo:
+    return AppInfo(name=Path(app_dir).resolve().name, stack=STACK)
+
+
+def scan(
+    app_dir: Path,
+    config: Config,
+    discovery: Discovery,
+    sandbox_factory: SandboxFactory,
+    executor: Executor,
+    oracle: Oracle,
+) -> ScanReport:
+    """The whole scan in one process: start the sandbox, scan, and always stop it."""
+    sandbox = sandbox_factory(app_dir, config)
+    try:
+        sandbox.up()
+        return scan_inside(sandbox, config, discovery, executor, oracle, app=app_info(app_dir))
+    finally:
+        sandbox.down()
+
+
+def scan_inside(
+    sandbox: Sandbox,
+    config: Config,
+    discovery: Discovery,
+    executor: Executor,
+    oracle: Oracle,
+    *,
+    app: AppInfo,
+) -> ScanReport:
+    """Every step that needs the running app. The caller starts and stops the sandbox."""
+    started_at = datetime.now(UTC)
+    clock = time.monotonic()
+    routes = discovery.routes(sandbox)
+    sandbox.snapshot()  # the app's own data, so that the dry run's writes can be undone
+    traces = discovery.dry_run(sandbox, routes)
+    sandbox.restore()
+    targets = discovery.targets(traces, routes)
+
+    position = {route.key: i for i, route in enumerate(routes)}
+    trace_of = {trace.route: trace for trace in traces}
+    findings: list[Finding] = []
+    passed: list[str] = []
+    for target in sorted(targets, key=lambda t: position.get(t.route.key, len(position))):
+        if target.route.key not in trace_of:
+            raise ValueError(f"{target.route.key}: discovery returned a target without a dry run")
+        finding = _check(
+            sandbox,
+            config.scan,
+            discovery,
+            executor,
+            oracle,
+            target,
+            trace_of[target.route.key],
+            finding_id=f"WS-{len(findings) + 1:03d}",
+        )
+        if finding is None:
+            passed.append(target.route.key)
+        else:
+            findings.append(finding)
+
+    return ScanReport(
+        tool_version=__version__,
+        app=app,
+        started_at=started_at,
+        duration_s=round(time.monotonic() - clock, 3),
+        routes_total=len(routes),
+        routes_changing_data=sum(1 for route in routes if route.changes_data),
+        targets=len(targets),
+        findings=findings,
+        passed=passed,
+    )
+
+
+def _check(
+    sandbox: Sandbox,
+    scan_config: ScanSection,
+    discovery: Discovery,
+    executor: Executor,
+    oracle: Oracle,
+    target: Target,
+    trace: RequestTrace,
+    *,
+    finding_id: str,
+) -> Finding | None:
+    """Detect in every identity mode; show the impact of a Reproduced bug; build the Finding."""
+    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []
+    for mode in scan_config.identities:
+        plan = _seed(sandbox, discovery, target, trace, mode, scan_config)
+        copies = _copies(sandbox, target.route, scan_config.burst_size, mode)
+        tried.append(
+            (mode, plan, run_target(sandbox, executor, copies, detection_policy(scan_config)))
+        )
+        sandbox.restore()  # back to the seeded data, so that the next seed starts clean
+    mode, plan, detected = max(tried, key=lambda t: (t[2].rate.violations, -t[2].rate.bursts))
+    if detected.rate.violations == 0:
+        return None
+
+    evidence = level(detected.rate)
+    shown = detected
+    if evidence is EvidenceLevel.REPRODUCED:
+        _seed(sandbox, discovery, target, trace, mode, scan_config)
+        copies = _copies(sandbox, target.route, scan_config.impact_size, mode)
+        impact = run_target(sandbox, executor, copies, IMPACT)
+        sandbox.restore()
+        if impact.worst is not None:
+            shown = impact
+    assert shown.worst is not None  # it has at least one violation
+    serial = shown.runs[0].state
+    differences = oracle.compare(serial, shown.worst)
+    return Finding(
+        id=finding_id,
+        route=target.route.key,
+        bug_class=target.likely_class,
+        level=evidence,
+        rate=detected.rate,
+        n=scan_config.burst_size,
+        identity=mode,
+        boundary=plan.boundaries,
+        serial=serial,
+        worst_burst=shown.worst,
+        differences=differences,
+        read_sql=target.read_sql,
+        write_sql=target.write_sql,
+        read_site=target.read_site,
+        write_site=target.write_site,
+        headline=headline(plan.boundaries, shown.runs[-1].n, differences),
+    )
+
+
+def _seed(
+    sandbox: Sandbox,
+    discovery: Discovery,
+    target: Target,
+    trace: RequestTrace,
+    mode: IdentityMode,
+    scan_config: ScanSection,
+) -> SeedPlan:
+    """Put the checked values at their limit for this identity mode, then snapshot."""
+    plan = discovery.boundary_plan(target, trace)
+    users = max(plan.users, scan_config.burst_size, scan_config.impact_size)
+    plan = plan.model_copy(update={"identity": mode, "users": users})
+    sandbox.seed(plan)
+    sandbox.snapshot()
+    return plan
+
+
+def _copies(sandbox: Sandbox, route: Route, n: int, mode: IdentityMode) -> list[HttpRequest]:
+    """n copies of the dry run's request, one identity each."""
+    if route.example_body is None and route.request_schema is not None:
+        raise ValueError(
+            f"{route.key}: no example_body from the dry run, so the copies have no body "
+            "(discovery must fill Route.example_body with the body it sent)"
+        )
+    path = _concrete_path(route)
+    return [
+        HttpRequest(method=route.method, path=path, headers=identity, json_body=route.example_body)
+        for identity in sandbox.identities(n, mode)
+    ]
+
+
+def _concrete_path(route: Route) -> str:
+    """The path with its parameters filled in, from values the dry run left in path_params."""
+    if "{" not in route.path:
+        return route.path
+    values = {k: v for k, v in route.path_params.items() if not isinstance(v, dict | list)}
+    try:
+        return route.path.format(**values)
+    except KeyError as missing:
+        raise ValueError(
+            f"{route.key}: no value for path parameter {missing} (discovery must leave the "
+            "dry run's value in Route.path_params)"
+        ) from None

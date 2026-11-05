@@ -1,0 +1,140 @@
+"""`writeskew scan` split in two (S1-D-01): the host part and the hidden `_inner` part."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+from typer.testing import CliRunner
+
+from writeskew.cli import (
+    FINDINGS_FILE,
+    NOT_BUILT,
+    SCAN_INPUT,
+    InnerScanError,
+    ScanInput,
+    app,
+    scan_on_host,
+    with_overrides,
+)
+from writeskew.core.config import Config
+from writeskew.core.models import ScanReport
+from writeskew.oracle.evidence import detection_policy
+from writeskew.sandbox.driver import HANDOFF_FILE
+
+FIXTURE_REPORT = (Path(__file__).parent / "fixtures" / "scan_report_bookshop.json").read_text()
+runner = CliRunner()
+
+
+class HostSandbox:
+    """A DockerSandbox stand-in: its driver either writes the fixture report or fails."""
+
+    host_port = ("api", 8000)
+    base_url = "http://api:8000"
+    db_dsn = "postgresql://bookshop:bookshop@db:5432/bookshop"
+    allowed_hosts = frozenset({"api", "db", "driver"})
+
+    def __init__(self, app_dir: Path, *, inner_exit: int = 0, inner_error: str = "") -> None:
+        self.out_dir = app_dir / ".writeskew"
+        self.trace_dir = self.out_dir / "trace"
+        self.inner_exit, self.inner_error = inner_exit, inner_error
+        self.calls: list[str] = []
+        self.seen_in_out_dir: list[str] = []
+
+    def up(self) -> None:
+        self.calls.append("up")
+
+    def down(self) -> None:
+        self.calls.append("down")
+
+    def exec_in_driver(self, cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
+        self.calls.append(" ".join(cmd))
+        self.seen_in_out_dir = sorted(p.name for p in self.out_dir.iterdir())
+        if self.inner_exit == 0:
+            (self.out_dir / FINDINGS_FILE).write_text(FIXTURE_REPORT)
+        return subprocess.CompletedProcess(cmd, self.inner_exit, "", self.inner_error)
+
+
+def test_the_host_hands_off_runs_the_inner_part_and_reads_its_report(tmp_path: Path) -> None:
+    sandbox = HostSandbox(tmp_path)
+    report = scan_on_host(tmp_path, Config(), sandbox)  # type: ignore[arg-type]
+    assert sandbox.calls == ["up", "writeskew _inner", "down"]
+    assert sandbox.seen_in_out_dir == sorted([SCAN_INPUT, HANDOFF_FILE])  # before _inner
+    assert report == ScanReport.model_validate_json(FIXTURE_REPORT)
+    handed = ScanInput.model_validate_json((tmp_path / ".writeskew" / SCAN_INPUT).read_text())
+    assert handed.config == Config() and handed.app.name == tmp_path.name
+
+
+def test_a_failing_inner_part_is_an_error_and_the_sandbox_still_stops(tmp_path: Path) -> None:
+    sandbox = HostSandbox(tmp_path, inner_exit=3, inner_error="not built yet (S1-A-04)")
+    with pytest.raises(InnerScanError, match="S1-A-04") as raised:
+        scan_on_host(tmp_path, Config(), sandbox)  # type: ignore[arg-type]
+    assert raised.value.exit_code == 3
+    assert sandbox.calls[-1] == "down"
+
+
+def test_an_old_report_is_never_read_as_this_scans(tmp_path: Path) -> None:
+    (tmp_path / ".writeskew").mkdir()
+    (tmp_path / ".writeskew" / FINDINGS_FILE).write_text(FIXTURE_REPORT)
+    sandbox = HostSandbox(tmp_path, inner_exit=1, inner_error="boom")
+    with pytest.raises(InnerScanError):
+        scan_on_host(tmp_path, Config(), sandbox)  # type: ignore[arg-type]
+    assert not (tmp_path / ".writeskew" / FINDINGS_FILE).exists()
+
+
+def test_n_and_bursts_from_the_command_line_override_the_config() -> None:
+    config = with_overrides(Config(), burst_size=5, bursts=4)
+    assert (config.scan.burst_size, config.scan.bursts) == (5, 4)
+    assert "bursts" in config.scan.model_fields_set  # so detection runs every burst (ADR-0003)
+    assert with_overrides(Config(), burst_size=None, bursts=None).scan.model_fields_set == set()
+
+
+def test_scan_without_a_compose_file_says_so_and_starts_nothing(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["scan", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "docker-compose.yml" in result.output
+
+
+@pytest.mark.parametrize(("flag", "task"), [("--route", "S3-C-02"), ("--changed", "S4-A-90")])
+def test_scan_flags_that_are_not_built_name_their_task(
+    tmp_path: Path, flag: str, task: str
+) -> None:
+    args = ["scan", str(tmp_path), flag] + (["POST /checkout"] if flag == "--route" else [])
+    result = runner.invoke(app, args)
+    assert result.exit_code == NOT_BUILT
+    assert task in result.output
+
+
+def test_the_inner_part_names_the_discovery_task_until_it_exists(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["_inner", "--out", str(tmp_path)])
+    assert result.exit_code == NOT_BUILT
+    assert "S1-A-04" in result.output
+    assert not (tmp_path / FINDINGS_FILE).exists()
+
+
+def test_a_burst_of_one_copy_is_refused() -> None:
+    """A burst needs at least 2 copies to race (ScanSection: burst_size >= 2)."""
+    with pytest.raises(ValidationError, match="burst_size"):
+        with_overrides(Config(), burst_size=1, bursts=None)
+
+
+def test_scan_explains_a_bad_override_without_a_traceback(tmp_path: Path) -> None:
+    (tmp_path / "docker-compose.yml").write_text("services: {}\n")
+    result = runner.invoke(app, ["scan", str(tmp_path), "--n", "1"])
+    assert result.exit_code == 2
+    assert "burst_size" in result.output and "Traceback" not in result.output
+
+
+def test_the_driver_sees_bursts_as_unset_unless_the_user_set_it(tmp_path: Path) -> None:
+    """Found in the S1-D-01 integration run: a JSON round trip marked every field as set, so
+    detection ran all 10 bursts instead of stopping at the 2nd violation (ADR-0003)."""
+    for config, stop_at in [
+        (Config(), 2),
+        (with_overrides(Config(), burst_size=None, bursts=4), None),
+    ]:
+        scan_on_host(tmp_path, config, HostSandbox(tmp_path))  # type: ignore[arg-type]
+        raw = (tmp_path / ".writeskew" / SCAN_INPUT).read_text()
+        in_driver = ScanInput.model_validate_json(raw).config.scan
+        assert detection_policy(in_driver).stop_at == stop_at

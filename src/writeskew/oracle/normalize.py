@@ -19,7 +19,7 @@ the rows are stored in.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from decimal import Decimal
 from typing import NamedTuple
 
@@ -27,6 +27,7 @@ import psycopg
 from psycopg import sql
 
 from writeskew.core.models import NormalizedState
+from writeskew.sandbox.guard import connect as guarded_connect
 
 SNAPSHOT_TABLE_PREFIX = "ws_snap_"
 NUMERIC_TYPES = frozenset({"int2", "int4", "int8", "numeric", "float4", "float8"})
@@ -109,9 +110,16 @@ def read_state(
     return NormalizedState(metrics=metrics)
 
 
-def normalize(dsn: str, statuses: Sequence[int], *, schema: str = "public") -> NormalizedState:
-    """Connect to the sandbox database and read its state in one read-only snapshot."""
-    with _connect(dsn) as conn:
+def normalize(
+    dsn: str,
+    statuses: Sequence[int],
+    *,
+    allowed_hosts: Iterable[str],
+    schema: str = "public",
+) -> NormalizedState:
+    """Connect to the sandbox database through the guard (S1-B-03) and read its state in
+    one read-only snapshot. `allowed_hosts`: the sandbox's database hosts (the guard's list)."""
+    with guarded_connect(dsn, allowed_hosts=allowed_hosts) as conn:
         conn.read_only = True
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         return read_state(conn, statuses, schema=schema)
@@ -135,9 +143,3 @@ def _count_and_sums(
     row = conn.execute(query).fetchone()
     assert row is not None  # an aggregate without GROUP BY always returns one row
     return tuple(row)
-
-
-def _connect(dsn: str) -> psycopg.Connection:
-    # TODO(S1-B-03): use the guarded connect() from writeskew.sandbox once it merges, so the
-    # oracle can never read a database outside the sandbox (FR-7).
-    return psycopg.connect(dsn)

@@ -8,14 +8,25 @@ Implements in-database table copy (Method C from ADR-0006):
 - Dependency-aware: topologically sorts tables to satisfy foreign key constraints.
 - Partition-aware: discovers partitioned parent tables only and maps partition FKs.
 - Public-schema scoped: restricts discovery and restore to the public schema.
+
+Two ways to run it, with the same SQL:
+- From the host: `snapshot_database()` / `restore_database()` pipe psql scripts through
+  `docker compose exec db` (DockerSandbox).
+- From inside the sandbox network, where there is no Docker CLI (the driver container,
+  S1-D-01): `snapshot_over_connection()` / `restore_over_connection()` take a guarded
+  psycopg connection (DriverSandbox, sandbox/driver.py).
 """
 
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
+
+import psycopg
+from psycopg import sql
 
 if TYPE_CHECKING:
     from .compose import DockerSandbox
@@ -278,13 +289,23 @@ def build_snapshot_sql(
     existing_snapshots: list[str] | None = None,
 ) -> str:
     """Build the SQL script that creates table snapshots and metadata."""
+    body = snapshot_statements(tables_in_order, sequences, existing_snapshots)
+    return "\n".join(["BEGIN;", *body, "COMMIT;"])
+
+
+def snapshot_statements(
+    tables_in_order: list[str],
+    sequences: list[SequenceState],
+    existing_snapshots: list[str] | None = None,
+) -> list[str]:
+    """The snapshot's statements, without the transaction around them."""
     drops = set(existing_snapshots or [])
     drops.add(f"{SNAPSHOT_PREFIX}_metadata")
     drops.add(f"{SNAPSHOT_PREFIX}_sequences")
     for tbl in tables_in_order:
         drops.add(f"{SNAPSHOT_PREFIX}{tbl}")
 
-    lines: list[str] = ["BEGIN;"]
+    lines: list[str] = []
     for snap_tbl in sorted(drops):
         lines.append(f'DROP TABLE IF EXISTS "{snap_tbl}" CASCADE;')
 
@@ -318,8 +339,7 @@ def build_snapshot_sql(
             f"VALUES ('{s.schema}', '{s.name}', {s.last_value}, {is_called_str});"
         )
 
-    lines.append("COMMIT;")
-    return "\n".join(lines)
+    return lines
 
 
 def build_restore_sql(
@@ -327,9 +347,24 @@ def build_restore_sql(
     sequences: list[SequenceState],
 ) -> str:
     """Build the atomic SQL script that restores tables and sequences."""
+    return "\n".join(
+        [
+            r"SELECT clock_timestamp() AS ws_start \gset",
+            "BEGIN;",
+            *restore_statements(tables_in_order, sequences),
+            "COMMIT;",
+            r"SELECT (EXTRACT(EPOCH FROM (clock_timestamp() - :'ws_start')) * 1000)"
+            r"::numeric(10,2) AS ws_restore_ms;",
+        ]
+    )
+
+
+def restore_statements(
+    tables_in_order: list[str],
+    sequences: list[SequenceState],
+) -> list[str]:
+    """The restore's statements, without the transaction around them or psql's timing."""
     lines: list[str] = [
-        r"SELECT clock_timestamp() AS ws_start \gset",
-        "BEGIN;",
         # Attempt to set session_replication_role = replica if allowed (superuser)
         "DO $$",
         "BEGIN",
@@ -360,12 +395,7 @@ def build_restore_sql(
             f'SELECT setval(\'"{s.schema}"."{s.name}"\', {s.last_value}, {is_called_str});'
         )
 
-    lines.append("COMMIT;")
-    lines.append(
-        r"SELECT (EXTRACT(EPOCH FROM (clock_timestamp() - :'ws_start')) * 1000)"
-        r"::numeric(10,2) AS ws_restore_ms;"
-    )
-    return "\n".join(lines)
+    return lines
 
 
 def snapshot_database(sandbox: DockerSandbox) -> SnapshotState:
@@ -444,3 +474,78 @@ def load_snapshot_state_from_db(sandbox: DockerSandbox) -> SnapshotState:
                 sequences.append(SequenceState(schema, name, last_val, is_called))
 
     return SnapshotState(tables=tables, sequences=sequences)
+
+
+# --------------------------------------------------------------------------
+# Over a database connection (from inside the sandbox network)
+# --------------------------------------------------------------------------
+
+
+def snapshot_over_connection(conn: psycopg.Connection) -> SnapshotState:
+    """snapshot_database() over an open connection, in one transaction.
+
+    The connection must be in autocommit mode; get it from the guarded connect() helper
+    (DriverSandbox.connect(), or DockerSandbox.connect() on the host).
+    """
+    _require_autocommit(conn)
+    tables = filter_user_tables([str(row[0]) for row in conn.execute(USER_TABLES_SQL)])
+    dependencies = [(str(r[0]), str(r[1])) for r in conn.execute(TABLE_DEPENDENCIES_SQL)]
+    partition_map = {str(r[0]): str(r[1]) for r in conn.execute(PARTITION_MAP_SQL)}
+    ordered_tables = topological_sort(tables, dependencies, partition_map)
+    sequences = _sequences_over_connection(conn)
+    existing = [str(row[0]) for row in conn.execute(EXISTING_SNAPSHOTS_SQL)]
+
+    script = "\n".join(snapshot_statements(ordered_tables, sequences, existing))
+    with conn.transaction():
+        conn.execute(script.encode())
+    return SnapshotState(tables=ordered_tables, sequences=sequences)
+
+
+def restore_over_connection(conn: psycopg.Connection, state: SnapshotState | None = None) -> float:
+    """restore_database() over an open connection, in one transaction.
+
+    Without `state`, reads the state that the snapshot saved in the database. On any
+    error the whole restore rolls back. Returns how long the restore took, in ms.
+    """
+    _require_autocommit(conn)
+    if state is None:
+        state = load_snapshot_state(conn)
+    script = "\n".join(restore_statements(state.tables, state.sequences))
+    started = time.perf_counter()
+    with conn.transaction():
+        conn.execute(script.encode())
+    return (time.perf_counter() - started) * 1000
+
+
+def load_snapshot_state(conn: psycopg.Connection) -> SnapshotState:
+    """The state the last snapshot saved in ws_snap__metadata and ws_snap__sequences."""
+    tables_sql = sql.SQL("SELECT tbl_name FROM {} ORDER BY ordering").format(
+        sql.Identifier(f"{SNAPSHOT_PREFIX}_metadata")
+    )
+    sequences_sql = sql.SQL(
+        "SELECT seq_schema, seq_name, last_value, is_called FROM {} ORDER BY 1, 2"
+    ).format(sql.Identifier(f"{SNAPSHOT_PREFIX}_sequences"))
+    tables = [str(row[0]) for row in conn.execute(tables_sql)]
+    sequences = [
+        SequenceState(str(schema), str(name), int(last_value), bool(is_called))
+        for schema, name, last_value, is_called in conn.execute(sequences_sql)
+    ]
+    return SnapshotState(tables=tables, sequences=sequences)
+
+
+def _sequences_over_connection(conn: psycopg.Connection) -> list[SequenceState]:
+    states: list[SequenceState] = []
+    for schema, name in conn.execute(USER_SEQUENCES_SQL).fetchall():
+        query = sql.SQL("SELECT last_value, is_called FROM {}").format(sql.Identifier(schema, name))
+        row = conn.execute(query).fetchone()
+        if row is not None:
+            states.append(SequenceState(str(schema), str(name), int(row[0]), bool(row[1])))
+    return states
+
+
+def _require_autocommit(conn: psycopg.Connection) -> None:
+    if not conn.autocommit:
+        raise ValueError(
+            "snapshot and restore need an autocommit connection: each runs in its own "
+            "transaction, which must commit on its own (connect with autocommit=True)"
+        )
