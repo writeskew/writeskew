@@ -1,0 +1,213 @@
+"""Check the report mock against the fixture (task S1-E-02).
+
+    uv run python design/report-mock/check.py
+
+Three checks, exit 1 if any fails:
+
+1. Every element with a ``data-src`` attribute shows exactly the fixture value at that path
+   (after the ``data-fmt`` formatting below). This is how "no invented numbers" is proved.
+2. The tokens pasted into the page are identical to design/tokens.css.
+3. Nothing in the file points outside it: no http(s) or protocol-relative URL, no src or
+   href other than an in-page anchor, no @import, no url() other than data:.
+
+Paths: ``findings[0].rate.violations``. A bracket with a number is a list index (``[-1]`` is
+the last); any other bracket is a dict key, for metric names with dots:
+``findings[0].serial.metrics[orders.count]``. Paths that start with ``@`` are values the
+report derives from the fixture: ``@exit_code`` (ScanReport.exit_code) and
+``@readonly_routes`` (routes_total - routes_changing_data).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PAGE = HERE / "index.html"
+FIXTURE = ROOT / "tests" / "fixtures" / "scan_report_bookshop.json"
+TOKENS = ROOT / "design" / "tokens.css"
+
+VOID = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+    "path",
+    "circle",
+}
+
+
+class _Collect(HTMLParser):
+    """Collect (data-src, data-fmt, text content) for every element that has data-src."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.open: list[dict[str, Any]] = []
+        self.found: list[dict[str, Any]] = []
+        self.refs: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        for key in ("src", "href"):
+            if a.get(key) is not None:
+                self.refs.append(a[key] or "")
+        if tag in VOID:
+            return
+        self.depth += 1
+        if "data-src" in a:
+            rec = {
+                "src": a["data-src"],
+                "fmt": a.get("data-fmt"),
+                "depth": self.depth,
+                "text": [],
+                "line": self.getpos()[0],
+            }
+            self.open.append(rec)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        for key in ("src", "href"):
+            if a.get(key) is not None:
+                self.refs.append(a[key] or "")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in VOID:
+            return
+        if self.open and self.open[-1]["depth"] == self.depth:
+            self.found.append(self.open.pop())
+        self.depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        for rec in self.open:
+            rec["text"].append(data)
+
+
+_STEP = re.compile(r"\.?([A-Za-z_][\w]*)|\[([^\]]+)\]")
+
+
+def resolve(report: dict[str, Any], path: str) -> Any:
+    if path == "@exit_code":
+        return 1 if any(f["level"] == "reproduced" for f in report["findings"]) else 0
+    if path == "@readonly_routes":
+        return report["routes_total"] - report["routes_changing_data"]
+    value: Any = report
+    pos = 0
+    while pos < len(path):
+        m = _STEP.match(path, pos)
+        if not m:
+            raise KeyError(f"bad path {path!r} at {pos}")
+        name, bracket = m.groups()
+        if name is not None:
+            value = value[name]
+        elif re.fullmatch(r"-?\d+", bracket):
+            value = value[int(bracket)]
+        else:
+            value = value[bracket]
+        pos = m.end()
+    return value
+
+
+def fmt(value: Any, how: str | None) -> str:
+    if how is None:
+        return str(value)
+    if how == "len":
+        return str(len(value))
+    if how == "title":
+        return str(value).replace("_", " ").capitalize()
+    if how == "rupees":
+        rupees, paise = divmod(int(value), 100)
+        return f"₹{rupees:,}" + (f".{paise:02d}" if paise else "")
+    if how == "utc":
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return f"{dt.day} {dt:%b %Y, %H:%M} UTC"
+    if how == "list":
+        return ", ".join(str(v) for v in value)
+    if how == "delta":
+        return str(value["burst"] - value["serial"])
+    if how == "buyers":
+        return str(len({e["request"] for e in value}))
+    raise ValueError(f"unknown data-fmt {how!r}")
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.split())
+
+
+def check_fields(html: str, report: dict[str, Any]) -> tuple[list[str], int, list[str]]:
+    p = _Collect()
+    p.feed(html)
+    errors: list[str] = []
+    for rec in p.found:
+        shown = _norm("".join(rec["text"]))
+        try:
+            want = _norm(fmt(resolve(report, rec["src"]), rec["fmt"]))
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            errors.append(f"line {rec['line']}: {rec['src']}: cannot resolve ({exc})")
+            continue
+        if shown != want:
+            where = f"line {rec['line']}: {rec['src']}"
+            errors.append(f"{where}: page shows {shown!r}, fixture {want!r}")
+    if p.open:
+        errors.append(f"unclosed data-src elements: {[r['src'] for r in p.open]}")
+    return errors, len(p.found), p.refs
+
+
+def check_tokens(html: str) -> list[str]:
+    m = re.search(r"/\* tokens\.css: begin[^*]*\*/\n(.*?)\n/\* tokens\.css: end \*/", html, re.S)
+    if not m:
+        return ["tokens block markers not found"]
+    if m.group(1).strip() != TOKENS.read_text().strip():
+        return ["pasted tokens differ from design/tokens.css: paste them again"]
+    return []
+
+
+def check_offline(html: str, refs: list[str]) -> list[str]:
+    errors = []
+    for ref in refs:
+        if not ref.startswith("#"):
+            errors.append(f"src/href points outside the page: {ref!r}")
+    for pattern, what in [
+        (r"https?://", "an http(s) URL"),
+        (r"""["'(]\s*//[^/\s]""", "a protocol-relative URL"),
+        (r"@import", "an @import"),
+        (r"url\(\s*['\"]?(?!data:)", "a url() that is not data:"),
+    ]:
+        for m in re.finditer(pattern, html):
+            line = html.count("\n", 0, m.start()) + 1
+            errors.append(f"line {line}: {what}")
+    return errors
+
+
+def main() -> int:
+    html = PAGE.read_text()
+    report = json.loads(FIXTURE.read_text())
+    field_errors, n, refs = check_fields(html, report)
+    errors = field_errors + check_tokens(html) + check_offline(html, refs)
+    for e in errors:
+        print("FAIL", e)
+    if errors:
+        return 1
+    print(f"OK  {n} values match {FIXTURE.relative_to(ROOT)}")
+    print("OK  tokens identical to design/tokens.css")
+    print("OK  no reference outside the file")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

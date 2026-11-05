@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-E-02: static HTML report mock on the bookshop fixture, one file with no network requests: summary, findings list, the case-file finding (where the bug is, evidence rail, timeline placeholder, why, how to fix, the test), passed and nondeterministic routes; `check.py` proves every value shown comes from the fixture (`design/report-mock/`).
 - S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
 - S1-B-01: DockerSandbox runtime managing isolated Compose override lifecycle, driver container execution, and non-published database networking (src/writeskew/sandbox/).
 - S1-B-03: SQL hook mount, shared trace directory between app and driver, and database guard refusing outside hosts (src/writeskew/sandbox/).
