@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from writeskew.core.interfaces import Sandbox
-from writeskew.core.models import IdentityMode, SeedPlan
 from writeskew.sandbox.compose import (
     DockerSandbox,
     compute_project_name,
@@ -116,12 +115,8 @@ def test_sandbox_runtime_checkable() -> None:
 
     assert callable(sandbox.snapshot)
     assert callable(sandbox.restore)
-
-    with pytest.raises(NotImplementedError, match="S1-B-04"):
-        sandbox.seed(SeedPlan())
-
-    with pytest.raises(NotImplementedError, match="S1-B-04"):
-        sandbox.identities(2, IdentityMode.SAME_USER)
+    assert callable(sandbox.seed)
+    assert callable(sandbox.identities)
 
     with pytest.raises(NotImplementedError, match="S3-B-01"):
         sandbox.stub_calls()
