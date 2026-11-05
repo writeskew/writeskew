@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-A-03: Dry run execution for data-changing routes with FK heuristic and trace capture (src/writeskew/discovery/dryrun.py).
 - S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
 - S1-B-01: DockerSandbox runtime managing isolated Compose override lifecycle, driver container execution, and non-published database networking (src/writeskew/sandbox/).
 - S1-B-03: SQL hook mount, shared trace directory between app and driver, and database guard refusing outside hosts (src/writeskew/sandbox/).
