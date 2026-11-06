@@ -325,6 +325,16 @@ def test_down_runs_even_when_a_step_raises() -> None:
     assert sandbox.calls == ["up", "snapshot", "dry run", "restore", "down"]
 
 
+def test_a_scan_with_no_identity_modes_is_refused_before_it_touches_the_app() -> None:
+    """`[scan] identities = []` passes the config's validation; the scan would only fail at
+    the end, on `max()` of nothing, after the dry run had already run."""
+    sandbox = FakeSandbox()
+    config = Config(scan=ScanSection(identities=[]))
+    with pytest.raises(ValueError, match=r"\[scan\] identities is empty"):
+        run_scan(FakeExecutor(OVERSELL, IMPACT), sandbox, config=config)
+    assert sandbox.calls == ["up", "down"]
+
+
 def test_a_route_without_a_body_from_the_dry_run_is_a_clear_error() -> None:
     routes = [
         Route(method="POST", path="/checkout", changes_data=True, request_schema={"type": "object"})

@@ -26,5 +26,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 
 ### Fixed
+- S1-D-01 (follow-up): `writeskew scan` exits with 2 when it cannot run or finish (a crash in the driver, Docker failing, a broken `writeskew.toml`), never with 1, which means a Reproduced finding; it refuses `[scan] identities = []` before starting Docker; and it writes the hand-off `scan-input.json` as UTF-8 on every host.
+- S1-B-02 (follow-up): snapshot and restore over a guarded database connection (`snapshot_over_connection()`, `restore_over_connection()`), and `DriverSandbox` for the driver container, which reads the host's hand-off file `.writeskew/sandbox.json` (`write_handoff()`); a restore from the driver takes about 2 ms on the bookshop.
+- S1-B-02: Fix table discovery to discover partitioned parent tables only and map partition FK edges, preventing duplicate row inserts on restore (src/writeskew/sandbox/snapshot.py).
 - docs(design): link the problem-statement page from docs/design/
 - docs(adr): record ADR-0004 (evidence loop) and ADR-0005 (split scan command)
