@@ -6,6 +6,8 @@ teammate (or their agent) never mistakes a stub for a broken feature.
 
 from __future__ import annotations
 
+import os
+import sys
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
@@ -16,6 +18,9 @@ from pydantic import BaseModel
 from writeskew import __version__
 from writeskew.core.config import CONFIG_FILE, Config, ScanSection, load
 from writeskew.core.models import AppInfo, ScanReport
+from writeskew.output import json_report
+from writeskew.output.json_report import FINDINGS_FILE
+from writeskew.output.terminal import render, use_color
 from writeskew.pipeline import app_info, check_config
 
 if TYPE_CHECKING:
@@ -25,7 +30,7 @@ if TYPE_CHECKING:
 # the inner half (`writeskew _inner`) runs in the driver container, where the app and its
 # database answer. They meet in <app>/.writeskew/, which the driver sees at /writeskew/out:
 SCAN_INPUT = "scan-input.json"  # host -> driver: the config and the app's name
-FINDINGS_FILE = "writeskew-findings.json"  # driver -> host: the ScanReport (S1-D-02 renders it)
+# driver -> host: the ScanReport, in FINDINGS_FILE (output/json_report.py)
 
 
 class ScanInput(BaseModel):
@@ -120,11 +125,8 @@ def scan(
         raise typer.Exit(err.exit_code) from None
     except Exception as err:  # Docker, the network or a bug: an error, never a finding
         _fail(f"stopped by an error, not a finding. {type(err).__name__}: {err}")
-    # S1-D-02 replaces this line with the PRD's terminal summary.
-    typer.echo(
-        f"{report.app.name}: {len(report.findings)} finding(s), {len(report.passed)} passed. "
-        f"Report: {app_dir / '.writeskew' / FINDINGS_FILE}"
-    )
+    color = use_color(os.environ, is_tty=sys.stdout.isatty())
+    typer.echo(render(report, color=color), nl=False, color=color)
     raise typer.Exit(report.exit_code)
 
 
@@ -163,7 +165,7 @@ def scan_on_host(app_dir: Path, config: Config, sandbox: DockerSandbox) -> ScanR
             raise InnerScanError(
                 code, message or f"the scan in the driver container exited with {proc.returncode}"
             )
-        return ScanReport.model_validate_json(findings.read_text(encoding="utf-8"))
+        return json_report.read(sandbox.out_dir)
     finally:
         sandbox.down()
 
@@ -190,7 +192,7 @@ def inner(
             oracle,
             app=handed.app,
         )
-    (out / FINDINGS_FILE).write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    json_report.write(report, out)
 
 
 @app.command()

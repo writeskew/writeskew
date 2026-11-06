@@ -36,7 +36,15 @@ class HostSandbox:
     db_dsn = "postgresql://bookshop:bookshop@db:5432/bookshop"
     allowed_hosts = frozenset({"api", "db", "driver"})
 
-    def __init__(self, app_dir: Path, *, inner_exit: int = 0, inner_error: str = "") -> None:
+    def __init__(
+        self,
+        app_dir: Path,
+        *,
+        inner_exit: int = 0,
+        inner_error: str = "",
+        report_json: str = FIXTURE_REPORT,
+    ) -> None:
+        self.report_json = report_json
         self.out_dir = app_dir / ".writeskew"
         self.trace_dir = self.out_dir / "trace"
         self.inner_exit, self.inner_error = inner_exit, inner_error
@@ -53,7 +61,7 @@ class HostSandbox:
         self.calls.append(" ".join(cmd))
         self.seen_in_out_dir = sorted(p.name for p in self.out_dir.iterdir())
         if self.inner_exit == 0:
-            (self.out_dir / FINDINGS_FILE).write_text(FIXTURE_REPORT)
+            (self.out_dir / FINDINGS_FILE).write_text(self.report_json)
         return subprocess.CompletedProcess(cmd, self.inner_exit, "", self.inner_error)
 
 
@@ -200,3 +208,31 @@ def test_the_driver_sees_bursts_as_unset_unless_the_user_set_it(tmp_path: Path) 
         raw = (tmp_path / ".writeskew" / SCAN_INPUT).read_text()
         in_driver = ScanInput.model_validate_json(raw).config.scan
         assert detection_policy(in_driver).stop_at == stop_at
+
+
+def test_scan_prints_the_summary_and_exits_1_for_a_reproduced_bug(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", lambda d, c: HostSandbox(d))
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path))])
+    assert result.exit_code == 1
+    assert "FAIL WS-001 POST /checkout   limit overrun   Reproduced 9 of 10 bursts" in result.output
+    assert "     read   app/checkout.py:23   SELECT" in result.output
+    assert "0 routes passed. Exit code 1." in result.output
+    assert "\x1b[" not in result.output  # not a terminal, so no colour
+
+
+def test_scan_exits_0_and_shows_what_passed_when_nothing_is_reproduced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clean = ScanReport.model_validate_json(FIXTURE_REPORT).model_copy(
+        update={"findings": [], "passed": ["POST /checkout"]}
+    )
+    monkeypatch.setattr(
+        "writeskew.sandbox.DockerSandbox",
+        lambda d, c: HostSandbox(d, report_json=clean.model_dump_json()),
+    )
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path))])
+    assert result.exit_code == 0
+    assert "PASS POST /checkout" in result.output
+    assert "1 route passed. Exit code 0." in result.output
