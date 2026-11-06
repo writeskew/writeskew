@@ -80,3 +80,9 @@ Review of S1-B-02 revealed that `information_schema.tables` discovered both part
 
 The discovery query now inspects `pg_class` directly with `relkind IN ('r', 'p') AND NOT relispartition` to discover parent tables only. PostgreSQL's `TRUNCATE ... CASCADE` on the parent automatically truncates all partitions, and `INSERT` into the parent table automatically routes data to the appropriate partitions. Foreign key dependencies involving partitions are remapped to their parent tables using `pg_inherits` so topological sorting correctly resolves dependencies. Additionally, `snapshot()` drops all existing `ws_snap_*` tables dynamically before creating new ones.
  Discovery and restore are strictly limited to the `public` schema (`n.nspname = 'public'`), matching the scope read by `writeskew.oracle.normalize()`.
+
+## Amendment: Restore from inside the sandbox network (2026-11-05)
+
+The scan's inner part runs in the driver container (S1-D-01), which has no Docker CLI, so it cannot use `docker compose exec db psql`. Snapshot and restore now also run over a guarded psycopg connection (`snapshot_over_connection()`, `restore_over_connection()`), with the same SQL: the psql scripts are built from the same statement lists, byte for byte unchanged. Each runs in one transaction and rolls back on any error. The host writes `<app>/.writeskew/sandbox.json` after `up()`; in the driver, `DriverSandbox.from_handoff()` reads it from `/writeskew/out`, checks the DSN with the guard again, and keeps one autocommit connection open across runs.
+
+Measured from the driver on the bookshop (Apple M5 Pro, Docker Desktop): 10 restores took 1.5–1.8 ms each, against about 62 ms end to end through `docker compose exec` on the same machine and about 770 ms on Windows (above). This answers the end-to-end question: from where the scan calls it, a restore is well under 300 ms.

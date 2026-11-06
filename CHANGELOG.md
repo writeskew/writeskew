@@ -8,6 +8,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S1-A-03: Dry run execution for data-changing routes with FK heuristic and trace capture (src/writeskew/discovery/dryrun.py).
+- S1-E-03: plain-language explanations for the four bug classes (FR-21): writing rules, four templates with fixes and a one-line SQLAlchemy example each, and `render()` / `explanation()` that fill them from a `Finding` (`src/writeskew/output/explain/`).
 - S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
 - S1-B-01: DockerSandbox runtime managing isolated Compose override lifecycle, driver container execution, and non-published database networking (src/writeskew/sandbox/).
 - S1-B-03: SQL hook mount, shared trace directory between app and driver, and database guard refusing outside hosts (src/writeskew/sandbox/).
@@ -20,7 +21,9 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-C-01: burst engine in `writeskew.execution` (`burst()`: pre-opened connections, last-byte release, clear connect and timeout errors) and `warm_up()`, which opens the app's database connections before measured bursts.
 - S1-C-02: one-at-a-time runs (`writeskew.execution.serial()`) and generic normalization (`writeskew.oracle.normalize()`: a count per table and sums of numeric non-key, non-generated columns from the PostgreSQL catalog, plus `response.codes`; same state in any row order gives the same metrics).
 - S1-C-03: serial-equivalence `compare()` and the evidence loop in `writeskew.oracle` (`run_target()`: route warm-up, one-at-a-time baseline, bursts until the 2nd violation; `level()`: Reproduced from 2 violations). Burst defaults decided in ADR-0003 (Accepted): `[scan] burst_size` 20 → 2, `bursts = 10`, new `impact_size = 20` (contract change).
+- S1-D-01: `writeskew scan` runs the pipeline end to end (`writeskew.pipeline`: `scan()`, `scan_inside()`), split into a host half (up, hand-off, down) and a hidden `writeskew _inner` half in the driver container; the finding headline (`output/headline.py`); the real `SocketExecutor` and `PostgresOracle`; `normalize()` now connects through the sandbox guard.
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 
 ### Fixed
-- S1-B-02: Fix table discovery to discover partitioned parent tables only and map partition FK edges, preventing duplicate row inserts on restore (src/writeskew/sandbox/snapshot.py).
+- docs(design): link the problem-statement page from docs/design/
+- docs(adr): record ADR-0004 (evidence loop) and ADR-0005 (split scan command)
