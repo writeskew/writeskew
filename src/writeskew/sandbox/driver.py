@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 import psycopg
 from pydantic import BaseModel, ConfigDict
 
+from writeskew.core.config import AuthSection
 from writeskew.core.models import IdentityMode, SeedPlan
 
 from .guard import assert_inside_sandbox
@@ -47,6 +48,7 @@ class Handoff(BaseModel):
     host_port: tuple[str, int]
     base_url: str
     trace_dir: str  # relative to the .writeskew folder, e.g. "trace"
+    auth: AuthSection | None = None
 
 
 def write_handoff(sandbox: DockerSandbox) -> Path:
@@ -59,12 +61,14 @@ def write_handoff(sandbox: DockerSandbox) -> Path:
             f"the trace folder {sandbox.trace_dir} is outside {out_dir}, so the driver "
             f"cannot see it (only {out_dir} is mounted into the driver)"
         ) from None
+    auth = getattr(sandbox.config, "auth", None) if hasattr(sandbox, "config") else None
     handoff = Handoff(
         db_dsn=sandbox.db_dsn,
         allowed_hosts=sorted(sandbox.allowed_hosts),
         host_port=sandbox.host_port,
         base_url=sandbox.base_url,
         trace_dir=trace_dir.as_posix(),
+        auth=auth,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / HANDOFF_FILE
@@ -82,6 +86,7 @@ class DriverSandbox:
         self.host_port = (handoff.host_port[0], handoff.host_port[1])
         self.base_url = handoff.base_url
         self.trace_dir = Path(out_dir) / handoff.trace_dir
+        self.auth = handoff.auth
         self.last_restore_ms: float | None = None
         self._state: SnapshotState | None = None
         self._conn: psycopg.Connection | None = None
@@ -149,7 +154,7 @@ class DriverSandbox:
         """
         from .identity import get_identities
 
-        return get_identities(self, n, mode, config=None, needs_auth=needs_auth)
+        return get_identities(self, n, mode, auth=self.auth, needs_auth=needs_auth)
 
     def stub_calls(self) -> dict[str, int]:
         raise NotImplementedError("stub_calls() will be implemented in S3-B-01")

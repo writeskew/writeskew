@@ -15,6 +15,7 @@ from writeskew.core.models import (
     BugClass,
     IdentityMode,
     Route,
+    SeedPlan,
     SqlEvent,
     Target,
 )
@@ -170,12 +171,26 @@ def test_docker_identities_both_modes_and_n_greater_than_users() -> None:
         ]
         assert headers_many == expected
 
-        # 3. n > users case: bookshop has 50 users (id 1..50); request 55 users
+        # 3. Pipeline order: seed(plan.users=55) -> snapshot -> restore -> identities
+        # Bookshop initial db has 50 users (id 1..50); seed with users=55 clones 5 rows
+        plan_users = SeedPlan(boundaries=[], users=55)
+        sandbox.seed(plan_users)
+
+        # Snapshot and restore: cloned users must be captured in snapshot and survive restore
+        sandbox.snapshot()
+        sandbox.restore()
+
+        # identities() reads the pre-snapshot seeded users (all 55 distinct)
         headers_large = sandbox.identities(55, IdentityMode.MANY_USERS)
         assert len(headers_large) == 55
-        # All 55 should be distinct
         auth_values = [h["Authorization"] for h in headers_large]
         assert len(set(auth_values)) == 55
+
+        # Requesting more than the 55 users does NOT clone; it caps to 55 and warns
+        pattern = r"Database has only 55 users.*Capping to 55 identities"
+        with pytest.warns(UserWarning, match=pattern):
+            capped = sandbox.identities(60, IdentityMode.MANY_USERS)
+        assert len(capped) == 55
 
     finally:
         sandbox.down()

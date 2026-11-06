@@ -495,12 +495,83 @@ def read_before_values(
     return results
 
 
+def _resolve_sandbox_auth(sandbox: Any) -> Any:
+    from pathlib import Path
+
+    from writeskew.core.config import AuthSection
+
+    auth = getattr(sandbox, "auth", None)
+    if isinstance(auth, AuthSection):
+        return auth
+    cfg = getattr(sandbox, "config", None)
+    if cfg is not None and hasattr(cfg, "auth") and isinstance(cfg.auth, AuthSection):
+        return cfg.auth
+    app_dir = getattr(sandbox, "app_dir", None)
+    if isinstance(app_dir, (str, Path)):
+        from writeskew.core.config import load
+
+        cfg = load(Path(app_dir))
+        return cfg.auth
+    return None
+
+
+def _ensure_plan_users(sandbox: Sandbox, target_users: int) -> None:
+    """Ensure at least target_users user rows exist in the database before snapshot (FR-11)."""
+    if target_users <= 0:
+        return
+
+    auth = _resolve_sandbox_auth(sandbox)
+    if not auth or not isinstance(getattr(auth, "users", None), str):
+        return
+
+    from .identity import check_table_is_simple, clone_users, extract_table_name, fetch_users_list
+
+    user_ids = fetch_users_list(sandbox, auth.users)
+    current_count = len(user_ids)
+    if current_count >= target_users:
+        return
+
+    needed = target_users - current_count
+    table_name = extract_table_name(auth.users)
+    if not table_name:
+        logger.warning(
+            "Cannot extract table name from [auth] users query %r to clone rows; "
+            "capping at %d users.",
+            auth.users,
+            current_count,
+        )
+        return
+
+    is_simple = check_table_is_simple(sandbox, table_name)
+    if is_simple:
+        logger.info(
+            "Users table %s has %d users (< %d needed). Cloning %d rows...",
+            table_name,
+            current_count,
+            target_users,
+            needed,
+        )
+        clone_users(sandbox, table_name, needed)
+    else:
+        logger.warning(
+            "Users table %s has only %d users (< %d requested) and does not "
+            "support simple row cloning. Capping users at %d.",
+            table_name,
+            current_count,
+            target_users,
+            current_count,
+        )
+
+
 def apply(sandbox: Sandbox, plan: SeedPlan) -> list[Boundary]:
-    """Execute all boundary UPDATEs in one atomic transaction.
+    """Ensure user count and execute all boundary UPDATEs in one atomic transaction.
 
     Returns:
         The list of Boundary changes applied to the sandbox database.
     """
+    if plan.users:
+        _ensure_plan_users(sandbox, plan.users)
+
     if not plan.boundaries:
         return []
 

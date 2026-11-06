@@ -14,11 +14,12 @@ import json
 import logging
 import re
 import warnings
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from psycopg import sql
 
-from writeskew.core.config import CONFIG_FILE, Config
+from writeskew.core.config import CONFIG_FILE, AuthSection, Config
 from writeskew.core.models import IdentityMode
 
 if TYPE_CHECKING:
@@ -308,6 +309,7 @@ def get_identities(
     mode: IdentityMode,
     *,
     config: Config | None = None,
+    auth: AuthSection | None = None,
     needs_auth: bool = False,
 ) -> list[dict[str, str]]:
     """Generate n identity header dicts for copies of requests (FR-11).
@@ -316,7 +318,8 @@ def get_identities(
         sandbox: The active sandbox instance.
         n: Number of request copies needing an identity.
         mode: SAME_USER (repeats first user) or MANY_USERS (n distinct users).
-        config: Optional Config instance. If None, derived from sandbox.
+        config: Optional Config instance.
+        auth: Optional AuthSection instance (takes precedence over config).
         needs_auth: Whether the route being tested requires authentication.
 
     Returns:
@@ -328,75 +331,72 @@ def get_identities(
     if n <= 0:
         return []
 
-    # Resolve config
-    cfg = config
-    if cfg is None:
-        cfg = getattr(sandbox, "config", None)
-    if cfg is None and hasattr(sandbox, "app_dir"):
-        from writeskew.core.config import load
+    # Resolve auth: explicit auth keyword takes precedence over config
+    target_auth = auth
+    if target_auth is None:
+        cfg = config
+        if cfg is None:
+            cfg = getattr(sandbox, "config", None)
+        app_dir = getattr(sandbox, "app_dir", None)
+        if cfg is None and isinstance(app_dir, (str, Path)):
+            from writeskew.core.config import load
 
-        cfg = load(sandbox.app_dir)
-    if cfg is None:
-        cfg = Config()
+            cfg = load(Path(app_dir))
+        if cfg is None and isinstance(getattr(sandbox, "auth", None), AuthSection):
+            target_auth = getattr(sandbox, "auth", None)
+        if (
+            target_auth is None
+            and cfg is not None
+            and isinstance(getattr(cfg, "auth", None), AuthSection)
+        ):
+            target_auth = cfg.auth
+        if target_auth is None:
+            target_auth = AuthSection()
 
-    auth = cfg.auth
-    has_auth = bool(auth.header and auth.users)
+    has_auth = bool(target_auth.header and target_auth.users)
 
     if needs_auth and not has_auth:
         raise MissingAuthConfigError(missing_auth_error_message())
 
     if not has_auth:
-        if auth.header and not auth.users:
+        if target_auth.header and not target_auth.users:
             raise MissingAuthConfigError(missing_auth_error_message())
-        # No auth configured and route does not strictly need auth -> unauthenticated headers
+        # No auth configured and route does not strictly need auth -> return unauthenticated
+        logger.warning(
+            "Sending request copies WITHOUT credentials because no [auth] section is "
+            "configured in %s.\n%s",
+            CONFIG_FILE,
+            missing_auth_error_message(),
+        )
         return [{} for _ in range(n)]
 
-    assert auth.header is not None
-    assert auth.users is not None
+    assert target_auth.header is not None
+    assert target_auth.users is not None
 
-    user_ids = fetch_users_list(sandbox, auth.users)
+    user_ids = fetch_users_list(sandbox, target_auth.users)
     if not user_ids:
         raise RuntimeError(
-            f"No users returned by [auth] query: {auth.users!r}. "
+            f"No users returned by [auth] query: {target_auth.users!r}. "
             "Ensure the sandbox database has seed users."
         )
 
     if mode == IdentityMode.SAME_USER:
         first_user = user_ids[0]
-        single_header = fill_header(auth.header, first_user)
+        single_header = fill_header(target_auth.header, first_user)
         return [dict(single_header) for _ in range(n)]
 
     # MANY_USERS mode
     if len(user_ids) >= n:
-        return [fill_header(auth.header, user_ids[i]) for i in range(n)]
+        return [fill_header(target_auth.header, user_ids[i]) for i in range(n)]
 
-    # Fewer than n users available: attempt cloning if table is simple
-    needed = n - len(user_ids)
-    table_name = extract_table_name(auth.users)
-    is_simple = False
-    if table_name:
-        is_simple = check_table_is_simple(sandbox, table_name)
-
-    if is_simple and table_name:
-        logger.info(
-            "Users table %s has %d users (< %d requested). Cloning %d rows...",
-            table_name,
-            len(user_ids),
-            n,
-            needed,
-        )
-        clone_users(sandbox, table_name, needed)
-        refreshed_ids = fetch_users_list(sandbox, auth.users)
-        if len(refreshed_ids) >= n:
-            return [fill_header(auth.header, refreshed_ids[i]) for i in range(n)]
-        user_ids = refreshed_ids
-
-    # Not simple or cloning was capped: warn and cap to available count
+    # Fewer than n users available: do NOT clone here (users must exist before snapshot).
+    # Cap to available users and warn.
     warnings.warn(
-        f"Database has only {len(user_ids)} users (< requested {n}) and does not "
-        f"support simple row cloning. Capping to {len(user_ids)} identities.",
+        f"Database has only {len(user_ids)} users (< requested {n}). Users must exist "
+        "before the snapshot to be available during bursts. "
+        f"Capping to {len(user_ids)} identities.",
         UserWarning,
         stacklevel=2,
     )
     logger.warning("Capping identities to %d available users", len(user_ids))
-    return [fill_header(auth.header, uid) for uid in user_ids]
+    return [fill_header(target_auth.header, uid) for uid in user_ids]

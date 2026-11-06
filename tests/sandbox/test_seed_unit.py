@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -331,3 +332,118 @@ def test_apply_empty_plan_noop() -> None:
     assert applied == []
     sandbox_mock.connect.assert_not_called()
     sandbox_mock.exec_in_db.assert_not_called()
+
+
+def test_apply_clones_users_when_fewer_than_plan_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC 4: apply() clones rows up to plan.users when table is simple."""
+    from writeskew.core.config import AuthSection, Config
+    from writeskew.core.models import SeedPlan
+
+    sandbox = MagicMock()
+    sandbox.config = Config(
+        auth=AuthSection(
+            header="Authorization: Bearer user-{id}",
+            users="SELECT id FROM users ORDER BY id",
+        )
+    )
+
+    monkeypatch.setattr("writeskew.sandbox.identity.fetch_users_list", lambda sb, q: [1, 2])
+    monkeypatch.setattr("writeskew.sandbox.identity.check_table_is_simple", lambda sb, tbl: True)
+
+    cloned: list[tuple[str, int]] = []
+
+    def mock_clone(sb: Any, tbl: str, count: int) -> None:
+        cloned.append((tbl, count))
+
+    monkeypatch.setattr("writeskew.sandbox.identity.clone_users", mock_clone)
+
+    plan = SeedPlan(boundaries=[], users=5)
+    apply(sandbox, plan)
+
+    assert cloned == [("users", 3)]
+
+
+def test_apply_does_not_clone_when_enough_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC 4: apply() does nothing if database already has >= plan.users users."""
+    from writeskew.core.config import AuthSection, Config
+    from writeskew.core.models import SeedPlan
+
+    sandbox = MagicMock()
+    sandbox.config = Config(
+        auth=AuthSection(
+            header="Authorization: Bearer user-{id}",
+            users="SELECT id FROM users ORDER BY id",
+        )
+    )
+
+    monkeypatch.setattr(
+        "writeskew.sandbox.identity.fetch_users_list", lambda sb, q: [1, 2, 3, 4, 5]
+    )
+    clone_called = False
+
+    def mock_clone(sb: Any, tbl: str, count: int) -> None:
+        nonlocal clone_called
+        clone_called = True
+
+    monkeypatch.setattr("writeskew.sandbox.identity.clone_users", mock_clone)
+
+    plan = SeedPlan(boundaries=[], users=3)
+    apply(sandbox, plan)
+
+    assert not clone_called
+
+
+def test_apply_does_not_clone_when_plan_users_falsy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC 4: apply() does nothing when plan.users is 0 or unset."""
+    from writeskew.core.models import SeedPlan
+
+    sandbox = MagicMock()
+    fetch_called = False
+
+    def mock_fetch(sb: Any, q: str) -> list[Any]:
+        nonlocal fetch_called
+        fetch_called = True
+        return [1, 2]
+
+    monkeypatch.setattr("writeskew.sandbox.identity.fetch_users_list", mock_fetch)
+
+    plan = SeedPlan(boundaries=[], users=0)
+    apply(sandbox, plan)
+
+    assert not fetch_called
+
+
+def test_apply_warns_when_users_table_not_simple(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """AC 4: apply() logs a warning and does not clone when table is not simple."""
+    import logging
+
+    from writeskew.core.config import AuthSection, Config
+    from writeskew.core.models import SeedPlan
+
+    sandbox = MagicMock()
+    sandbox.config = Config(
+        auth=AuthSection(
+            header="Authorization: Bearer user-{id}",
+            users="SELECT id FROM complex_users ORDER BY id",
+        )
+    )
+
+    monkeypatch.setattr("writeskew.sandbox.identity.fetch_users_list", lambda sb, q: [1, 2])
+    monkeypatch.setattr("writeskew.sandbox.identity.check_table_is_simple", lambda sb, tbl: False)
+
+    clone_called = False
+
+    def mock_clone(sb: Any, tbl: str, count: int) -> None:
+        nonlocal clone_called
+        clone_called = True
+
+    monkeypatch.setattr("writeskew.sandbox.identity.clone_users", mock_clone)
+
+    plan = SeedPlan(boundaries=[], users=5)
+    with caplog.at_level(logging.WARNING, logger="writeskew.sandbox.seed"):
+        apply(sandbox, plan)
+
+    assert not clone_called
+    assert "support simple row cloning" in caplog.text

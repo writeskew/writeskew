@@ -6,7 +6,6 @@ Runs without Docker daemon (-m "not docker").
 from __future__ import annotations
 
 import re
-import warnings
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -176,8 +175,10 @@ def test_many_users_fewer_users_not_simple_caps_and_warns(monkeypatch: pytest.Mo
     ]
 
 
-def test_many_users_fewer_users_simple_clones_rows(monkeypatch: pytest.MonkeyPatch) -> None:
-    """When table has fewer users than n and IS simple, clones rows to satisfy n requested users."""
+def test_many_users_fewer_users_does_not_clone_in_identities(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """get_identities() must NO LONGER clone users even if simple (seed/apply does cloning)."""
     sandbox = MagicMock()
     sandbox.config = Config(
         auth=AuthSection(
@@ -186,34 +187,40 @@ def test_many_users_fewer_users_simple_clones_rows(monkeypatch: pytest.MonkeyPat
         )
     )
 
-    # Initial query has 2 users: [1, 2]. After cloning, query returns [1, 2, 3, 4]
-    call_count = 0
-
-    def mock_fetch_users(sb: Any, q: str) -> list[Any]:
-        nonlocal call_count
-        call_count += 1
-        if call_count == 1:
-            return [1, 2]
-        return [1, 2, 3, 4]
-
-    cloned_records: list[tuple[str, int]] = []
+    monkeypatch.setattr("writeskew.sandbox.identity.fetch_users_list", lambda sb, q: [1, 2])
+    clone_called = False
 
     def mock_clone(sb: Any, tbl: str, count: int) -> None:
-        cloned_records.append((tbl, count))
+        nonlocal clone_called
+        clone_called = True
 
-    monkeypatch.setattr("writeskew.sandbox.identity.fetch_users_list", mock_fetch_users)
-    monkeypatch.setattr("writeskew.sandbox.identity.check_table_is_simple", lambda sb, tbl: True)
     monkeypatch.setattr("writeskew.sandbox.identity.clone_users", mock_clone)
 
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")  # No warnings should be issued for simple insert
+    with pytest.warns(UserWarning, match=r"Database has only 2 users.*Capping to 2 identities"):
         identities = get_identities(sandbox, 4, IdentityMode.MANY_USERS)
 
-    assert len(identities) == 4
-    assert cloned_records == [("users", 2)]
+    assert len(identities) == 2
+    assert not clone_called
     assert identities == [
         {"Authorization": "Bearer user-1"},
         {"Authorization": "Bearer user-2"},
-        {"Authorization": "Bearer user-3"},
-        {"Authorization": "Bearer user-4"},
     ]
+
+
+def test_identities_without_auth_logs_warning_and_returns_empty_headers(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """AC 2: When no [auth] section is configured, get_identities logs a warning and returns {}."""
+    sandbox = MagicMock()
+    sandbox.config = Config()
+
+    import logging
+
+    with caplog.at_level(logging.WARNING, logger="writeskew.sandbox.identity"):
+        identities = get_identities(sandbox, 3, IdentityMode.SAME_USER)
+
+    assert identities == [{}, {}, {}]
+    assert "Sending request copies WITHOUT credentials" in caplog.text
+    assert "[auth]" in caplog.text
+    assert 'header = "Authorization: Bearer user-{id}"' in caplog.text
+    assert 'users = "SELECT id FROM users ORDER BY id"' in caplog.text
