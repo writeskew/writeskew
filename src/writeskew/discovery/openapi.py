@@ -20,7 +20,7 @@ DATA_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 def fetch_openapi(base_url: str, timeout: float = 5.0) -> dict[str, Any]:
     """Fetch the OpenAPI JSON document from an application's base URL."""
-    url = f"{base_url.rstrip('/')}/openapi.json"
+    url = base_url if base_url.endswith("/openapi.json") else f"{base_url.rstrip('/')}/openapi.json"
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         charset = resp.headers.get_content_charset() or "utf-8"

@@ -8,6 +8,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S1-B-04: Boundary seeding (FR-10, limit overrun) and identity generation for same-user and many-users modes (FR-11) (src/writeskew/sandbox/).
+- S1-A-03: Dry run execution for data-changing routes with FK heuristic and trace capture (src/writeskew/discovery/dryrun.py).
 - S1-E-02: static HTML report mock on the bookshop fixture, one file with no network requests: summary, findings list, the case-file finding (where the bug is, evidence rail, timeline placeholder, why, how to fix, the test), passed and nondeterministic routes; `check.py` proves every value shown comes from the fixture (`design/report-mock/`).
 - S1-E-03: plain-language explanations for the four bug classes (FR-21): writing rules, four templates with fixes and a one-line SQLAlchemy example each, and `render()` / `explanation()` that fill them from a `Finding` (`src/writeskew/output/explain/`).
 - S1-B-02: Database snapshot and restore before every run using atomic in-database table copy with sequence preservation and FK topological sorting (src/writeskew/sandbox/snapshot.py).
@@ -26,5 +27,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 
 ### Fixed
+- S1-D-01 (follow-up): `writeskew scan` exits with 2 when it cannot run or finish (a crash in the driver, Docker failing, a broken `writeskew.toml`), never with 1, which means a Reproduced finding; it refuses `[scan] identities = []` before starting Docker; and it writes the hand-off `scan-input.json` as UTF-8 on every host.
 - S1-B-02 (follow-up): snapshot and restore over a guarded database connection (`snapshot_over_connection()`, `restore_over_connection()`), and `DriverSandbox` for the driver container, which reads the host's hand-off file `.writeskew/sandbox.json` (`write_handoff()`); a restore from the driver takes about 2 ms on the bookshop.
 - S1-B-02: Fix table discovery to discover partitioned parent tables only and map partition FK edges, preventing duplicate row inserts on restore (src/writeskew/sandbox/snapshot.py).
+- docs(design): link the problem-statement page from docs/design/
+- docs(adr): record ADR-0004 (evidence loop) and ADR-0005 (split scan command)
