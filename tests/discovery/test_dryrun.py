@@ -15,52 +15,124 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine, text
 
 from writeskew.core.models import IdentityMode, Route, SqlKind
 from writeskew.discovery.dryrun import (
-    _FK_CACHE,
     build_request_body,
     dry_run,
     resolve_fk_value,
 )
 
 
-@pytest.fixture(autouse=True)
-def clear_fk_cache():
-    """Clear FK resolution cache between tests."""
-    _FK_CACHE.clear()
-    yield
-    _FK_CACHE.clear()
+class MockCursor:
+    """Mock database cursor for information_schema queries."""
+
+    def __init__(self, tables_and_pks: dict[str, tuple[str, int]]) -> None:
+        self.tables_and_pks = tables_and_pks
+        self._result: Any = None
+
+    def __enter__(self) -> MockCursor:
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        pass
+
+    def execute(self, query: Any, params: Any = None) -> None:
+        q = str(query)
+        if "information_schema.tables" in q:
+            self._result = [(tbl,) for tbl in self.tables_and_pks]
+        elif "information_schema.table_constraints" in q:
+            tbl = params[0] if params else None
+            if tbl and tbl in self.tables_and_pks:
+                self._result = (self.tables_and_pks[tbl][0],)
+            else:
+                self._result = None
+        elif "SELECT min(" in q:
+            for tbl, (_pk, val) in self.tables_and_pks.items():
+                if f'"{tbl}"' in q or tbl in q:
+                    self._result = (val,)
+                    break
+        else:
+            self._result = None
+
+    def fetchall(self) -> list[Any]:
+        return self._result or []
+
+    def fetchone(self) -> Any:
+        return self._result
 
 
-def test_fk_heuristic_with_existing_table_and_no_such_table(tmp_path: Path) -> None:
+class MockConnection:
+    """Mock connection context manager."""
+
+    def __init__(self, tables_and_pks: dict[str, tuple[str, int]]) -> None:
+        self.tables_and_pks = tables_and_pks
+
+    def __enter__(self) -> MockConnection:
+        return self
+
+    def __exit__(self, *args: Any) -> None:
+        pass
+
+    def cursor(self) -> MockCursor:
+        return MockCursor(self.tables_and_pks)
+
+
+class FakeSandbox:
+    """A lightweight in-memory fake Sandbox for unit tests."""
+
+    def __init__(
+        self,
+        port: int,
+        trace_dir: Path,
+        tables_and_pks: dict[str, tuple[str, int]] | None = None,
+    ) -> None:
+        self.host_port = ("127.0.0.1", port)
+        self.base_url = f"http://127.0.0.1:{port}"
+        self.trace_dir = trace_dir
+        self.tables_and_pks = tables_and_pks or {}
+
+    def connect(self) -> MockConnection:
+        return MockConnection(self.tables_and_pks)
+
+    def identities(self, n: int, mode: IdentityMode) -> list[dict[str, str]]:
+        return [{"Authorization": "Bearer fake-token-123"}]
+
+
+def test_fk_heuristic_with_existing_table_and_no_such_table() -> None:
     """AC: The FK heuristic is unit-tested, including 'no such table' (field left as 1)."""
-    db_file = tmp_path / "fk_test.db"
-    dsn = f"sqlite:///{db_file}"
-    engine = create_engine(dsn)
-
-    with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT)"))
-        conn.execute(text("INSERT INTO books (id, title) VALUES (3, 'Book Three')"))
-        conn.execute(text("INSERT INTO books (id, title) VALUES (7, 'Book Seven')"))
-
-        conn.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)"))
-        conn.execute(text("INSERT INTO users (id, name) VALUES (10, 'User Ten')"))
+    sandbox = FakeSandbox(
+        port=8000,
+        trace_dir=Path("."),
+        tables_and_pks={
+            "books": ("id", 3),
+            "users": ("id", 10),
+            "order_items": ("id", 5),
+        },
+    )
 
     # 1. Existing table matching <x>s: book_id -> books (smallest PK is 3)
-    assert resolve_fk_value(dsn, "book_id") == 3
-    assert resolve_fk_value(dsn, "bookId") == 3
+    assert resolve_fk_value(sandbox, "book_id") == 3
+    assert resolve_fk_value(sandbox, "bookId") == 3
 
     # 2. Existing table matching <x>s: user_id -> users (smallest PK is 10)
-    assert resolve_fk_value(dsn, "user_id") == 10
+    assert resolve_fk_value(sandbox, "user_id") == 10
 
-    # 3. No such table: author_id -> authors / author do not exist -> field left as 1
-    assert resolve_fk_value(dsn, "author_id") == 1
-    assert resolve_fk_value(dsn, "authorId") == 1
+    # 3. Existing table with underscore prefix: order_item_id -> order_items (smallest PK is 5)
+    assert resolve_fk_value(sandbox, "order_item_id") == 5
 
-    # 4. Non-matching field name
-    assert resolve_fk_value(dsn, "title") == 1
+    # 4. No such table: author_id -> authors / author do not exist -> field left as 1
+    assert resolve_fk_value(sandbox, "author_id") == 1
+    assert resolve_fk_value(sandbox, "authorId") == 1
+
+    # 5. Non-FK words ending in "id" are not matched (case-sensitive check)
+    assert resolve_fk_value(sandbox, "paid") == 1
+    assert resolve_fk_value(sandbox, "valid") == 1
+    assert resolve_fk_value(sandbox, "uuid") == 1
+    assert resolve_fk_value(sandbox, "void") == 1
+    assert resolve_fk_value(sandbox, "title") == 1
+
+    # 6. Sandbox without connection
     assert resolve_fk_value(None, "book_id") == 1
 
 
@@ -73,10 +145,12 @@ def test_build_request_body_schema_and_example() -> None:
             "count": {"type": "integer"},
             "active": {"type": "boolean"},
             "status": {"type": "string", "enum": ["draft", "published"]},
-            "author_id": {"type": "integer"},
+            "book_id": {"type": "integer"},
+            "paid": {"type": "boolean"},
+            "uuid": {"type": "string"},
             "optional_note": {"type": "string"},
         },
-        "required": ["title", "count", "active", "status", "author_id"],
+        "required": ["title", "count", "active", "status", "book_id", "paid", "uuid"],
     }
 
     route_from_schema = Route(
@@ -86,54 +160,41 @@ def test_build_request_body_schema_and_example() -> None:
         request_schema=schema,
     )
 
-    body = build_request_body(route_from_schema, db_dsn=None)
+    sandbox = FakeSandbox(
+        port=8000,
+        trace_dir=Path("."),
+        tables_and_pks={"books": ("id", 3)},
+    )
+
+    body = build_request_body(route_from_schema, sandbox)
     assert body == {
         "title": "writeskew",
         "count": 1,
         "active": False,
         "status": "draft",
-        "author_id": 1,
+        "book_id": 3,
+        "paid": False,  # paid: bool is not treated as FK
+        "uuid": "writeskew",  # uuid: str is not treated as FK
     }
     # Optional field 'optional_note' was excluded because required fields only
     assert "optional_note" not in body
 
-    # Route with example_body takes precedence
+    # Route with example_body takes precedence as-is (FKs not overwritten)
     route_with_example = Route(
         method="POST",
         path="/items",
         changes_data=True,
         request_schema=schema,
-        example_body={"title": "custom", "count": 42},
+        example_body={"book_id": 99, "title": "custom"},
     )
-    body_ex = build_request_body(route_with_example, db_dsn=None)
-    assert body_ex == {"title": "custom", "count": 42}
-
-
-class FakeSandbox:
-    """A lightweight in-memory fake Sandbox for unit tests."""
-
-    def __init__(self, port: int, trace_dir: Path, db_dsn: str) -> None:
-        self.host_port = ("127.0.0.1", port)
-        self.base_url = f"http://127.0.0.1:{port}"
-        self.trace_dir = trace_dir
-        self.db_dsn = db_dsn
-
-    def identities(self, n: int, mode: IdentityMode) -> list[dict[str, str]]:
-        return [{"Authorization": "Bearer fake-token-123"}]
+    body_ex = build_request_body(route_with_example, sandbox)
+    assert body_ex == {"book_id": 99, "title": "custom"}
 
 
 def test_dry_run_executes_data_changing_routes_and_captures_traces(tmp_path: Path) -> None:
     """Verify dry_run sends request with X-Writeskew-Request, reads trace, and skips GET."""
     trace_dir = tmp_path / "traces"
     trace_dir.mkdir()
-    db_file = tmp_path / "app.db"
-    dsn = f"sqlite:///{db_file}"
-
-    # Setup database with books table
-    engine = create_engine(dsn)
-    with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE books (id INTEGER PRIMARY KEY, stock INT)"))
-        conn.execute(text("INSERT INTO books (id, stock) VALUES (3, 10)"))
 
     received_requests: list[dict[str, Any]] = []
 
@@ -185,7 +246,11 @@ def test_dry_run_executes_data_changing_routes_and_captures_traces(tmp_path: Pat
     server_thread.start()
 
     try:
-        sandbox = FakeSandbox(port=server_port, trace_dir=trace_dir, db_dsn=dsn)
+        sandbox = FakeSandbox(
+            port=server_port,
+            trace_dir=trace_dir,
+            tables_and_pks={"books": ("id", 3)},
+        )
 
         routes = [
             Route(
@@ -211,7 +276,7 @@ def test_dry_run_executes_data_changing_routes_and_captures_traces(tmp_path: Pat
         assert len(traces) == 1
         t = traces[0]
         assert t.route == "POST /checkout"
-        assert t.request_id == "dry-0001"
+        assert t.request_id.startswith("dry-") and t.request_id.endswith("-0001")
         assert t.status_code == 201
 
         # 2. Trace events captured
@@ -221,9 +286,12 @@ def test_dry_run_executes_data_changing_routes_and_captures_traces(tmp_path: Pat
 
         # 3. Request received by mock server
         assert len(received_requests) == 1
-        assert received_requests[0]["req_id"] == "dry-0001"
+        assert received_requests[0]["req_id"] == t.request_id
         assert received_requests[0]["auth"] == "Bearer fake-token-123"
         assert received_requests[0]["body"] == {"book_id": 3}
+
+        # 4. Route example_body filled in
+        assert routes[1].example_body == {"book_id": 3}
     finally:
         server.shutdown()
         server.server_close()
@@ -250,7 +318,7 @@ def test_dry_run_non_2xx_returned_not_raised(tmp_path: Path) -> None:
     server_thread.start()
 
     try:
-        sandbox = FakeSandbox(port=server_port, trace_dir=trace_dir, db_dsn="")
+        sandbox = FakeSandbox(port=server_port, trace_dir=trace_dir)
         routes = [
             Route(
                 method="DELETE",
@@ -269,14 +337,28 @@ def test_dry_run_non_2xx_returned_not_raised(tmp_path: Path) -> None:
         server.server_close()
 
 
+def test_dry_run_unreachable_host_raises_connection_error(tmp_path: Path) -> None:
+    """Connection errors to unreachable host raise instead of pretending status 500."""
+    sandbox = FakeSandbox(port=65432, trace_dir=tmp_path)
+    routes = [
+        Route(
+            method="POST",
+            path="/action",
+            changes_data=True,
+        )
+    ]
+    with pytest.raises(OSError):
+        dry_run(sandbox, routes)
+
+
 @pytest.mark.docker
 def test_bookshop_integration_post_checkout_status_201_and_4_events() -> None:
     """AC: On the real bookshop (integration, Thursday), POST /checkout gets status 201
 
     and a trace with 4 events.
     """
-    from writeskew.discovery.openapi import fetch_openapi, routes_from_openapi
     from writeskew.sandbox.compose import DockerSandbox
+    from writeskew.sandbox.driver import write_handoff
 
     app_dir = Path("racebench/apps/bookshop/planted").resolve()
     sandbox = DockerSandbox(app_dir)
@@ -284,14 +366,14 @@ def test_bookshop_integration_post_checkout_status_201_and_4_events() -> None:
 
     try:
         sandbox.up()
-        spec = fetch_openapi(f"{sandbox.base_url}/openapi.json")
-        routes = routes_from_openapi(spec)
-
-        traces = dry_run(sandbox, routes)
-        checkout_traces = [t for t in traces if t.route == "POST /checkout"]
-        assert len(checkout_traces) == 1
-        ct = checkout_traces[0]
-        assert ct.status_code == 201
-        assert len(ct.events) == 4
+        write_handoff(sandbox)
+        proc = sandbox.exec_in_driver(
+            ["python", "-m", "writeskew.discovery.dryrun", "--driver"],
+            check=False,
+        )
+        assert proc.returncode == 0, (
+            f"Driver execution failed (code {proc.returncode}):\n{proc.stderr}\n{proc.stdout}"
+        )
+        assert "POST /checkout -> 201 (4 SQL events)" in proc.stdout
     finally:
         sandbox.down()
