@@ -14,7 +14,7 @@ class SqlDiscovery:
     """Lane A discovery implementation satisfying core.interfaces.Discovery."""
 
     def routes(self, sandbox: Sandbox) -> list[Route]:
-        spec = fetch_openapi(f"{sandbox.base_url}/openapi.json")
+        spec = fetch_openapi(sandbox.base_url)
         return routes_from_openapi(spec)
 
     def dry_run(self, sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
