@@ -1,0 +1,88 @@
+# Report mock: structure and a static mock with real data
+
+Task S1-E-02. Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
+
+Open [`index.html`](index.html) from disk. It is one file. It makes no network request, and it works offline and inside a CI artifact.
+
+## Information architecture
+
+The report answers five questions in this order: **Did it fail? What broke? Where is it in the code? How sure are we? What do I do now?** The answer to "where" sits next to the headline, so a developer finds the bug's file and line without scrolling.
+
+```
+1. Summary bar        writeskew · app · stack · started · duration
+                      verdict: "1 race reproduced. writeskew exits with 1: the build fails."
+                      the funnel: 3 routes → 1 changes data → 1 target → 1 finding
+2. Findings list      one row per finding: id · route · class · evidence · file:line
+3. One finding        (the "case file", repeated per finding)
+   3.1 Head           WS-001 · POST /checkout · Oversell (limit_overrun)
+   3.2 Headline       "1 copy in stock, 20 buyers at once. / One at a time: 1 order. / At once: 14 orders."
+   3.3 Where          app/checkout.py, in checkout(): line 23 reads, line 37 saves,
+                      the race window hatched between them, with the SQL of each line
+   3.4 Evidence rail  Reproduced badge · 9 of 10 bursts as ten cells · smallest burst: 2
+                      one at a time vs at once (only the metrics that changed)
+                      the setup: books id 7 set to stock 1, and why · 20 different users
+                      "Everything we measured" (closed): all five metrics, as recorded
+   3.5 Timeline       placeholder box; S2-E-02 designs it
+   3.6 Why            the explanation (FR-21)
+   3.7 How to fix     two usual fixes, aimed at line 23 and line 37
+   3.8 The test       generated pytest path and the command to run it
+4. Passed routes      the list, or why it is empty
+5. Nondeterministic   the list, or why it is empty
+6. Footer             tool and contract version, "no network requests"
+```
+
+On a wide screen (≥ 960 px) the evidence rail (3.4) sits to the right of 3.2 and 3.3 and stays in view while you scroll. On narrower screens it follows 3.3, so the order is still headline, then where, then evidence.
+
+### Why this order
+
+- **Where comes before the evidence.** The brief's 10-second test asks "where is the bug". The headline says what broke, and the code location is right under it. The evidence (9 of 10) says how sure we are, and sits next to the claim it supports.
+- **The where block is a gutter, not a stack trace.** Line 23 and line 37 are drawn as two rows of a file, and the space between them is hatched in the failure colour and labelled "race window". The bug is the distance between those two lines, so the picture shows that distance.
+- **Evidence is counted, not scored.** Ten cells, cut like the brand mark's cell: the 9 bursts that broke the data have the wedge through their top edge, and the one that held is intact. The words "9 of 10 bursts" are always next to the cells, so the picture never carries the meaning alone. The cells are a tally sorted by outcome: the fixture records how many bursts broke, not which ones.
+
+## Where every field comes from
+
+Every value on the page that comes from the fixture carries a `data-src` attribute with its path. [`check.py`](check.py) reads the page, looks up each path in the fixture and fails if the text on the page differs. It also fails if the pasted tokens differ from [`design/tokens.css`](../tokens.css), or if the file points at anything outside itself.
+
+```bash
+uv run python design/report-mock/check.py
+```
+
+| On the page | Fixture field | Shown as |
+|---|---|---|
+| App, stack | `app.name`, `app.stack` | As is |
+| Started | `started_at` | `22 Oct 2026, 10:28 UTC` |
+| Duration | `duration_s` | `41.7 s` |
+| Tool and contract | `tool_version`, `contract_version` | As is, in the slug and footer |
+| The funnel | `routes_total`, `routes_changing_data`, `targets`, `len(findings)` | Four counts |
+| Read-only routes | `routes_total − routes_changing_data` | "2 routes only read data" |
+| Exit status | `ScanReport.exit_code` (1 when a finding is Reproduced) | "exits with 1" |
+| Finding id, route | `id`, `route` | As is |
+| Class | `bug_class` | "Oversell", with `limit_overrun` as a small code label |
+| Evidence | `level`, `rate.violations`, `rate.bursts` | Reproduced badge, "9 of 10 bursts", ten cells |
+| Burst size, identity | `n`, `identity` | "20 requests at once", "20 different users" |
+| Smallest burst | `smallest_n` | "breaks with as few as 2" (hidden when null) |
+| Headline | `headline` | Split at its sentences; "14 orders" underlined with the race hatch |
+| Where | `read_site`, `write_site`, `read_sql`, `write_sql` | File, function, two line numbers, the SQL as is |
+| Setup | `boundary[0].table`, `.where`, `.set`, `.reason` | One sentence and the reason |
+| One at a time vs at once | `differences[]` | Plain labels; money from paise to rupees; the extra count (`burst − serial`) |
+| Everything we measured | `serial.metrics`, `worst_burst.metrics` | Raw keys and values, closed by default |
+| Timeline placeholder | `timeline[]` | Event count, buyers, first and last `t_ms` |
+| Why | `explanation` | As is |
+| The test | `test_path` | In the command `uv run pytest <path>` |
+| Passed, nondeterministic | `passed`, `nondeterministic` | Count, and a sentence when empty |
+
+The "How to fix" text is copy, not data: it is the limit-overrun fix from task S1-E-03, aimed at the two lines in `read_site` and `write_site`. Its first SQL example is the fixture's `read_sql` with `FOR UPDATE` added.
+
+### Fields left out, and why
+
+From the [audit](../audit.md#what-the-report-should-not-show): `orders.qty.sum` is left out of the comparison because it equals `orders.count` here (it would read as a repeated row), and `books.stock.sum` and `response.codes` are left out because they did not change. All three are still listed under "Everything we measured". `response.codes` is shown as the set it is, with a note, because a set of codes cannot show that 13 more buyers got 201 Created. `timeline[].call_site` is not repeated per event: the where block shows both lines once.
+
+## Checked
+
+Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested: no other request was made. The fonts fall back to the system stack. Embedding an Atkinson Hyperlegible subset as base64 `woff2` is task S2-E-01.
+
+## Left for later tasks
+
+- S2-E-01: the visual design pass, and the embedded font subset.
+- S2-E-02: the timeline that replaces the placeholder box (2 to 20 buyers, µs to hundreds of ms).
+- Lane D: the Jinja2 template in `src/writeskew/output/report/templates/` that renders this structure from a real `ScanReport`.
