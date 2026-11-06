@@ -55,6 +55,13 @@ def app_info(app_dir: Path) -> AppInfo:
     return AppInfo(name=Path(app_dir).resolve().name, stack=STACK)
 
 
+def check_config(config: Config) -> None:
+    """Refuse a config the scan cannot run, before it starts anything. Raises ValueError."""
+    if not config.scan.identities:
+        modes = ", ".join(f'"{mode.value}"' for mode in IdentityMode)
+        raise ValueError(f"[scan] identities is empty: list at least one of {modes}")
+
+
 def scan(
     app_dir: Path,
     config: Config,
@@ -82,6 +89,7 @@ def scan_inside(
     app: AppInfo,
 ) -> ScanReport:
     """Every step that needs the running app. The caller starts and stops the sandbox."""
+    check_config(config)
     started_at = datetime.now(UTC)
     clock = time.monotonic()
     routes = discovery.routes(sandbox)

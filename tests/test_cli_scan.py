@@ -120,6 +120,75 @@ def test_scan_explains_a_bad_override_without_a_traceback(tmp_path: Path) -> Non
     assert "burst_size" in result.output and "Traceback" not in result.output
 
 
+class DockerDown(HostSandbox):
+    def up(self) -> None:
+        self.calls.append("up")
+        raise RuntimeError("Cannot connect to the Docker daemon")
+
+
+def _never_started(app_dir: Path, config: Config) -> HostSandbox:
+    raise AssertionError("the sandbox must not start")
+
+
+def _scan_dir(tmp_path: Path, toml: str | None = None) -> Path:
+    (tmp_path / "docker-compose.yml").write_text("services: {}\n")
+    if toml is not None:
+        (tmp_path / "writeskew.toml").write_text(toml)
+    return tmp_path
+
+
+def test_a_crash_in_the_driver_is_an_error_not_a_finding(tmp_path: Path) -> None:
+    """Exit code 1 means "Reproduced" (FR-22). A traceback in the driver also exits with 1,
+    so the host must not pass that code through: a script would read a crash as a bug."""
+    sandbox = HostSandbox(tmp_path, inner_exit=1, inner_error="Traceback ...\nKeyError: 'x'")
+    with pytest.raises(InnerScanError, match="KeyError") as raised:
+        scan_on_host(tmp_path, Config(), sandbox)  # type: ignore[arg-type]
+    assert raised.value.exit_code == 2
+
+
+def test_a_sandbox_that_fails_to_start_is_an_error_not_a_finding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started: list[HostSandbox] = []
+
+    def docker_down(app_dir: Path, config: Config) -> HostSandbox:
+        started.append(DockerDown(app_dir))
+        return started[-1]
+
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", docker_down)
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path))])
+    assert result.exit_code == 2
+    assert "Docker daemon" in result.output
+    assert started[0].calls == ["up", "down"]
+
+
+def test_a_broken_config_file_is_explained_without_a_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", _never_started)
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path, "[scan\nburst_size = 20\n"))])
+    assert result.exit_code == 2
+    assert "writeskew.toml" in result.output and "Traceback" not in result.output
+
+
+def test_a_config_with_no_identity_modes_is_refused_before_docker_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", _never_started)
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path, "[scan]\nidentities = []\n"))])
+    assert result.exit_code == 2
+    assert "identities" in result.output and "Traceback" not in result.output
+
+
+def test_the_hand_off_to_the_driver_is_utf8_whatever_the_host_locale(tmp_path: Path) -> None:
+    """Windows writes text as cp1252 by default, and the driver reads the file as UTF-8."""
+    app_dir = tmp_path / "bücher"
+    app_dir.mkdir()
+    scan_on_host(app_dir, Config(), HostSandbox(app_dir))  # type: ignore[arg-type]
+    raw = (app_dir / ".writeskew" / SCAN_INPUT).read_bytes()
+    assert ScanInput.model_validate_json(raw.decode("utf-8")).app.name == "bücher"
+
+
 def test_the_driver_sees_bursts_as_unset_unless_the_user_set_it(tmp_path: Path) -> None:
     """Found in the S1-D-01 integration run: a JSON round trip marked every field as set, so
     detection ran all 10 bursts instead of stopping at the 2nd violation (ADR-0003)."""
