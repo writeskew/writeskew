@@ -6,16 +6,17 @@ teammate (or their agent) never mistakes a stub for a broken feature.
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import typer
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from writeskew import __version__
-from writeskew.core.config import Config, ScanSection, load
+from writeskew.core.config import CONFIG_FILE, Config, ScanSection, load
 from writeskew.core.models import AppInfo, ScanReport
-from writeskew.pipeline import app_info
+from writeskew.pipeline import app_info, check_config
 
 if TYPE_CHECKING:
     from writeskew.sandbox import DockerSandbox
@@ -50,7 +51,16 @@ app = typer.Typer(
     add_completion=False,
 )
 
+# Exit codes: 0 no Reproduced finding, 1 a Reproduced finding (FR-22), 2 the scan could not
+# run or finish (a bad config, Docker, a crash), 3 not built yet. A crash must never exit
+# with 1, or a script would read it as a bug found.
+SCAN_ERROR = 2
 NOT_BUILT = 3
+
+
+def _fail(message: str) -> NoReturn:
+    typer.secho(f"writeskew scan: {message}", fg="red", err=True)
+    raise typer.Exit(SCAN_ERROR)
 
 
 def _todo(command: str, task: str) -> None:
@@ -93,12 +103,13 @@ def scan(
     app_dir = path.resolve()
     try:
         config = with_overrides(load(app_dir), burst_size=burst_size, bursts=bursts)
-    except ValidationError as err:
-        typer.secho(f"writeskew scan: {err}", fg="red", err=True)
-        raise typer.Exit(2) from None
+        check_config(config)
+    except tomllib.TOMLDecodeError as err:
+        _fail(f"{app_dir / CONFIG_FILE}: {err}")
+    except ValueError as err:  # a pydantic ValidationError is a ValueError too
+        _fail(str(err))
     if not (app_dir / config.app.compose).exists():
-        typer.secho(f"writeskew scan: no {config.app.compose} in {app_dir}", fg="red", err=True)
-        raise typer.Exit(2)
+        _fail(f"no {config.app.compose} in {app_dir}")
 
     from writeskew.sandbox import DockerSandbox
 
@@ -107,6 +118,8 @@ def scan(
     except InnerScanError as err:
         typer.secho(f"writeskew scan: {err}", fg="red", err=True)
         raise typer.Exit(err.exit_code) from None
+    except Exception as err:  # Docker, the network or a bug: an error, never a finding
+        _fail(f"stopped by an error, not a finding. {type(err).__name__}: {err}")
     # S1-D-02 replaces this line with the PRD's terminal summary.
     typer.echo(
         f"{report.app.name}: {len(report.findings)} finding(s), {len(report.passed)} passed. "
@@ -139,11 +152,17 @@ def scan_on_host(app_dir: Path, config: Config, sandbox: DockerSandbox) -> ScanR
         # Only the fields that were set: in the driver, an unset `bursts` must stay unset,
         # or detection would run every burst instead of stopping (ADR-0003).
         text = handed.model_dump_json(indent=2, exclude_unset=True)
-        (sandbox.out_dir / SCAN_INPUT).write_text(text + "\n")
+        (sandbox.out_dir / SCAN_INPUT).write_text(text + "\n", encoding="utf-8")
         findings.unlink(missing_ok=True)  # never read an older scan's report as this one's
         proc = sandbox.exec_in_driver(["writeskew", "_inner"], check=False)
         if proc.returncode != 0:
-            raise InnerScanError(proc.returncode, (proc.stderr or proc.stdout or "").strip())
+            # Only "not built" passes through. Anything else, a traceback's 1 included, is
+            # an error: the inner half reports findings in the report file, not its exit code.
+            code = NOT_BUILT if proc.returncode == NOT_BUILT else SCAN_ERROR
+            message = (proc.stderr or proc.stdout or "").strip()
+            raise InnerScanError(
+                code, message or f"the scan in the driver container exited with {proc.returncode}"
+            )
         return ScanReport.model_validate_json(findings.read_text(encoding="utf-8"))
     finally:
         sandbox.down()
