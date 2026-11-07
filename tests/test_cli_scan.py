@@ -107,13 +107,6 @@ def test_scan_flags_that_are_not_built_name_their_task(
     assert task in result.output
 
 
-def test_the_inner_part_names_the_discovery_task_until_it_exists(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["_inner", "--out", str(tmp_path)])
-    assert result.exit_code == NOT_BUILT
-    assert "S1-A-04" in result.output
-    assert not (tmp_path / FINDINGS_FILE).exists()
-
-
 def test_a_burst_of_one_copy_is_refused() -> None:
     """A burst needs at least 2 copies to race (ScanSection: burst_size >= 2)."""
     with pytest.raises(ValidationError, match="burst_size"):

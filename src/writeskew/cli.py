@@ -173,11 +173,7 @@ def inner(
     out: Path = typer.Option(Path("/writeskew/out"), "--out", help="The mounted .writeskew/"),
 ) -> None:
     """The inner half of `scan`. Runs in the driver container (S1-D-01)."""
-    try:
-        from writeskew.discovery import SqlDiscovery  # type: ignore[attr-defined]
-    except ImportError:
-        _todo("scan (discovery: SqlDiscovery)", "S1-A-04")
-
+    from writeskew.discovery import SqlDiscovery
     from writeskew.execution.executor import SocketExecutor
     from writeskew.oracle.postgres import PostgresOracle
     from writeskew.pipeline import scan_inside
