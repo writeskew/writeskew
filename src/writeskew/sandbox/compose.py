@@ -440,10 +440,30 @@ class DockerSandbox:
         return self._last_restore_in_db_ms
 
     def seed(self, plan: SeedPlan) -> None:
-        raise NotImplementedError("seed() will be implemented in S1-B-04")
+        """Apply boundary seed values to put target checked columns at their limit (FR-10).
 
-    def identities(self, n: int, mode: IdentityMode) -> list[dict[str, str]]:
-        raise NotImplementedError("identities() will be implemented in S1-B-04")
+        Pipeline order:
+            snapshot -> dry run -> restore -> seed boundary -> identities -> runs
+        """
+        from .seed import apply
+
+        apply(self, plan)
+
+    def identities(
+        self,
+        n: int,
+        mode: IdentityMode,
+        *,
+        needs_auth: bool = False,
+    ) -> list[dict[str, str]]:
+        """Generate n identity header dicts for copies of requests (FR-11).
+
+        Pipeline order:
+            snapshot -> dry run -> restore -> seed boundary -> identities -> runs
+        """
+        from .identity import get_identities
+
+        return get_identities(self, n, mode, config=self.config, needs_auth=needs_auth)
 
     def stub_calls(self) -> dict[str, int]:
         raise NotImplementedError("stub_calls() will be implemented in S3-B-01")

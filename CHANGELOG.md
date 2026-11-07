@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-B-04: Boundary seeding (FR-10, limit overrun) and identity generation for same-user and many-users modes (FR-11) (src/writeskew/sandbox/).
 - S1-A-03: Dry run execution for data-changing routes with FK heuristic and trace capture (src/writeskew/discovery/dryrun.py).
 - S1-E-02: static HTML report mock on the bookshop fixture, one file with no network requests: summary, findings list, the case-file finding (where the bug is, evidence rail, timeline placeholder, why, how to fix, the test), passed and nondeterministic routes; `check.py` proves every value shown comes from the fixture (`design/report-mock/`).
 - S1-E-03: plain-language explanations for the four bug classes (FR-21): writing rules, four templates with fixes and a one-line SQLAlchemy example each, and `render()` / `explanation()` that fill them from a `Finding` (`src/writeskew/output/explain/`).
