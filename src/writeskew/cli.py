@@ -216,7 +216,21 @@ def report(open_: bool = typer.Option(False, "--open", help="Open in the browser
 @app.command()
 def doctor(path: Path = typer.Argument(Path("."), help="App repo root")) -> None:
     """Check Docker, the egress block and the server's real concurrency."""
-    _todo("doctor", "S1-B-05")
+    from writeskew.sandbox.compose import compute_project_name
+    from writeskew.sandbox.doctor import DoctorStatus, run_doctor
+
+    app_dir = path.resolve()
+    project_name = compute_project_name(app_dir)
+    typer.echo(f"writeskew doctor  {project_name}")
+
+    results = run_doctor(app_dir)
+    for res in results:
+        typer.echo(f"  {res.status.value:<4}  {res.detail}")
+        for sub in getattr(res, "sublines", ()):
+            typer.echo(sub)
+
+    if not all(r.status == DoctorStatus.PASS for r in results):
+        raise typer.Exit(1)
 
 
 @app.command()

@@ -49,6 +49,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
       # Each gate first runs a throwaway warm-up burst (N = 20, results ignored by --need 0).
       # It opens the app's per-worker database connections; on a cold app the measured
       # bursts miss whenever a request has to open one (spike/README.md, Finding 5).
@@ -56,6 +60,7 @@ jobs:
         run: |
           spike/ws up     racebench/apps/bookshop/planted
           spike/ws doctor racebench/apps/bookshop/planted
+          uv run writeskew doctor racebench/apps/bookshop/planted
           spike/ws gate   racebench/apps/bookshop/planted --n 20 --bursts 3 --need 0 --label warm-up
           spike/ws gate   racebench/apps/bookshop/planted --n 2 --need 8
           spike/ws down   racebench/apps/bookshop/planted

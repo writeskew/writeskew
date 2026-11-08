@@ -70,16 +70,20 @@ class DockerSandbox:
         trace_dir: Path | None = None,
         agent_dir: str | Path | None = None,
         ready_timeout: float = 30.0,
+        override_file: Path | None = None,
     ) -> None:
         self.app_dir = Path(app_dir).resolve()
         self.config = config if config is not None else load(self.app_dir)
         self.project_name = compute_project_name(self.app_dir)
         self.app_compose_file = self.app_dir / self.config.app.compose
 
-        override_resource = importlib.resources.files("writeskew.sandbox").joinpath(
-            "compose.writeskew.yml"
-        )
-        self.override_file = Path(str(override_resource))
+        if override_file is not None:
+            self.override_file = Path(override_file).resolve()
+        else:
+            override_resource = importlib.resources.files("writeskew.sandbox").joinpath(
+                "compose.writeskew.yml"
+            )
+            self.override_file = Path(str(override_resource))
 
         driver_dockerfile_env = os.environ.get("WS_DRIVER_DOCKERFILE")
         if driver_dockerfile_env:
