@@ -7,6 +7,11 @@
 
 **Your tests send one request at a time. writeskew sends them together and shows what breaks.**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/readme/how-it-works-dark.svg">
+  <img src="design/readme/how-it-works.svg" alt="With 1 copy in stock, 20 buyers send the same order. Sent one at a time, 1 order is made and 19 buyers are told it is sold out. Sent all at once, 14 orders are made for the 1 copy. The results differ, so writeskew reports a bug." width="720">
+</picture>
+
 writeskew finds data-corruption bugs that appear only when requests arrive at the same moment: the last book sold twice, a coupon redeemed many times, a retry that charges a card twice, two accounts with one email, a deposit that disappears. It proves each bug against the real database, points to the lines of code, and writes a failing regression test. You do not write any test or scenario first.
 
 > **Status: pre-alpha, in active development.** Nothing here is installable yet. Version 0.1 is planned for **6 December 2026**. Follow the plan in [`scrum/CALENDAR.md`](scrum/CALENDAR.md).
