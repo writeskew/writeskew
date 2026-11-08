@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S1-E-04: README how-it-works picture under the tagline: 20 requests one at a time make 1 order, the same 20 at once make 14, and the difference is the bug. Light and dark SVGs with Atkinson Hyperlegible Next as outlines, made from the fixture and `tokens.css` by `gen.py`; `check.py` checks size, colours, text size and the alt text (`design/readme/`).
 - S1-D-02: `writeskew scan` prints the PRD's terminal summary (a FAIL block per Reproduced finding with its read and write lines, PASS per passed route, a summary with the exit code; colour only on FAIL and PASS, off with `NO_COLOR` or in a pipe) and keeps the report in `.writeskew/writeskew-findings.json` (`output/terminal.py`, `output/json_report.py`).
 - S1-A-04: Find read-then-write targets (FR-4) without row locks or atomic updates, and the SqlDiscovery class (src/writeskew/discovery/targets.py, src/writeskew/discovery/__init__.py).
 - S1-B-04: Boundary seeding (FR-10, limit overrun) and identity generation for same-user and many-users modes (FR-11) (src/writeskew/sandbox/).
