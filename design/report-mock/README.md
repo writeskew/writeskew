@@ -1,6 +1,6 @@
-# Report mock: structure and a static mock with real data
+# Report mock: the design of the HTML report, with real data
 
-Task S1-E-02. Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
+Tasks S1-E-02 (structure) and S2-E-01 (visual design). Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
 
 Open [`index.html`](index.html) from disk. It is one file. It makes no network request, and it works offline and inside a CI artifact.
 
@@ -59,7 +59,7 @@ uv run python design/report-mock/check.py
 | Exit status | `ScanReport.exit_code` (1 when a finding is Reproduced) | "exits with 1" |
 | Finding id, route | `id`, `route` | As is |
 | Class | `bug_class` | "Oversell", with `limit_overrun` as a small code label |
-| Evidence | `level`, `rate.violations`, `rate.bursts` | Reproduced badge, "9 of 10 bursts", ten cells |
+| Evidence | `level`, `rate.violations`, `rate.bursts` | Reproduced stamp, "9 of 10 bursts", ten cells |
 | Burst size, identity | `n`, `identity` | "20 requests at once", "20 different users" |
 | Smallest burst | `smallest_n` | "breaks with as few as 2" (hidden when null) |
 | Headline | `headline` | Split at its sentences; "14 orders" underlined with the race hatch |
@@ -72,6 +72,8 @@ uv run python design/report-mock/check.py
 | Why | `explanation` | As is |
 | The test | `test_path` | In the command `uv run pytest <path>` |
 | Passed, nondeterministic | `passed`, `nondeterministic` | Count, and a sentence when empty |
+
+The stamps are drawn on the mark's cell: Reproduced has the wedge through its top edge, Suspected is a dashed cell with a dot, and Fix verified is a whole cell with a tick. The word is always beside the shape. A scan that fails also breaks the verdict cell at the top of the page; a scan with exit 0 keeps it whole and has no wedge.
 
 The "How to fix" text is copy, not data: it is the limit-overrun fix from task S1-E-03, aimed at the two lines in `read_site` and `write_site`. Its first SQL example is the fixture's `read_sql` with `FOR UPDATE` added.
 
@@ -99,12 +101,15 @@ Underscores become spaces, and the first letter is upper case. A `.sum` row is l
 
 The report prints on A4 in one column: the summary on the first page, then each finding from the top of a new page. It always prints as light ink on white, also when the screen is dark, and it still works with "print backgrounds" off: the verdict cell becomes an outline, and the drawn marks (burst cells, order tally, race hatch) are kept with `print-color-adjust: exact`. Buttons are hidden and every fold opens, so the SQL and "Everything we measured" are on paper. Tables, code blocks and cards do not break across a page.
 
+## Fonts
+
+Atkinson Hyperlegible Next (400, 700, 800) and Mono (400, 700) are embedded as base64 woff2: printable ASCII and the few symbols the report uses, about 34 KB in all. [`fonts.py`](fonts.py) cuts the subset and writes it between the `fonts` markers in `index.html`. The font files are build inputs and are not committed. `→` and `⋮` are not in either font, so they come from the system font.
+
 ## Checked
 
-Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested: no other request was made. The fonts fall back to the system stack. Embedding an Atkinson Hyperlegible subset as base64 `woff2` is task S2-E-01.
+Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark, with no horizontal scroll at any width. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested, and the fonts load with the network off. Printed to A4 from the light and the dark theme with backgrounds off: 5 pages, nothing cut, the SQL open. The sheet is [`shots/print-a4.png`](shots/print-a4.png).
 
 ## Left for later tasks
 
-- S2-E-01: the visual design pass, and the embedded font subset.
 - S2-E-02: the timeline that replaces the placeholder box (2 to 20 buyers, µs to hundreds of ms).
 - Lane D: the Jinja2 template in `src/writeskew/output/report/templates/` that renders this structure from a real `ScanReport`.
