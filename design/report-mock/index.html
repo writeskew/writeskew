@@ -322,16 +322,6 @@ h1, h2, h3, p { margin: 0; }
 .verdict .app-line { font-size: var(--text-md); font-weight: var(--weight-bold); line-height: var(--leading-heading); overflow-wrap: anywhere; }
 .verdict p { max-width: var(--measure); }
 
-.badge {
-  display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start;
-  min-height: 24px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-1);
-  font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans);
-  letter-spacing: var(--tracking-label); text-transform: uppercase;
-  color: var(--on-solid); background: var(--failure-solid);
-}
-.badge svg { width: 12px; height: 12px; flex: none; }
-.badge .mono { text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); }
-
 /* The funnel: how many routes survived each step, on one line with arrows. */
 .funnel {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -365,6 +355,15 @@ h1, h2, h3, p { margin: 0; }
 .facts dt { font: var(--weight-bold) var(--text-xs) / 1.2 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-subtle); }
 .facts dd { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
 
+/* ---------- Evidence stamps: shape + word + colour, never colour alone ---------- */
+.stamp { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); justify-self: start; }
+.stamp svg { width: 20px; height: 20px; flex: none; }
+.stamp-word { font-weight: var(--weight-bold); }
+.stamp-means { grid-column: 2; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.3; }
+.stamp-lg { column-gap: var(--space-3); }
+.stamp-lg svg { width: 44px; height: 44px; grid-row: span 2; }
+.stamp-lg .stamp-word { font-size: var(--text-md); font-weight: var(--weight-heavy); line-height: var(--leading-heading); }
+
 /* ---------- 2. Findings list ---------- */
 .block { padding: var(--space-8) 0; border-bottom: var(--border-hair) solid var(--rule); }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
@@ -386,10 +385,7 @@ h1, h2, h3, p { margin: 0; }
 .index a { font-weight: var(--weight-bold); }
 .index .route { font-family: var(--font-mono); }
 .index .ev { white-space: nowrap; }
-.index .ev i {
-  display: inline-block; width: 8px; height: 8px; margin-right: var(--space-2); border-radius: 2px;
-  background: var(--failure); vertical-align: 1px;
-}
+.index .ev .stamp { vertical-align: middle; }
 
 /* ---------- 3. One finding: the case file ---------- */
 .finding { padding: var(--space-12) 0 var(--space-8); border-bottom: var(--border-hair) solid var(--rule); scroll-margin-top: var(--space-4); }
@@ -601,6 +597,10 @@ details.all p { margin-top: var(--space-3); font-size: var(--text-xs); color: va
 .other p { font-size: var(--text-sm); color: var(--ink-muted); }
 .other .empty { color: var(--ink); }
 
+.key ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.key li { display: grid; gap: var(--space-3); align-content: start; }
+.key p { font-size: var(--text-sm); color: var(--ink-muted); max-width: 34ch; }
+
 /* ---------- 6. Footer ---------- */
 footer {
   padding-top: var(--space-6); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-6);
@@ -635,7 +635,7 @@ footer {
   .funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .funnel { row-gap: var(--space-4); }
   .funnel li:nth-child(3)::before { display: none; }
-  .others { grid-template-columns: minmax(0, 1fr); }
+  .others, .key ul { grid-template-columns: minmax(0, 1fr); }
   .case-class { margin-left: 0; width: 100%; }
   .case-head { align-items: center; }
   .case-id { margin-bottom: 0; border-radius: var(--radius-2); }
@@ -670,6 +670,20 @@ footer {
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <!-- The three evidence stamps, drawn on the mark's cell (corner radius one fifth of the side). -->
+  <symbol id="ev-reproduced" viewBox="0 0 24 24">
+    <path d="M6 2h2l4 11.5L16 2h2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z" fill="var(--failure-solid)"/>
+  </symbol>
+  <symbol id="ev-suspected" viewBox="0 0 24 24">
+    <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.5" fill="none" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+    <circle cx="12" cy="12" r="2.25" fill="var(--ink-muted)"/>
+  </symbol>
+  <symbol id="ev-fix-verified" viewBox="0 0 24 24">
+    <rect x="2" y="2" width="20" height="20" rx="4" fill="var(--pass-solid)"/>
+    <path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="var(--on-solid)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
 <a class="skip" href="#ws-001">Skip to the finding</a>
 <div class="page">
 
@@ -739,7 +753,7 @@ footer {
             <td data-th="Finding"><a href="#ws-001" data-src="findings[0].id">WS-001</a></td>
             <td data-th="Route" class="route" data-src="findings[0].route">POST /checkout</td>
             <td data-th="What broke">Oversell</td>
-            <td data-th="Evidence" class="ev"><i aria-hidden="true"></i><span data-src="findings[0].level" data-fmt="title">Reproduced</span>, <span data-src="findings[0].rate.violations">9</span> of <span data-src="findings[0].rate.bursts">10</span></td>
+            <td data-th="Evidence" class="ev"><span class="stamp"><svg aria-hidden="true"><use href="#ev-reproduced"/></svg><span><span class="stamp-word" data-src="findings[0].level" data-fmt="title">Reproduced</span>, <span data-src="findings[0].rate.violations">9</span> of <span data-src="findings[0].rate.bursts">10</span></span></span></td>
             <td data-th="Where" class="mono"><span data-src="findings[0].read_site.file">app/checkout.py</span>:<span data-src="findings[0].read_site.line">23</span> → <span data-src="findings[0].write_site.line">37</span></td>
           </tr>
         </tbody>
@@ -800,9 +814,10 @@ footer {
         <!-- 3.4 Evidence rail -->
         <aside class="rail" aria-label="Evidence for WS-001">
           <div class="card">
-            <span class="badge">
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h8L6 11z" fill="currentColor"/></svg>
-              <span data-src="findings[0].level" data-fmt="title">Reproduced</span>
+            <span class="stamp stamp-lg">
+              <svg aria-hidden="true"><use href="#ev-reproduced"/></svg>
+              <span class="stamp-word" data-src="findings[0].level" data-fmt="title">Reproduced</span>
+              <span class="stamp-means">fails the build</span>
             </span>
             <p class="rate">
               <span class="big"><span data-src="findings[0].rate.violations">9</span> of <span data-src="findings[0].rate.bursts">10</span></span>
@@ -929,6 +944,23 @@ footer {
         <p>A route that differs between two one-at-a-time runs (random values, clocks) is listed here and checked with fixed rules only.</p>
       </section>
     </div>
+    <section class="block key" aria-labelledby="h-key">
+      <div class="block-head"><h2 id="h-key">What the evidence words mean</h2></div>
+      <ul>
+        <li>
+          <span class="stamp stamp-lg"><svg aria-hidden="true"><use href="#ev-reproduced"/></svg><span class="stamp-word">Reproduced</span><span class="stamp-means">fails the build</span></span>
+          <p>The data broke in at least 2 bursts. The real database shows it.</p>
+        </li>
+        <li>
+          <span class="stamp stamp-lg"><svg aria-hidden="true"><use href="#ev-suspected"/></svg><span class="stamp-word">Suspected</span><span class="stamp-means">a note, never fails the build</span></span>
+          <p>The SQL looks risky, but no burst broke the data. Read the code yourself.</p>
+        </li>
+        <li>
+          <span class="stamp stamp-lg"><svg aria-hidden="true"><use href="#ev-fix-verified"/></svg><span class="stamp-word">Fix verified</span><span class="stamp-means">passes</span></span>
+          <p>After your change, 50 bursts ran and none broke the data.</p>
+        </li>
+      </ul>
+    </section>
   </main>
 
   <footer>
