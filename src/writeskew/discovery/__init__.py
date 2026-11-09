@@ -5,6 +5,15 @@ from __future__ import annotations
 from writeskew.core.interfaces import Discovery, Sandbox
 from writeskew.core.models import RequestTrace, Route, SeedPlan, Target
 
+from .catalog import (
+    Catalog,
+    CheckConstraint,
+    ColumnInfo,
+    ForeignKey,
+    TableCatalog,
+    UniqueIndex,
+    read_catalog,
+)
 from .dryrun import dry_run
 from .openapi import fetch_openapi, routes_from_openapi
 from .targets import find_targets
@@ -29,10 +38,17 @@ class SqlDiscovery:
 
 
 __all__ = [
+    "Catalog",
+    "CheckConstraint",
+    "ColumnInfo",
     "Discovery",
+    "ForeignKey",
     "SqlDiscovery",
+    "TableCatalog",
+    "UniqueIndex",
     "dry_run",
     "fetch_openapi",
     "find_targets",
+    "read_catalog",
     "routes_from_openapi",
 ]
