@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-E-03: the HTML report template `src/writeskew/output/report/templates/report.html.j2`: one file, the only input is a `ScanReport`, and for the bookshop fixture it renders the same page as the design mock. Also covers clean scans, all four bug classes and all three evidence levels.
 - S2-E-02: the race timeline in the report mock: one lane per buyer on one time axis, the overlap hatched, the code line on hover, focus or tap, and one ordered list so screen readers get time order. Made from `Finding.timeline` by `design/report-mock/timeline.py`.
 - S2-E-01: report visual design: a verdict cell the failure breaks, evidence stamps for Reproduced, Suspected and Fix verified, a difference ledger with plain words for metric names, `file:line` pointers with a copy button and the SQL folded, an A4 print stylesheet, and embedded Atkinson fonts (`design/report-mock/`).
 - S1-B-05: writeskew doctor checks for Docker, Compose v2, egress block with control container, and worker processes (src/writeskew/sandbox/doctor.py, cli.py).
