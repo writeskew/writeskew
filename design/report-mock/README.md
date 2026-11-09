@@ -63,7 +63,7 @@ uv run python design/report-mock/check.py
 | Burst size, identity | `n`, `identity` | "20 requests at once", "20 different users" |
 | Smallest burst | `smallest_n` | "breaks with as few as 2" (hidden when null) |
 | Headline | `headline` | Split at its sentences; "14 orders" underlined with the race hatch |
-| Where | `read_site`, `write_site`, `read_sql`, `write_sql` | File, function, two line numbers, the SQL as is |
+| Where | `read_site`, `write_site`, `read_sql`, `write_sql` | File, function, two line numbers; `file:line` with a copy button; the SQL as is, folded by default |
 | Setup | `boundary[0].table`, `.where`, `.set`, `.reason` | One sentence and the reason |
 | What changed | `differences[]` | Plain names (the rule below); money from paise to rupees; the change is `burst − serial` |
 | The order tally | `differences[0]` | One cell per order; `serial` whole, `burst − serial` broken |
@@ -74,6 +74,10 @@ uv run python design/report-mock/check.py
 | Passed, nondeterministic | `passed`, `nondeterministic` | Count, and a sentence when empty |
 
 The "How to fix" text is copy, not data: it is the limit-overrun fix from task S1-E-03, aimed at the two lines in `read_site` and `write_site`. Its first SQL example is the fixture's `read_sql` with `FOR UPDATE` added.
+
+### Fields left out, and why
+
+From the [audit](../audit.md#what-the-report-should-not-show): `orders.qty.sum` is left out of the comparison because it equals `orders.count` here (it would read as a repeated row), and `books.stock.sum` and `response.codes` are left out because they did not change. All three are still listed under "Everything we measured". `response.codes` is shown as the set it is, with a note, because a set of codes cannot show that 13 more buyers got 201 Created. `timeline[].call_site` is not repeated per event: the where block shows both lines once.
 
 ## Plain words for metric names
 
@@ -90,10 +94,6 @@ The difference table never shows a raw metric name. The names come from `Normali
 | anything else | the raw name, in monospace | Never guess a meaning |
 
 Underscores become spaces, and the first letter is upper case. A `.sum` row is left out of the table when both of its values equal the `.count` row of the same table, because it would read as the same row twice (it stays under "Everything we measured"). The change is always `+` or `−` with the same unit as the row.
-
-### Fields left out, and why
-
-From the [audit](../audit.md#what-the-report-should-not-show): `orders.qty.sum` is left out of the comparison because it equals `orders.count` here (it would read as a repeated row), and `books.stock.sum` and `response.codes` are left out because they did not change. All three are still listed under "Everything we measured". `response.codes` is shown as the set it is, with a note, because a set of codes cannot show that 13 more buyers got 201 Created. `timeline[].call_site` is not repeated per event: the where block shows both lines once.
 
 ## Checked
 

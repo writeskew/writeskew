@@ -482,7 +482,6 @@ h1, h2, h3, p { margin: 0; }
 .gutter .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
 .gutter .what strong { font-size: var(--text-md); line-height: var(--leading-heading); }
 .gutter .what .subtle { font-size: var(--text-sm); }
-.gutter pre { padding: var(--space-3); background: var(--paper-sunken); border-radius: var(--radius-2); color: var(--ink); }
 .gutter pre b { font-weight: var(--weight-bold); }
 .gutter .gap > .ln {
   /* the window in the gutter: hatched from line 23 to line 37 */
@@ -499,6 +498,17 @@ h1, h2, h3, p { margin: 0; }
   border-block: var(--border-hair) dashed var(--failure);
 }
 .gutter .gap p { max-width: 56ch; }
+.pointer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.pointer code { font: var(--weight-bold) var(--text-base) / 1.3 var(--font-mono); overflow-wrap: anywhere; }
+.copy {
+  min-height: 32px; padding: 0 var(--space-3); cursor: pointer;
+  font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); color: var(--ink);
+  background: transparent; border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-2);
+}
+.copy:hover { background: var(--paper-sunken); }
+@media (pointer: coarse) { .copy { min-height: 44px; min-width: 44px; } }
+details.sql pre { margin-top: var(--space-2); padding: var(--space-3); background: var(--paper-sunken); border-radius: var(--radius-2); }
+.where:not(:has(details[open])) .gloss { display: none; }
 .gloss { padding: var(--space-3) var(--space-4); border-top: var(--border-hair) solid var(--rule); font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* 3.4 The evidence rail */
@@ -537,14 +547,14 @@ h1, h2, h3, p { margin: 0; }
 .setup code { white-space: nowrap; }
 
 details.all { border-top: var(--border-hair) solid var(--rule); padding-top: var(--space-3); }
-details.all summary { cursor: pointer; font-size: var(--text-sm); font-weight: var(--weight-bold); min-height: 32px; display: flex; align-items: center; gap: var(--space-2); list-style: none; }
-details.all summary::-webkit-details-marker { display: none; }
-details.all summary::before {
+details:is(.all, .sql) summary { cursor: pointer; font-size: var(--text-sm); font-weight: var(--weight-bold); min-height: 32px; display: flex; align-items: center; gap: var(--space-2); list-style: none; }
+details:is(.all, .sql) summary::-webkit-details-marker { display: none; }
+details:is(.all, .sql) summary::before {
   content: "+"; display: grid; place-items: center; width: 20px; height: 20px; flex: none;
   border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-1);
   font: var(--weight-bold) var(--text-sm) / 1 var(--font-mono);
 }
-details.all[open] summary::before { content: "\2212"; }
+details:is(.all, .sql)[open] summary::before { content: "\2212"; }
 details.all table { width: 100%; border-collapse: collapse; margin-top: var(--space-3); font: var(--text-xs) / 1.4 var(--font-mono); }
 details.all th, details.all td { padding: var(--space-2) 0; text-align: right; border-bottom: var(--border-hair) solid var(--rule); }
 details.all th:first-child, details.all td:first-child { text-align: left; overflow-wrap: anywhere; padding-right: var(--space-2); }
@@ -662,6 +672,7 @@ footer {
   .ledger > table .tally-row td { padding-inline: var(--space-3); }
   .tally { gap: 3px; }
   .tally li { width: 16px; height: 16px; }
+  .pointer code { font-size: var(--text-sm); }
   .card { padding: var(--space-4); }
   .cells { gap: 6px; }
   /* the findings list becomes one card per finding */
@@ -806,7 +817,14 @@ footer {
               <span class="ln" aria-label="Line 23"><span data-src="findings[0].read_site.line">23</span></span>
               <div class="body">
                 <div class="what"><strong>Reads the stock</strong><span class="subtle">every buyer runs this first</span></div>
-                <pre><code data-src="findings[0].read_sql">SELECT books.id, books.title, books.price_paise, books.stock FROM books WHERE books.id = %(pk_1)s</code></pre>
+                <div class="pointer">
+                  <code id="ws-001-read"><span data-src="findings[0].read_site.file">app/checkout.py</span>:<span data-src="findings[0].read_site.line">23</span></code>
+                  <button class="copy" type="button" data-copy="ws-001-read" aria-label="Copy the file and line of the read">Copy</button>
+                </div>
+                <details class="sql">
+                  <summary>The SQL</summary>
+                  <pre><code data-src="findings[0].read_sql">SELECT books.id, books.title, books.price_paise, books.stock FROM books WHERE books.id = %(pk_1)s</code></pre>
+                </details>
               </div>
             </li>
             <li class="gap">
@@ -820,7 +838,14 @@ footer {
               <span class="ln" aria-label="Line 37"><span data-src="findings[0].write_site.line">37</span></span>
               <div class="body">
                 <div class="what"><strong>Saves the new stock</strong><span class="subtle">the UPDATE is sent at commit</span></div>
-                <pre><code data-src="findings[0].write_sql">UPDATE books SET stock=%(stock)s WHERE books.id = %(books_id)s</code></pre>
+                <div class="pointer">
+                  <code id="ws-001-write"><span data-src="findings[0].write_site.file">app/checkout.py</span>:<span data-src="findings[0].write_site.line">37</span></code>
+                  <button class="copy" type="button" data-copy="ws-001-write" aria-label="Copy the file and line of the save">Copy</button>
+                </div>
+                <details class="sql">
+                  <summary>The SQL</summary>
+                  <pre><code data-src="findings[0].write_sql">UPDATE books SET stock=%(stock)s WHERE books.id = %(books_id)s</code></pre>
+                </details>
               </div>
             </li>
           </ol>
@@ -1016,11 +1041,11 @@ footer {
     const text = pre.textContent.replace(/^\$\s*/, "").trim();
     try {
       await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied"; status.textContent = "Command copied.";
+      btn.textContent = "Copied"; status.textContent = text + " copied.";
     } catch {
       const r = document.createRange(); r.selectNodeContents(pre);
       const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      btn.textContent = "Selected"; status.textContent = "Command selected. Press Ctrl or Cmd and C to copy.";
+      btn.textContent = "Selected"; status.textContent = "Selected. Press Ctrl or Cmd and C to copy.";
     }
     setTimeout(() => { btn.textContent = "Copy"; }, 1600);
   }));
