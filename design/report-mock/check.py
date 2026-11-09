@@ -2,13 +2,14 @@
 
     uv run python design/report-mock/check.py
 
-Three checks, exit 1 if any fails:
+Four checks, exit 1 if any fails:
 
 1. Every element with a ``data-src`` attribute shows exactly the fixture value at that path
    (after the ``data-fmt`` formatting below). This is how "no invented numbers" is proved.
 2. The tokens pasted into the page are identical to design/tokens.css.
 3. Nothing in the file points outside it: no http(s) or protocol-relative URL, no src or
    href other than an in-page anchor, no @import, no url() other than data:.
+4. The drawn cells count what the fixture counts: the burst cells and the order tally.
 
 Paths: ``findings[0].rate.violations``. A bracket with a number is a list index (``[-1]`` is
 the last); any other bracket is a dict key, for metric names with dots:
@@ -140,6 +141,8 @@ def fmt(value: Any, how: str | None) -> str:
         return ", ".join(str(v) for v in value)
     if how == "delta":
         return str(value["burst"] - value["serial"])
+    if how == "delta_rupees":
+        return fmt(value["burst"] - value["serial"], "rupees")
     if how == "buyers":
         return str(len({e["request"] for e in value}))
     raise ValueError(f"unknown data-fmt {how!r}")
@@ -194,11 +197,37 @@ def check_offline(html: str, refs: list[str]) -> list[str]:
     return errors
 
 
+def _count(html: str, ol_class: str, li_class: str) -> int:
+    m = re.search(rf'<ol class="{ol_class}"[^>]*>(.*?)</ol>', html, re.S)
+    return len(re.findall(rf'<li class="{li_class}">', m.group(1))) if m else -1
+
+
+def check_cells(html: str, report: dict[str, Any]) -> list[str]:
+    f = report["findings"][0]
+    orders = f["differences"][0]
+    want = {
+        ("cells", "broke"): f["rate"]["violations"],
+        ("cells", "held"): f["rate"]["bursts"] - f["rate"]["violations"],
+        ("tally", "ok"): orders["serial"],
+        ("tally", "broke"): orders["burst"] - orders["serial"],
+    }
+    return [
+        f"{ol} cells of class {li}: page has {_count(html, ol, li)}, fixture says {n}"
+        for (ol, li), n in want.items()
+        if _count(html, ol, li) != n
+    ]
+
+
 def main() -> int:
     html = PAGE.read_text()
     report = json.loads(FIXTURE.read_text())
     field_errors, n, refs = check_fields(html, report)
-    errors = field_errors + check_tokens(html) + check_offline(html, refs)
+    errors = (
+        field_errors
+        + check_tokens(html)
+        + check_offline(html, refs)
+        + check_cells(html, report)
+    )
     for e in errors:
         print("FAIL", e)
     if errors:
@@ -206,6 +235,7 @@ def main() -> int:
     print(f"OK  {n} values match {FIXTURE.relative_to(ROOT)}")
     print("OK  tokens identical to design/tokens.css")
     print("OK  no reference outside the file")
+    print("OK  drawn cells match the fixture counts")
     return 0
 
 

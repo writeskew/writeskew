@@ -410,10 +410,11 @@ h1, h2, h3, p { margin: 0; }
 .case {
   display: grid; gap: var(--space-8);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "headline" "where" "rail" "timeline" "why" "fix" "test";
+  grid-template-areas: "headline" "where" "ledger" "rail" "timeline" "why" "fix" "test";
 }
 .case > .headline { grid-area: headline; }
 .case > .where { grid-area: where; }
+.case > .ledger { grid-area: ledger; }
 .case > .rail { grid-area: rail; }
 .case > .timeline { grid-area: timeline; }
 .case > .why { grid-area: why; }
@@ -435,6 +436,27 @@ h1, h2, h3, p { margin: 0; }
   content: ""; position: absolute; left: 0; right: 0.3em; bottom: -0.04em; height: 0.16em;
   background: var(--race-hatch);
 }
+
+/* 3.4 What changed: a ledger. "At once" is the washed column; the change is the last word. */
+.ledger { border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-3); background: var(--paper-raised); overflow: hidden; }
+.ledger-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: var(--border-hair) solid var(--rule); font-size: var(--text-sm); }
+.ledger table:first-of-type { width: 100%; border-collapse: collapse; }
+.ledger > table th, .ledger > table td { padding: var(--space-3) var(--space-4); text-align: right; vertical-align: baseline; border-bottom: var(--border-hair) solid var(--rule); }
+.ledger > table th:first-child { text-align: left; padding-right: var(--space-2); }
+.ledger > table thead th { font: var(--weight-bold) var(--text-xs) / 1.25 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-subtle); vertical-align: bottom; border-bottom-color: var(--rule-strong); }
+.ledger > table tbody th { font-weight: var(--weight-bold); }
+.ledger > table td { color: var(--ink-muted); font-size: var(--text-md); line-height: 1.1; white-space: nowrap; }
+.ledger > table .once { background: var(--failure-wash); color: var(--ink); }
+.ledger > table td.once { font-size: var(--text-lg); font-weight: var(--weight-heavy); letter-spacing: var(--tracking-display); }
+.ledger > table td.chg { color: var(--ink); font-weight: var(--weight-heavy); border-left: var(--border-rule) solid var(--ink); }
+.ledger > table thead th:last-child { border-left: var(--border-rule) solid var(--ink); }
+.ledger > table .tally-row td { text-align: left; white-space: normal; font-size: var(--text-xs); padding-top: var(--space-3); line-height: 1.4; }
+.tally { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.tally li { position: relative; width: 18px; height: 18px; border-radius: var(--radius-cell); }
+.tally .ok { background: var(--ink); }
+.tally .broke { background: var(--failure); }
+.tally .broke::before { content: ""; position: absolute; left: 50%; top: -1px; width: 34%; height: 54%; background: var(--paper-raised); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); }
+.ledger details.all { border-top: 0; padding: var(--space-2) var(--space-4) var(--space-3); }
 
 /* 3.3 Where: the file as a gutter, the race window hatched between two lines. */
 .where {
@@ -508,20 +530,6 @@ h1, h2, h3, p { margin: 0; }
 .card p { font-size: var(--text-sm); }
 .smallest { padding-top: var(--space-4); border-top: var(--border-hair) solid var(--rule); }
 .smallest strong { font-size: var(--text-md); }
-
-.compare { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.compare caption { text-align: left; padding-bottom: var(--space-3); }
-.compare th, .compare td { padding: var(--space-3) 0; border-bottom: var(--border-hair) solid var(--rule); text-align: right; vertical-align: baseline; }
-.compare thead th { font: var(--weight-bold) var(--text-xs) / 1.2 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-subtle); border-bottom-color: var(--rule-strong); }
-.compare th:first-child, .compare td:first-child { text-align: left; }
-.compare tbody th { font-weight: var(--weight-bold); }
-.compare .one { color: var(--ink-muted); padding-right: var(--space-4); }
-.compare .once { font: var(--weight-heavy) var(--text-md) / 1 var(--font-sans); }
-.compare .extra { display: block; margin-top: var(--space-1); font: var(--weight-bold) var(--text-xs) / 1.2 var(--font-sans); color: var(--ink); }
-.compare .extra::before {
-  content: ""; display: inline-block; width: 1.2em; height: 0.5em; margin-right: var(--space-1);
-  background: var(--race-hatch); vertical-align: 0.05em;
-}
 
 .setup dl { margin: 0; display: grid; gap: var(--space-3); }
 .setup dt { font: var(--weight-bold) var(--text-xs) / 1.2 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--ink-subtle); }
@@ -614,6 +622,7 @@ footer {
     grid-template-areas:
       "headline rail"
       "where    rail"
+      "ledger   rail"
       "timeline rail"
       "why      rail"
       "fix      rail"
@@ -646,6 +655,13 @@ footer {
   .gutter > li { grid-template-columns: 3.25rem minmax(0, 1fr); }
   .gutter .ln { font-size: var(--text-md); padding-right: var(--space-2); }
   .gutter .gap > .ln span { padding-right: var(--space-3); }
+  .ledger > table th, .ledger > table td { padding-inline: var(--space-2); }
+  .ledger > table th:first-child { padding-left: var(--space-3); }
+  .ledger > table td { font-size: var(--text-base); }
+  .ledger > table td.once { font-size: var(--text-md); }
+  .ledger > table .tally-row td { padding-inline: var(--space-3); }
+  .tally { gap: 3px; }
+  .tally li { width: 16px; height: 16px; }
   .card { padding: var(--space-4); }
   .cells { gap: 6px; }
   /* the findings list becomes one card per finding */
@@ -811,7 +827,53 @@ footer {
           <p class="gloss"><code>%(…)s</code> is a value filled in at run time.</p>
         </section>
 
-        <!-- 3.4 Evidence rail -->
+        <!-- 3.4 What changed: the difference table -->
+        <section class="ledger" aria-labelledby="ws-001-ledger">
+          <div class="ledger-head">
+            <span class="label" id="ws-001-ledger">What changed</span>
+            <span class="muted">Same requests, same starting data.</span>
+          </div>
+          <table>
+            <caption class="visually-hidden">The same requests sent one at a time and at once</caption>
+            <thead><tr><th scope="col">What we counted</th><th scope="col">One at a time</th><th scope="col" class="once">At once</th><th scope="col">Change</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row">Orders created</th>
+                <td data-src="findings[0].differences[0].serial">1</td>
+                <td class="once" data-src="findings[0].differences[0].burst">14</td>
+                <td class="chg">+<span data-src="findings[0].differences[0]" data-fmt="delta">13</span></td>
+              </tr>
+              <tr class="tally-row" aria-hidden="true">
+                <td colspan="4">
+                  <ol class="tally"><li class="ok"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li><li class="broke"></li></ol>
+                  <span class="muted">One cell is one order. The broken ones should not exist.</span>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Money in orders</th>
+                <td data-src="findings[0].differences[2].serial" data-fmt="rupees">₹599</td>
+                <td class="once" data-src="findings[0].differences[2].burst" data-fmt="rupees">₹8,386</td>
+                <td class="chg">+<span data-src="findings[0].differences[2]" data-fmt="delta_rupees">₹7,787</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <details class="all">
+            <summary>Everything we measured</summary>
+            <table>
+              <thead><tr><th scope="col">Metric</th><th scope="col">One at a time</th><th scope="col">Worst burst</th></tr></thead>
+              <tbody>
+                <tr><td>orders.count</td><td data-src="findings[0].serial.metrics[orders.count]">1</td><td data-src="findings[0].worst_burst.metrics[orders.count]">14</td></tr>
+                <tr><td>orders.qty.sum</td><td data-src="findings[0].serial.metrics[orders.qty.sum]">1</td><td data-src="findings[0].worst_burst.metrics[orders.qty.sum]">14</td></tr>
+                <tr><td>orders.total_paise.sum</td><td data-src="findings[0].serial.metrics[orders.total_paise.sum]">59900</td><td data-src="findings[0].worst_burst.metrics[orders.total_paise.sum]">838600</td></tr>
+                <tr><td>books.stock.sum</td><td data-src="findings[0].serial.metrics[books.stock.sum]">17</td><td data-src="findings[0].worst_burst.metrics[books.stock.sum]">17</td></tr>
+                <tr><td>response.codes</td><td data-src="findings[0].serial.metrics[response.codes]" data-fmt="list">201, 409</td><td data-src="findings[0].worst_burst.metrics[response.codes]" data-fmt="list">201, 409</td></tr>
+              </tbody>
+            </table>
+            <p><code>books.stock.sum</code> adds up every book, not only book 7. <code>response.codes</code> is the set of codes seen, not a count per code, so it looks the same in both runs.</p>
+          </details>
+        </section>
+
+        <!-- 3.5 Evidence rail -->
         <aside class="rail" aria-label="Evidence for WS-001">
           <div class="card">
             <span class="stamp stamp-lg">
@@ -834,39 +896,6 @@ footer {
             <p class="smallest">It breaks with as few as <strong data-src="findings[0].smallest_n">2</strong> buyers at once.</p>
           </div>
 
-          <div class="card">
-            <table class="compare">
-              <caption class="label">One at a time vs at once</caption>
-              <thead><tr><th scope="col"><span class="visually-hidden">Measure</span></th><th scope="col">One at a time</th><th scope="col">At once</th></tr></thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Orders</th>
-                  <td class="one" data-src="findings[0].differences[0].serial">1</td>
-                  <td class="once"><span data-src="findings[0].differences[0].burst">14</span><span class="extra"><span data-src="findings[0].differences[0]" data-fmt="delta">13</span> extra</span></td>
-                </tr>
-                <tr>
-                  <th scope="row">Money taken</th>
-                  <td class="one" data-src="findings[0].differences[2].serial" data-fmt="rupees">₹599</td>
-                  <td class="once" data-src="findings[0].differences[2].burst" data-fmt="rupees">₹8,386</td>
-                </tr>
-              </tbody>
-            </table>
-            <details class="all">
-              <summary>Everything we measured</summary>
-              <table>
-                <thead><tr><th scope="col">Metric</th><th scope="col">One at a time</th><th scope="col">Worst burst</th></tr></thead>
-                <tbody>
-                  <tr><td>orders.count</td><td data-src="findings[0].serial.metrics[orders.count]">1</td><td data-src="findings[0].worst_burst.metrics[orders.count]">14</td></tr>
-                  <tr><td>orders.qty.sum</td><td data-src="findings[0].serial.metrics[orders.qty.sum]">1</td><td data-src="findings[0].worst_burst.metrics[orders.qty.sum]">14</td></tr>
-                  <tr><td>orders.total_paise.sum</td><td data-src="findings[0].serial.metrics[orders.total_paise.sum]">59900</td><td data-src="findings[0].worst_burst.metrics[orders.total_paise.sum]">838600</td></tr>
-                  <tr><td>books.stock.sum</td><td data-src="findings[0].serial.metrics[books.stock.sum]">17</td><td data-src="findings[0].worst_burst.metrics[books.stock.sum]">17</td></tr>
-                  <tr><td>response.codes</td><td data-src="findings[0].serial.metrics[response.codes]" data-fmt="list">201, 409</td><td data-src="findings[0].worst_burst.metrics[response.codes]" data-fmt="list">201, 409</td></tr>
-                </tbody>
-              </table>
-              <p><code>books.stock.sum</code> adds up every book, not only book 7. <code>response.codes</code> is the set of codes seen, not a count per code, so it looks the same in both runs.</p>
-            </details>
-          </div>
-
           <div class="card setup">
             <span class="label">Set up before every run</span>
             <dl>
@@ -882,7 +911,7 @@ footer {
           </div>
         </aside>
 
-        <!-- 3.5 Timeline: placeholder -->
+        <!-- 3.6 Timeline: placeholder -->
         <figure class="timeline" aria-labelledby="ws-001-tl">
           <div class="ph-head">
             <span class="label" id="ws-001-tl">The race, on one time axis</span>
@@ -895,13 +924,13 @@ footer {
           <figcaption><span data-src="findings[0].timeline" data-fmt="len">8</span> events from <span data-src="findings[0].timeline" data-fmt="buyers">2</span> buyers, from <span data-src="findings[0].timeline[0].t_ms">0.0</span> to <span data-src="findings[0].timeline[-1].t_ms">3.3</span> ms after the first read.</figcaption>
         </figure>
 
-        <!-- 3.6 Why -->
+        <!-- 3.7 Why -->
         <section class="prose why" aria-labelledby="ws-001-why">
           <h3 id="ws-001-why">Why it happens</h3>
           <p data-src="findings[0].explanation">Buyer A and buyer B both read stock = 1 before either one saved. Each one saw enough stock, so each one created an order. One copy was sold twice. Stock still shows 0, so the stock column hides the bug: only the order count shows it.</p>
         </section>
 
-        <!-- 3.7 How to fix -->
+        <!-- 3.8 How to fix -->
         <section class="prose fix" aria-labelledby="ws-001-fix">
           <h3 id="ws-001-fix">How to fix it</h3>
           <ol class="fixes">
@@ -918,7 +947,7 @@ footer {
           </ol>
         </section>
 
-        <!-- 3.8 The test -->
+        <!-- 3.9 The test -->
         <section class="test" aria-labelledby="ws-001-test">
           <h3 id="ws-001-test">The failing test</h3>
           <p class="muted">writeskew wrote a pytest test that fails while the race is there. Run it after your fix: it should pass.</p>
