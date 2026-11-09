@@ -2,7 +2,7 @@
 
     uv run python design/report-mock/check.py
 
-Four checks, exit 1 if any fails:
+Five checks, exit 1 if any fails:
 
 1. Every element with a ``data-src`` attribute shows exactly the fixture value at that path
    (after the ``data-fmt`` formatting below). This is how "no invented numbers" is proved.
@@ -10,6 +10,7 @@ Four checks, exit 1 if any fails:
 3. Nothing in the file points outside it: no http(s) or protocol-relative URL, no src or
    href other than an in-page anchor, no @import, no url() other than data:.
 4. The drawn cells count what the fixture counts: the burst cells and the order tally.
+5. The fonts are embedded (every @font-face is a real base64 woff2) and the page stays small.
 
 Paths: ``findings[0].rate.violations``. A bracket with a number is a list index (``[-1]`` is
 the last); any other bracket is a dict key, for metric names with dots:
@@ -20,6 +21,7 @@ report derives from the fixture: ``@exit_code`` (ScanReport.exit_code) and
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import sys
@@ -33,6 +35,7 @@ ROOT = HERE.parents[1]
 PAGE = HERE / "index.html"
 FIXTURE = ROOT / "tests" / "fixtures" / "scan_report_bookshop.json"
 TOKENS = ROOT / "design" / "tokens.css"
+MAX_PAGE_BYTES = 150_000
 
 VOID = {
     "area",
@@ -218,6 +221,21 @@ def check_cells(html: str, report: dict[str, Any]) -> list[str]:
     ]
 
 
+def check_fonts(html: str) -> list[str]:
+    faces = re.findall(r"@font-face\{[^}]*\}", html)
+    if not faces:
+        return ["no @font-face: run design/report-mock/fonts.py"]
+    errors = []
+    for rule in faces:
+        m = re.search(r"url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)", rule)
+        if not m or base64.b64decode(m.group(1))[:4] != b"wOF2":
+            errors.append(f"not an embedded woff2: {rule[:70]}")
+    size = len(html.encode())
+    if size > MAX_PAGE_BYTES:
+        errors.append(f"page is {size} bytes, the budget is {MAX_PAGE_BYTES}")
+    return errors
+
+
 def main() -> int:
     html = PAGE.read_text()
     report = json.loads(FIXTURE.read_text())
@@ -227,6 +245,7 @@ def main() -> int:
         + check_tokens(html)
         + check_offline(html, refs)
         + check_cells(html, report)
+        + check_fonts(html)
     )
     for e in errors:
         print("FAIL", e)
@@ -236,6 +255,7 @@ def main() -> int:
     print("OK  tokens identical to design/tokens.css")
     print("OK  no reference outside the file")
     print("OK  drawn cells match the fixture counts")
+    print(f"OK  fonts embedded, page is {len(html.encode())} bytes")
     return 0
 
 
