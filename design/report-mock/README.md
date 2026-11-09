@@ -95,6 +95,10 @@ The difference table never shows a raw metric name. The names come from `Normali
 
 Underscores become spaces, and the first letter is upper case. A `.sum` row is left out of the table when both of its values equal the `.count` row of the same table, because it would read as the same row twice (it stays under "Everything we measured"). The change is always `+` or `−` with the same unit as the row.
 
+## Printing
+
+The report prints on A4 in one column: the summary on the first page, then each finding from the top of a new page. It always prints as light ink on white, also when the screen is dark, and it still works with "print backgrounds" off: the verdict cell becomes an outline, and the drawn marks (burst cells, order tally, race hatch) are kept with `print-color-adjust: exact`. Buttons are hidden and every fold opens, so the SQL and "Everything we measured" are on paper. Tables, code blocks and cards do not break across a page.
+
 ## Checked
 
 Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested: no other request was made. The fonts fall back to the system stack. Embedding an Atkinson Hyperlegible subset as base64 `woff2` is task S2-E-01.

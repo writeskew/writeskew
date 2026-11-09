@@ -689,10 +689,61 @@ footer {
   .cmd button { border-left: 0; border-top: var(--border-hair) solid var(--rule-strong); min-height: 44px; }
 }
 
+/* ---------- Print: A4, one column, light ink on white, nothing cut ---------- */
+@page { size: A4; margin: 14mm 13mm; }
 @media print {
-  .theme, .skip, .cmd button { display: none; }
-  .case > .rail { position: static; }
-  details.all { display: block; }
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    color-scheme: light;
+    --paper: #FFFFFF; --paper-raised: #FFFFFF; --paper-sunken: #EEEAE2;
+    --rule: #DDD7CC; --rule-strong: #80786B;
+    --ink: #1A1D21; --ink-muted: #57524A; --ink-subtle: #6B655B;
+    --failure: #D93D57; --pass: #08716B;
+    --failure-wash: #F5E5E2; --pass-wash: #E4EAE4;
+    --failure-solid: #B02842; --pass-solid: #08716B; --on-solid: #F7F4EE;
+  }
+  html { font-size: 87.5%; }
+  .page { max-width: none; padding: 0; }
+
+  /* Things you cannot press on paper. */
+  .theme, .skip, .cmd button, .copy, details > summary::before { display: none !important; }
+  details::details-content { content-visibility: visible; display: block; }
+  details > summary { min-height: 0; }
+
+  /* Drawn marks are background colours: keep them even with "print backgrounds" off. */
+  .tally li, .tally li::before, .cells li, .cells li::before, .cells-key i,
+  .gutter .gap > .ln::after, .funnel li.hit::after, .headline .hit::after,
+  .lane .track::before, .ledger > table .once, .gutter .gap > .body {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  /* The verdict cell saves toner: an outline, ink on paper, and the wedge still breaks it. */
+  .verdict { background: none; color: var(--ink); border: var(--border-rule) solid var(--ink); }
+  .verdict .exit { border-color: var(--ink); }
+  .funnel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .funnel li:nth-child(3)::before { display: block; }
+  .facts { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 0.6fr); }
+
+  /* Every finding starts on a new page, in one column. */
+  .finding { break-before: page; padding-top: 0; }
+  .case-head { align-items: flex-end; }
+  .case-id { margin-bottom: 0; padding: 0; background: none; color: var(--ink); font-weight: var(--weight-heavy); }
+  .case-class { margin-left: auto; width: auto; }
+  .case {
+    grid-template-columns: minmax(0, 1fr); gap: var(--space-6);
+    grid-template-areas: "headline" "where" "ledger" "rail" "timeline" "why" "fix" "test";
+  }
+  .case > .rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rail .setup { grid-column: auto; align-content: start; }
+  .others { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .key ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Nothing cut across a page edge. */
+  .summary, .where, .gutter > li, .ledger, .card, .timeline, .why, .fixes li, .test, .other, .key, tr, pre {
+    break-inside: avoid;
+  }
+  thead { display: table-header-group; }
+  h2, h3, .block-head, .case-head { break-after: avoid; }
+  a { text-decoration: none; }
 }
 </style>
 </head>
@@ -1049,6 +1100,14 @@ footer {
     }
     setTimeout(() => { btn.textContent = "Copy"; }, 1600);
   }));
+
+  // Print: every fold is open on paper, and closed again afterwards.
+  let opened = [];
+  addEventListener("beforeprint", () => {
+    opened = [...document.querySelectorAll("details:not([open])")];
+    opened.forEach((d) => { d.open = true; });
+  });
+  addEventListener("afterprint", () => opened.forEach((d) => { d.open = false; }));
 
   document.body.dataset.ready = "1";
 })();
