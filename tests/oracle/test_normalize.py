@@ -6,7 +6,13 @@ from decimal import Decimal
 
 import pytest
 
-from writeskew.oracle.normalize import Column, response_codes, summable, to_number
+from writeskew.oracle.normalize import (
+    Column,
+    dupe_counted,
+    response_codes,
+    summable,
+    to_number,
+)
 
 SERIAL_DEFAULT = "nextval('orders_id_seq'::regclass)"
 
@@ -17,8 +23,9 @@ def col(
     is_key: bool = False,
     is_identity: bool = False,
     default: str | None = None,
+    is_unique: bool = False,
 ) -> Column:
-    return Column("orders", "c", type_name, is_key, is_identity, default)
+    return Column("orders", "c", type_name, is_key, is_identity, default, is_unique)
 
 
 @pytest.mark.parametrize(
@@ -46,6 +53,27 @@ def test_only_numeric_columns_that_are_not_keys_or_generated_ids_are_summed(
     column: Column, want: bool
 ) -> None:
     assert summable(column) is want
+
+
+@pytest.mark.parametrize(
+    ("column", "want"),
+    [
+        pytest.param(col("text"), True, id="text"),
+        pytest.param(col("varchar"), True, id="varchar"),
+        pytest.param(col("bpchar"), True, id="char(n)"),
+        pytest.param(col("citext"), True, id="citext"),
+        pytest.param(col("varchar", is_unique=True), False, id="unique"),
+        pytest.param(col("varchar", is_key=True), False, id="text key"),
+        pytest.param(col("int4"), False, id="integer, until lane A's catalog"),
+        pytest.param(col("timestamp"), False, id="timestamp"),
+        pytest.param(col("uuid"), False, id="uuid"),
+        pytest.param(col("bool"), False, id="boolean"),
+    ],
+)
+def test_duplicates_are_counted_in_text_columns_without_a_key_or_unique_rule(
+    column: Column, want: bool
+) -> None:
+    assert dupe_counted(column) is want
 
 
 def test_response_codes_are_a_sorted_set() -> None:

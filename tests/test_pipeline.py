@@ -135,21 +135,26 @@ Key = tuple[IdentityMode, int]  # (identity mode, copies per burst)
 
 
 class FakeExecutor:
-    """Serial runs leave SERIAL. Bursts leave the states scripted per (identity, N) in turn,
-    or the `steady` state for that key on every burst (warm-ups included), else SERIAL."""
+    """Serial runs leave the states scripted in `serials` per (identity, N) in turn, else
+    SERIAL. Bursts leave the states scripted per (identity, N) in turn, or the `steady` state
+    for that key on every burst (warm-ups included), else SERIAL."""
 
     def __init__(
         self,
         script: dict[Key, list[NormalizedState]],
         steady: dict[Key, NormalizedState] | None = None,
+        serials: dict[Key, list[NormalizedState]] | None = None,
     ) -> None:
         self._script = {k: list(v) for k, v in script.items()}
         self._steady = steady or {}
+        self._serials = {k: list(v) for k, v in (serials or {}).items()}
         self.calls: list[str] = []
         self.copies: list[list[HttpRequest]] = []
 
     def serial(self, sandbox: FakeSandbox, copies: list[HttpRequest]) -> Run:
-        return self._run(RunKind.SERIAL, sandbox, copies, SERIAL)
+        assert sandbox.plan is not None
+        scripted = self._serials.get((sandbox.plan.identity, len(copies)), [])
+        return self._run(RunKind.SERIAL, sandbox, copies, scripted.pop(0) if scripted else SERIAL)
 
     def burst(self, sandbox: FakeSandbox, copies: list[HttpRequest]) -> Run:
         assert sandbox.plan is not None
@@ -275,7 +280,7 @@ def test_runs_start_from_clean_seeded_data_and_leave_it_clean() -> None:
         "restore",  # the impact burst, chosen mode
         "down",
     ]
-    # Per mode: 3 warm-up bursts of 20, the serial run, then 2-copy bursts. Impact: 20 and 20.
+    # Per mode: 3 warm-up bursts of 20, the serial runs, then 2-copy bursts. Impact: 20, 20.
     assert executor.calls[:4] == ["burst same-user x20"] * 3 + ["serial same-user x2"]
     assert executor.calls[-2:] == ["serial many-users x20", "burst many-users x20"]
 
@@ -285,6 +290,28 @@ def test_a_clean_route_passes_and_is_not_a_finding() -> None:
     assert report.findings == []
     assert report.passed == ["POST /checkout"]
     assert report.exit_code == 0
+
+
+def test_a_route_that_changes_its_own_result_is_nondeterministic_not_a_finding() -> None:
+    """FR-14 (S2-C-01): the two one-at-a-time runs differ, as `/lottery`'s random prize
+    does. The route is listed as nondeterministic, no detection burst is sent, and the
+    other identity mode is not tried, even though every burst would differ."""
+    executor = FakeExecutor(
+        {}, steady={(SAME, 2): TWO_ORDERS}, serials={(SAME, 2): [SERIAL, TWO_ORDERS]}
+    )
+    report = run_scan(executor)
+    assert report.findings == []
+    assert report.passed == []
+    assert report.nondeterministic == ["POST /checkout"]
+    assert report.exit_code == 0
+    assert executor.calls == ["burst same-user x20"] * 3 + ["serial same-user x2"] * 2
+
+
+def test_runs_check_for_nondeterminism_before_the_detection_bursts() -> None:
+    executor = FakeExecutor(OVERSELL, IMPACT)
+    report = run_scan(executor)
+    assert report.nondeterministic == []
+    assert executor.calls[3:6] == ["serial same-user x2"] * 2 + ["burst same-user x2"]
 
 
 def test_one_violation_is_suspected_and_runs_no_impact_burst() -> None:
