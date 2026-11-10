@@ -48,17 +48,25 @@ TWO_BUYERS = [buyer(1), buyer(2)]
 
 
 class FakeExecutor:
-    """Serial runs leave OK; burst runs leave the scripted states, in order."""
+    """Serial runs leave the scripted `serials` in order, then OK; burst runs leave the
+    scripted states, in order."""
 
-    def __init__(self, bursts: Iterable[NormalizedState], *, warm_ups: int = 0) -> None:
+    def __init__(
+        self,
+        bursts: Iterable[NormalizedState],
+        *,
+        warm_ups: int = 0,
+        serials: Iterable[NormalizedState] = (),
+    ) -> None:
         self._bursts = list(bursts)
+        self._serials = list(serials)
         self._warm_ups = warm_ups
         self.calls: list[tuple[str, list[HttpRequest]]] = []
 
     def serial(self, sandbox: object, copies: list[HttpRequest]) -> Run:
         assert sandbox is SANDBOX
         self.calls.append(("serial", copies))
-        return _run(RunKind.SERIAL, copies, OK)
+        return _run(RunKind.SERIAL, copies, self._serials.pop(0) if self._serials else OK)
 
     def burst(self, sandbox: object, copies: list[HttpRequest]) -> Run:
         assert sandbox is SANDBOX
@@ -88,24 +96,24 @@ NO_WARM_UP = {"warm_up_rounds": 0}
 
 def test_detection_stops_at_the_second_violation() -> None:
     executor = FakeExecutor([OK, orders(2), OK, orders(2), OK, OK])
-    rate, worst, runs = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
+    rate, worst, runs, _ = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
     assert rate == Rate(violations=2, bursts=4)
     assert worst == orders(2)
-    assert executor.kinds == ["serial x2"] + ["burst x2"] * 4
-    assert [r.kind for r in runs] == [RunKind.SERIAL] + [RunKind.BURST] * 4
+    assert executor.kinds == ["serial x2"] * 2 + ["burst x2"] * 4
+    assert [r.kind for r in runs] == [RunKind.SERIAL] * 2 + [RunKind.BURST] * 4
 
 
 def test_without_a_stop_every_burst_runs_and_counts() -> None:
     executor = FakeExecutor([orders(2), OK, orders(2), orders(2), OK])
     policy = BurstPolicy(max_bursts=5, stop_at=None, **NO_WARM_UP)
-    rate, _, runs = run_target(SANDBOX, executor, TWO_BUYERS, policy)
+    rate, _, runs, _ = run_target(SANDBOX, executor, TWO_BUYERS, policy)
     assert rate == Rate(violations=3, bursts=5)
-    assert len(runs) == 6
+    assert len(runs) == 7
 
 
 def test_a_clean_route_runs_every_burst_and_has_no_worst_state() -> None:
     executor = FakeExecutor([OK] * 10)
-    rate, worst, _ = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
+    rate, worst, _, _ = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
     assert rate == Rate(violations=0, bursts=10)
     assert worst is None
 
@@ -113,7 +121,7 @@ def test_a_clean_route_runs_every_burst_and_has_no_worst_state() -> None:
 def test_the_worst_state_is_the_burst_with_the_biggest_count_difference() -> None:
     executor = FakeExecutor([orders(3), orders(14), orders(5)])
     policy = BurstPolicy(max_bursts=3, stop_at=None, **NO_WARM_UP)
-    _, worst, _ = run_target(SANDBOX, executor, TWO_BUYERS, policy)
+    _, worst, _, _ = run_target(SANDBOX, executor, TWO_BUYERS, policy)
     assert worst == orders(14)
 
 
@@ -122,20 +130,51 @@ def test_warm_up_bursts_go_first_through_the_route_and_are_not_counted() -> None
     so it sends as many copies as the largest burst, cycling through the given identities."""
     executor = FakeExecutor([orders(2), orders(2)], warm_ups=3)
     policy = BurstPolicy(warm_up_rounds=3, warm_up_copies=20)
-    rate, _, runs = run_target(SANDBOX, executor, TWO_BUYERS, policy)
-    assert executor.kinds == ["burst x20"] * 3 + ["serial x2", "burst x2", "burst x2"]
+    rate, _, runs, _ = run_target(SANDBOX, executor, TWO_BUYERS, policy)
+    assert executor.kinds == ["burst x20"] * 3 + ["serial x2"] * 2 + ["burst x2"] * 2
     assert executor.calls[0][1] == TWO_BUYERS * 10
     assert rate == Rate(violations=2, bursts=2)
-    assert len(runs) == 3
+    assert len(runs) == 4
 
 
 def test_the_impact_policy_is_one_burst_after_its_own_serial_run() -> None:
     twenty = [buyer(u) for u in range(1, 21)]
     executor = FakeExecutor([orders(14)])
-    rate, worst, _ = run_target(SANDBOX, executor, twenty, IMPACT)
+    rate, worst, _, _ = run_target(SANDBOX, executor, twenty, IMPACT)
     assert executor.kinds == ["serial x20", "burst x20"]
     assert rate == Rate(violations=1, bursts=1)
     assert worst == orders(14)
+
+
+def test_two_one_at_a_time_runs_that_differ_make_the_route_nondeterministic() -> None:
+    """FR-14: a route like `/lottery` changes its own result. No burst is sent, so no
+    violation can be counted against it."""
+    prize = NormalizedState(metrics={"draws.prize.sum": 10, "response.codes": [201]})
+    no_prize = NormalizedState(metrics={"draws.prize.sum": 0, "response.codes": [201]})
+    executor = FakeExecutor([orders(2)] * 10, serials=[prize, no_prize])
+    result = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
+    assert result.nondeterministic
+    assert result.rate == Rate(violations=0, bursts=0)
+    assert result.worst is None
+    assert executor.kinds == ["serial x2"] * 2
+    assert [r.state for r in result.runs] == [prize, no_prize]
+
+
+def test_two_equal_one_at_a_time_runs_are_deterministic() -> None:
+    executor = FakeExecutor([OK] * 10)
+    result = run_target(SANDBOX, executor, TWO_BUYERS, BurstPolicy(**NO_WARM_UP))
+    assert not result.nondeterministic
+
+
+def test_the_baseline_runs_twice_by_default_but_once_for_the_impact_burst() -> None:
+    assert BurstPolicy().baseline_runs == 2
+    assert detection_policy(ScanSection()).baseline_runs == 2
+    assert IMPACT.baseline_runs == 1
+
+
+def test_run_target_needs_at_least_one_one_at_a_time_run() -> None:
+    with pytest.raises(ValueError, match="at least one one-at-a-time run"):
+        run_target(SANDBOX, FakeExecutor([]), TWO_BUYERS, BurstPolicy(baseline_runs=0))
 
 
 def test_run_target_needs_at_least_one_copy() -> None:
