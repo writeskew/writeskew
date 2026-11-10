@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-A-01: Read constraints, indexes, keys, and column types from database catalog pg_catalog (src/writeskew/discovery/catalog.py).
 - S2-B-01: Bookshop app planted with duplicate creation (POST /signup), lost update (POST /wallet/deposit), and a nondeterministic route (POST /lottery) with clean twin and bugs.yaml (racebench/apps/bookshop/).
 - S2-E-01: report visual design: a verdict cell the failure breaks, evidence stamps for Reproduced, Suspected and Fix verified, a difference ledger with plain words for metric names, `file:line` pointers with a copy button and the SQL folded, an A4 print stylesheet, and embedded Atkinson fonts (`design/report-mock/`).
 - S1-B-05: writeskew doctor checks for Docker, Compose v2, egress block with control container, and worker processes (src/writeskew/sandbox/doctor.py, cli.py).
