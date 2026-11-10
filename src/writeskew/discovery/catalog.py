@@ -7,7 +7,7 @@ and foreign keys directly from pg_catalog.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import ItemsView, Iterable, Iterator, ValuesView
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -103,18 +103,32 @@ class TableCatalog:
         """Names of numeric columns in this table."""
         return {c.name for c in self.columns if c.is_numeric}
 
-    def is_unique(self, columns: tuple[str, ...] | list[str] | set[str]) -> bool:
+    def is_unique(
+        self,
+        columns: tuple[str, ...] | list[str] | set[str] | Iterable[str],
+        *,
+        allow_superkey: bool = False,
+    ) -> bool:
         """Check if the given columns form a guaranteed unique key.
 
         Returns True if covered by a primary key or a non-partial unique constraint/index.
         Partial unique indexes are not considered unconditionally unique.
+        If allow_superkey is True, returns True if the columns contain any unique key.
         """
-        col_set = set(columns)
+        col_set = {c.lower() for c in columns}
         if not col_set:
             return False
-        if self.primary_key and set(self.primary_key) == col_set:
-            return True
-        return any(not u.is_partial and set(u.columns) == col_set for u in self.unique_indexes)
+        if self.primary_key:
+            pk_set = {c.lower() for c in self.primary_key}
+            if (pk_set == col_set) or (allow_superkey and pk_set.issubset(col_set)):
+                return True
+        for u in self.unique_indexes:
+            if u.is_partial:
+                continue
+            u_set = {c.lower() for c in u.columns}
+            if (u_set == col_set) or (allow_superkey and u_set.issubset(col_set)):
+                return True
+        return False
 
 
 @dataclass
@@ -135,6 +149,18 @@ class Catalog:
 
     def __contains__(self, name: str) -> bool:
         return self.table(name) is not None
+
+    def __len__(self) -> int:
+        return len(self.tables)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.tables)
+
+    def values(self) -> ValuesView[TableCatalog]:
+        return self.tables.values()
+
+    def items(self) -> ItemsView[str, TableCatalog]:
+        return self.tables.items()
 
 
 _COLUMNS_SQL = """

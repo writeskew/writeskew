@@ -96,15 +96,22 @@ def test_table_catalog_is_unique() -> None:
         ],
     )
 
-    # Primary key is unique
+    # Primary key is unique (case-insensitive)
     assert table.is_unique(["id"])
     assert table.is_unique(("id",))
+    assert table.is_unique(["ID"])
 
     # Plain unique constraint is unique
     assert table.is_unique(["email"])
+    assert table.is_unique(["EMAIL"])
 
     # Partial unique index is NOT guaranteed globally unique
     assert not table.is_unique(["username"])
+
+    # Superkey support
+    assert not table.is_unique(["id", "created_at"])
+    assert table.is_unique(["id", "created_at"], allow_superkey=True)
+    assert not table.is_unique(["username", "created_at"], allow_superkey=True)
 
     # Non-unique column or arbitrary column is not unique
     assert not table.is_unique(["created_at"])
@@ -112,8 +119,13 @@ def test_table_catalog_is_unique() -> None:
 
 
 def test_catalog_lookup_and_table_access() -> None:
-    """Verify case-insensitive table lookup in Catalog."""
+    """Verify case-insensitive table lookup and mapping interface in Catalog."""
     catalog = Catalog(tables={"users": TableCatalog(name="users")})
+
+    assert len(catalog) == 1
+    assert list(catalog) == ["users"]
+    assert len(list(catalog.values())) == 1
+    assert len(list(catalog.items())) == 1
 
     assert "users" in catalog
     assert "Users" in catalog
@@ -279,3 +291,45 @@ def test_runs_in_under_200_ms_on_bookshop(make_schema, pg) -> None:
     assert len(orders.foreign_keys) == 2
     fk_targets = {fk.target_table for fk in orders.foreign_keys}
     assert fk_targets == {"books", "users"}
+
+
+def test_composite_unique_and_foreign_keys(make_schema, pg) -> None:
+    """Verify composite unique constraints and composite foreign keys."""
+    ddl = """
+    CREATE TABLE orgs (
+        id SERIAL PRIMARY KEY,
+        code VARCHAR(10) NOT NULL UNIQUE
+    );
+    CREATE TABLE memberships (
+        org_id INTEGER NOT NULL REFERENCES orgs(id),
+        user_id INTEGER NOT NULL,
+        role VARCHAR(20) NOT NULL,
+        PRIMARY KEY (org_id, user_id),
+        UNIQUE (org_id, role)
+    );
+    CREATE TABLE audit_logs (
+        id SERIAL PRIMARY KEY,
+        org_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        action VARCHAR(50) NOT NULL,
+        FOREIGN KEY (org_id, user_id) REFERENCES memberships (org_id, user_id)
+    );
+    """
+    schema = make_schema(ddl)
+    catalog = read_catalog(pg, schema=schema)
+
+    assert "memberships" in catalog
+    assert "audit_logs" in catalog
+
+    m = catalog["memberships"]
+    assert set(m.primary_key) == {"org_id", "user_id"}
+    assert m.is_unique(["org_id", "user_id"])
+    assert m.is_unique(["org_id", "role"])
+    assert not m.is_unique(["org_id"])
+
+    audit = catalog["audit_logs"]
+    assert len(audit.foreign_keys) == 1
+    fk = audit.foreign_keys[0]
+    assert fk.target_table == "memberships"
+    assert fk.columns == ("org_id", "user_id")
+    assert fk.target_columns == ("org_id", "user_id")
