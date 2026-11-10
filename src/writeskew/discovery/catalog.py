@@ -120,12 +120,14 @@ class TableCatalog:
             return False
         if self.primary_key:
             pk_set = {c.lower() for c in self.primary_key}
-            if (pk_set == col_set) or (allow_superkey and pk_set.issubset(col_set)):
+            if pk_set and ((pk_set == col_set) or (allow_superkey and pk_set.issubset(col_set))):
                 return True
         for u in self.unique_indexes:
             if u.is_partial:
                 continue
             u_set = {c.lower() for c in u.columns}
+            if not u_set:
+                continue
             if (u_set == col_set) or (allow_superkey and u_set.issubset(col_set)):
                 return True
         return False
@@ -194,6 +196,7 @@ SELECT
         SELECT a.attname
         FROM unnest(string_to_array(i.indkey::text, ' ')::int[]) WITH ORDINALITY AS k(attnum, ord)
         JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+        WHERE k.ord <= i.indnkeyatts
         ORDER BY k.ord
     ) AS columns
 FROM pg_index i
@@ -205,6 +208,7 @@ WHERE n.nspname = %s
   AND (i.indisprimary OR i.indisunique)
   AND c.relkind IN ('r', 'p')
   AND NOT c.relispartition
+  AND NOT (0 = ANY((string_to_array(i.indkey::text, ' ')::int[])[1:i.indnkeyatts]))
 ORDER BY c.relname, idx_c.relname;
 """
 
@@ -288,6 +292,8 @@ def _read_catalog_from_connection(conn: psycopg.Connection, schema: str) -> Cata
             if not tbl:
                 continue
             cols_tuple = tuple(col_names or [])
+            if not cols_tuple:
+                continue
             if is_pk:
                 tbl.primary_key = list(col_names or [])
             elif is_unique:
@@ -344,7 +350,7 @@ def read_catalog(
     Target can be:
       - An open psycopg.Connection
       - A Sandbox instance providing connect()
-      - A DSN string (connected via guarded_connect if allowed_hosts provided, or psycopg.connect)
+      - A DSN string (always validated via guarded_connect against allowed_hosts)
     """
     if isinstance(target, psycopg.Connection):
         return _read_catalog_from_connection(target, schema=schema)
@@ -354,10 +360,7 @@ def read_catalog(
             return _read_catalog_from_connection(conn, schema=schema)
 
     if isinstance(target, str):
-        if allowed_hosts is not None:
-            with guarded_connect(target, allowed_hosts=allowed_hosts) as conn:
-                return _read_catalog_from_connection(conn, schema=schema)
-        with psycopg.connect(target) as conn:
+        with guarded_connect(target, allowed_hosts=allowed_hosts or ()) as conn:
             return _read_catalog_from_connection(conn, schema=schema)
 
     raise TypeError(f"Unsupported target for read_catalog: {type(target).__name__}")

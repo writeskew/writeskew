@@ -22,6 +22,7 @@ from writeskew.discovery.catalog import (
     UniqueIndex,
     read_catalog,
 )
+from writeskew.sandbox.guard import OutsideSandboxError
 
 BOOKSHOP_DDL = """
 CREATE TABLE books (
@@ -147,6 +148,32 @@ def test_unsupported_target_raises_type_error() -> None:
     """read_catalog raises TypeError for unsupported object types."""
     with pytest.raises(TypeError, match="Unsupported target"):
         read_catalog(12345)  # type: ignore[arg-type]
+
+
+def test_empty_unique_index_does_not_corrupt_is_unique() -> None:
+    """Empty unique indexes or primary keys do not grant uniqueness under allow_superkey."""
+    table = TableCatalog(
+        name="items",
+        primary_key=[],
+        unique_indexes=[
+            UniqueIndex(name="idx_empty", columns=(), predicate=None),
+        ],
+    )
+    assert not table.is_unique(["id"])
+    assert not table.is_unique(["id"], allow_superkey=True)
+    assert not table.is_unique([])
+
+
+def test_dsn_target_enforces_sandbox_guard() -> None:
+    """read_catalog with a DSN string always validates through the sandbox guard."""
+    with pytest.raises(OutsideSandboxError, match="outside the sandbox"):
+        read_catalog(
+            "postgresql://postgres:postgres@localhost:5432/postgres",
+            allowed_hosts={"db"},
+        )
+
+    with pytest.raises(OutsideSandboxError, match="No internal sandbox services"):
+        read_catalog("postgresql://postgres:postgres@db:5432/postgres")
 
 
 # ---------------------------------------------------------------------------
@@ -333,3 +360,43 @@ def test_composite_unique_and_foreign_keys(make_schema, pg) -> None:
     assert fk.target_table == "memberships"
     assert fk.columns == ("org_id", "user_id")
     assert fk.target_columns == ("org_id", "user_id")
+
+
+def test_expression_and_include_unique_indexes(make_schema, pg) -> None:
+    """Verify expression indexes are excluded and INCLUDE indexes only keep key columns."""
+    ddl = """
+    CREATE TABLE accounts (
+        id SERIAL PRIMARY KEY,
+        email VARCHAR(100) NOT NULL,
+        tenant_id INTEGER NOT NULL,
+        display_name VARCHAR(100) NOT NULL
+    );
+    -- Expression indexes (must NOT be treated as table-column unique indexes)
+    CREATE UNIQUE INDEX idx_exp_single ON accounts (lower(email));
+    CREATE UNIQUE INDEX idx_exp_comp ON accounts (tenant_id, lower(email));
+
+    -- INCLUDE index: key is email only; display_name is non-key payload
+    CREATE UNIQUE INDEX idx_inc_email ON accounts (email) INCLUDE (display_name);
+    """
+    schema = make_schema(ddl)
+    catalog = read_catalog(pg, schema=schema)
+
+    tbl = catalog["accounts"]
+    unique_names = {u.name for u in tbl.unique_indexes}
+
+    # Expression indexes are safely excluded
+    assert "idx_exp_single" not in unique_names
+    assert "idx_exp_comp" not in unique_names
+
+    # tenant_id is NOT falsely identified as unique
+    assert not tbl.is_unique(["tenant_id"])
+    assert not tbl.is_unique(["tenant_id"], allow_superkey=True)
+
+    # INCLUDE index is found and keeps ONLY key columns
+    assert "idx_inc_email" in unique_names
+    inc_idx = next(u for u in tbl.unique_indexes if u.name == "idx_inc_email")
+    assert inc_idx.columns == ("email",)
+
+    # email is uniquely identified; payload column display_name is not required
+    assert tbl.is_unique(["email"])
+    assert not tbl.is_unique(["display_name"])
