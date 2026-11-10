@@ -5,13 +5,17 @@ For every table in the app's schema:
     <table>.count           row count
     <table>.<column>.sum    sum of each numeric column that is not a primary key, not a
                             foreign key, and not an identity or serial column
+    <table>.<column>.dupes  number of non-NULL values minus number of distinct values, for
+                            each text column that is not a key and has no single-column
+                            unique constraint or index (S2-C-01). Two sign-ups with the
+                            same email make `users.email.dupes` 1.
 
 plus `response.codes`, the sorted set of HTTP statuses of the run.
 
 Left out on purpose, because they differ between two correct runs: generated IDs (keys,
-identity and serial columns), timestamps and every other non-numeric column, and row order.
-Also skipped: writeskew's own snapshot copies (`ws_snap_*`, S1-B-02), views, and the
-partitions of a partitioned table (the parent counts their rows).
+identity and serial columns), timestamps and every other column that is not numeric or
+text, and row order. Also skipped: writeskew's own snapshot copies (`ws_snap_*`, S1-B-02),
+views, and the partitions of a partitioned table (the parent counts their rows).
 
 Every sum is taken over `numeric`, so a float column gives the same total whatever order
 the rows are stored in.
@@ -31,6 +35,7 @@ from writeskew.sandbox.guard import connect as guarded_connect
 
 SNAPSHOT_TABLE_PREFIX = "ws_snap_"
 NUMERIC_TYPES = frozenset({"int2", "int4", "int8", "numeric", "float4", "float8"})
+TEXT_TYPES = frozenset({"text", "varchar", "bpchar", "citext"})
 
 
 class Column(NamedTuple):
@@ -40,6 +45,7 @@ class Column(NamedTuple):
     is_key: bool  # part of a primary key or a foreign key
     is_identity: bool  # GENERATED ... AS IDENTITY
     default: str | None  # the default expression, e.g. nextval('orders_id_seq'::regclass)
+    is_unique: bool = False  # alone in a unique constraint or a full (not partial) unique index
 
 
 # One row per column of every plain or partitioned table in the schema (partitions are
@@ -53,7 +59,12 @@ SELECT c.relname,
            WHERE k.conrelid = c.oid AND k.contype IN ('p', 'f') AND a.attnum = ANY (k.conkey)
        ),
        a.attidentity <> '',
-       pg_get_expr(d.adbin, d.adrelid)
+       pg_get_expr(d.adbin, d.adrelid),
+       EXISTS (
+           SELECT 1 FROM pg_index i
+           WHERE i.indrelid = c.oid AND i.indisunique AND i.indpred IS NULL
+             AND i.indnkeyatts = 1 AND i.indkey[0] = a.attnum
+       )
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 LEFT JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
@@ -75,6 +86,15 @@ def summable(column: Column) -> bool:
     )
 
 
+def dupe_counted(column: Column) -> bool:
+    """True for a text column that may hold the same value twice (no key, no unique rule).
+
+    Integer columns follow once lane A's catalog (S2-A-01) tells which ones hold values a
+    user chose; until then only text columns are counted.
+    """
+    return column.type_name in TEXT_TYPES and not column.is_key and not column.is_unique
+
+
 def response_codes(statuses: Sequence[int]) -> list[int]:
     return sorted(set(statuses))
 
@@ -89,23 +109,31 @@ def to_number(value: Decimal) -> int | float:
 def read_state(
     conn: psycopg.Connection, statuses: Sequence[int], *, schema: str = "public"
 ) -> NormalizedState:
-    """Count and sum every table of `schema` over an open connection."""
-    tables: dict[str, list[str]] = {}
+    """Count, sum and count duplicates in every table of `schema` over an open connection."""
+    tables: dict[str, _Measured] = {}
     for row in conn.execute(_CATALOG_SQL, (schema,)):
         table, name = row[0], row[1]
         if table.startswith(SNAPSHOT_TABLE_PREFIX):
             continue
-        columns = tables.setdefault(table, [])
-        if name is not None and summable(Column(*row)):
-            columns.append(name)
+        measured = tables.setdefault(table, _Measured([], []))
+        if name is None:
+            continue
+        column = Column(*row)
+        if summable(column):
+            measured.sums.append(name)
+        if dupe_counted(column):
+            measured.dupes.append(name)
 
     metrics: dict[str, int | float | list[int]] = {}
     for table in sorted(tables):
-        columns = tables[table]
-        count, *sums = _count_and_sums(conn, schema, table, columns)
+        measured = tables[table]
+        count, *values = _aggregates(conn, schema, table, measured)
+        sums, dupes = values[: len(measured.sums)], values[len(measured.sums) :]
         metrics[f"{table}.count"] = count
-        for name, total in zip(columns, sums, strict=True):
+        for name, total in zip(measured.sums, sums, strict=True):
             metrics[f"{table}.{name}.sum"] = to_number(total)
+        for name, extra in zip(measured.dupes, dupes, strict=True):
+            metrics[f"{table}.{name}.dupes"] = extra
     metrics["response.codes"] = response_codes(statuses)
     return NormalizedState(metrics=metrics)
 
@@ -125,16 +153,26 @@ def normalize(
         return read_state(conn, statuses, schema=schema)
 
 
-def _count_and_sums(
-    conn: psycopg.Connection, schema: str, table: str, columns: list[str]
+class _Measured(NamedTuple):
+    sums: list[str]  # columns to sum
+    dupes: list[str]  # columns to count duplicates in
+
+
+def _aggregates(
+    conn: psycopg.Connection, schema: str, table: str, measured: _Measured
 ) -> tuple[int, ...]:
+    """count(*), then one sum per `measured.sums`, then one duplicate count per `.dupes`."""
     query = sql.SQL("SELECT {} FROM {}").format(
         sql.SQL(", ").join(
             [
                 sql.SQL("count(*)"),
                 *(
                     sql.SQL("coalesce(sum({}::numeric), 0)").format(sql.Identifier(c))
-                    for c in columns
+                    for c in measured.sums
+                ),
+                *(
+                    sql.SQL("count({0}) - count(DISTINCT {0})").format(sql.Identifier(c))
+                    for c in measured.dupes
                 ),
             ]
         ),

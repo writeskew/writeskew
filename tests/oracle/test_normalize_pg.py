@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from writeskew.core.models import NormalizedState
+from writeskew.core.models import Difference, NormalizedState
+from writeskew.oracle.compare import compare
 from writeskew.oracle.normalize import read_state
 
 # What SQLAlchemy 2 emits for racebench/apps/bookshop/planted/app/models.py (printed with
@@ -53,10 +54,12 @@ def test_bookshop_metrics_are_counts_and_sums_without_keys_or_timestamps(make_sc
             "books.count": 3,
             "books.price_paise.sum": 149700,
             "books.stock.sum": 17,
+            "books.title.dupes": 0,
             "orders.count": 1,
             "orders.qty.sum": 1,
             "orders.total_paise.sum": 59900,
             "users.count": 3,
+            "users.name.dupes": 0,
             "response.codes": [201, 409],
         }
     )
@@ -130,6 +133,7 @@ def test_only_the_apps_own_tables_count(make_schema, pg) -> None:
         "books.stock.sum": 5,
         "events.count": 2,
         "events.amount.sum": 12,
+        "events.kind.dupes": 0,
         "response.codes": [201],
     }
 
@@ -141,3 +145,57 @@ def test_an_empty_table_counts_zero_and_sums_zero(make_schema, pg) -> None:
         "coupons.uses.sum": 0,
         "response.codes": [],
     }
+
+
+# The planted bookshop's users table after S2-B-01: no unique constraint on email.
+USERS_DDL = """
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(200) NOT NULL,
+    name VARCHAR(80) NOT NULL
+);
+"""
+
+
+def test_duplicate_emails_show_in_the_difference(make_schema, pg) -> None:
+    """Two sign-ups with the same email: one at a time the second gets 409, at once both
+    insert. The count says 1 more user; `dupes` says it is the same email twice."""
+    serial = make_schema(USERS_DDL + "INSERT INTO users (email, name) VALUES ('a@x.in', 'A');")
+    burst = make_schema(
+        USERS_DDL + "INSERT INTO users (email, name) VALUES ('a@x.in', 'A'), ('a@x.in', 'B');"
+    )
+    differences = compare(
+        read_state(pg, [201, 409], schema=serial), read_state(pg, [201], schema=burst)
+    )
+    assert Difference(metric="users.email.dupes", serial=0, burst=1) in differences
+    assert Difference(metric="users.name.dupes", serial=0, burst=0) not in differences
+
+
+def test_unique_columns_are_not_counted_and_nulls_are_not_duplicates(make_schema, pg) -> None:
+    schema = make_schema(
+        """
+        CREATE TABLE accounts (
+            id SERIAL PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            handle TEXT,
+            nickname TEXT,
+            code CHAR(3),
+            team TEXT,
+            role TEXT,
+            UNIQUE (team, role)
+        );
+        CREATE UNIQUE INDEX accounts_handle ON accounts (handle);
+        CREATE UNIQUE INDEX accounts_code_live ON accounts (code) WHERE team = 'live';
+        INSERT INTO accounts (email, handle, nickname, code, team, role) VALUES
+            ('a@x.in', 'a', NULL, 'abc', 'red', 'lead'),
+            ('b@x.in', 'b', NULL, 'abc', 'red', 'dev'),
+            ('c@x.in', NULL, 'cee', 'abc', 'blue', 'dev');
+        """
+    )
+    metrics = read_state(pg, [201], schema=schema).metrics
+    assert "accounts.email.dupes" not in metrics  # UNIQUE constraint
+    assert "accounts.handle.dupes" not in metrics  # unique index
+    assert metrics["accounts.nickname.dupes"] == 0  # two NULLs are not the same value
+    assert metrics["accounts.code.dupes"] == 2  # a partial unique index allows repeats
+    assert metrics["accounts.team.dupes"] == 1  # unique only together with role
+    assert metrics["accounts.role.dupes"] == 1

@@ -1,0 +1,13 @@
+bugs:
+  - route: "POST /checkout"
+    class: "limit_overrun"
+    read: "app/checkout.py:23"
+    write: "app/checkout.py:37"
+  - route: "POST /signup"
+    class: "duplicate_creation"
+    read: "app/signup.py:21"
+    write: "app/signup.py:25"
+  - route: "POST /wallet/deposit"
+    class: "lost_update"
+    read: "app/wallet.py:22"
+    write: "app/wallet.py:27"

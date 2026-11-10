@@ -11,6 +11,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
+    email: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
 
 class Book(Base):
@@ -30,4 +31,20 @@ class Order(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id"))
     qty: Mapped[int]
     total_paise: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Wallet(Base):
+    __tablename__ = "wallets"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    balance: Mapped[int] = mapped_column(default=100)
+
+
+class Draw(Base):
+    __tablename__ = "draws"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    prize: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
