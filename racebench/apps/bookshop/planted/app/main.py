@@ -1,12 +1,15 @@
 from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy.orm import Session
 
-from . import checkout
+from . import checkout, lottery, signup, wallet
 from .db import get_db
 from .models import Book
 
 app = FastAPI(title="bookshop", version="0.1.0")
 app.include_router(checkout.router)
+app.include_router(signup.router)
+app.include_router(wallet.router)
+app.include_router(lottery.router)
 
 
 @app.get("/health")

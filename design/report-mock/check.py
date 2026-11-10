@@ -2,13 +2,15 @@
 
     uv run python design/report-mock/check.py
 
-Three checks, exit 1 if any fails:
+Five checks, exit 1 if any fails:
 
 1. Every element with a ``data-src`` attribute shows exactly the fixture value at that path
    (after the ``data-fmt`` formatting below). This is how "no invented numbers" is proved.
 2. The tokens pasted into the page are identical to design/tokens.css.
 3. Nothing in the file points outside it: no http(s) or protocol-relative URL, no src or
    href other than an in-page anchor, no @import, no url() other than data:.
+4. The drawn cells count what the fixture counts: the burst cells and the order tally.
+5. The fonts are embedded (every @font-face is a real base64 woff2) and the page stays small.
 
 Paths: ``findings[0].rate.violations``. A bracket with a number is a list index (``[-1]`` is
 the last); any other bracket is a dict key, for metric names with dots:
@@ -19,6 +21,7 @@ report derives from the fixture: ``@exit_code`` (ScanReport.exit_code) and
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import sys
@@ -32,6 +35,7 @@ ROOT = HERE.parents[1]
 PAGE = HERE / "index.html"
 FIXTURE = ROOT / "tests" / "fixtures" / "scan_report_bookshop.json"
 TOKENS = ROOT / "design" / "tokens.css"
+MAX_PAGE_BYTES = 150_000
 
 VOID = {
     "area",
@@ -140,6 +144,8 @@ def fmt(value: Any, how: str | None) -> str:
         return ", ".join(str(v) for v in value)
     if how == "delta":
         return str(value["burst"] - value["serial"])
+    if how == "delta_rupees":
+        return fmt(value["burst"] - value["serial"], "rupees")
     if how == "buyers":
         return str(len({e["request"] for e in value}))
     raise ValueError(f"unknown data-fmt {how!r}")
@@ -194,11 +200,53 @@ def check_offline(html: str, refs: list[str]) -> list[str]:
     return errors
 
 
+def _count(html: str, ol_class: str, li_class: str) -> int:
+    m = re.search(rf'<ol class="{ol_class}"[^>]*>(.*?)</ol>', html, re.S)
+    return len(re.findall(rf'<li class="{li_class}">', m.group(1))) if m else -1
+
+
+def check_cells(html: str, report: dict[str, Any]) -> list[str]:
+    f = report["findings"][0]
+    orders = f["differences"][0]
+    want = {
+        ("cells", "broke"): f["rate"]["violations"],
+        ("cells", "held"): f["rate"]["bursts"] - f["rate"]["violations"],
+        ("tally", "ok"): orders["serial"],
+        ("tally", "broke"): orders["burst"] - orders["serial"],
+    }
+    return [
+        f"{ol} cells of class {li}: page has {_count(html, ol, li)}, fixture says {n}"
+        for (ol, li), n in want.items()
+        if _count(html, ol, li) != n
+    ]
+
+
+def check_fonts(html: str) -> list[str]:
+    faces = re.findall(r"@font-face\{[^}]*\}", html)
+    if not faces:
+        return ["no @font-face: run design/report-mock/fonts.py"]
+    errors = []
+    for rule in faces:
+        m = re.search(r"url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)", rule)
+        if not m or base64.b64decode(m.group(1))[:4] != b"wOF2":
+            errors.append(f"not an embedded woff2: {rule[:70]}")
+    size = len(html.encode())
+    if size > MAX_PAGE_BYTES:
+        errors.append(f"page is {size} bytes, the budget is {MAX_PAGE_BYTES}")
+    return errors
+
+
 def main() -> int:
     html = PAGE.read_text()
     report = json.loads(FIXTURE.read_text())
     field_errors, n, refs = check_fields(html, report)
-    errors = field_errors + check_tokens(html) + check_offline(html, refs)
+    errors = (
+        field_errors
+        + check_tokens(html)
+        + check_offline(html, refs)
+        + check_cells(html, report)
+        + check_fonts(html)
+    )
     for e in errors:
         print("FAIL", e)
     if errors:
@@ -206,6 +254,8 @@ def main() -> int:
     print(f"OK  {n} values match {FIXTURE.relative_to(ROOT)}")
     print("OK  tokens identical to design/tokens.css")
     print("OK  no reference outside the file")
+    print("OK  drawn cells match the fixture counts")
+    print(f"OK  fonts embedded, page is {len(html.encode())} bytes")
     return 0
 
 
