@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-E-01: report visual design: a verdict cell the failure breaks, evidence stamps for Reproduced, Suspected and Fix verified, a difference ledger with plain words for metric names, `file:line` pointers with a copy button and the SQL folded, an A4 print stylesheet, and embedded Atkinson fonts (`design/report-mock/`).
 - S1-B-05: writeskew doctor checks for Docker, Compose v2, egress block with control container, and worker processes (src/writeskew/sandbox/doctor.py, cli.py).
 - S1-E-04: README how-it-works picture under the tagline: 20 requests one at a time make 1 order, the same 20 at once make 14, and the difference is the bug. Light and dark SVGs with Atkinson Hyperlegible Next as outlines, made from the fixture and `tokens.css` by `gen.py`; `check.py` checks size, colours, text size and the alt text (`design/readme/`).
 - S1-D-02: `writeskew scan` prints the PRD's terminal summary (a FAIL block per Reproduced finding with its read and write lines, PASS per passed route, a summary with the exit code; colour only on FAIL and PASS, off with `NO_COLOR` or in a pipe) and keeps the report in `.writeskew/writeskew-findings.json` (`output/terminal.py`, `output/json_report.py`).
