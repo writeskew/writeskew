@@ -1,6 +1,6 @@
-# Report mock: structure and a static mock with real data
+# Report mock: the design of the HTML report, with real data
 
-Task S1-E-02. Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
+Tasks S1-E-02 (structure) and S2-E-01 (visual design). Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
 
 Open [`index.html`](index.html) from disk. It is one file. It makes no network request, and it works offline and inside a CI artifact.
 
@@ -18,20 +18,21 @@ The report answers five questions in this order: **Did it fail? What broke? Wher
    3.2 Headline       "1 copy in stock, 20 buyers at once. / One at a time: 1 order. / At once: 14 orders."
    3.3 Where          app/checkout.py, in checkout(): line 23 reads, line 37 saves,
                       the race window hatched between them, with the SQL of each line
-   3.4 Evidence rail  Reproduced badge · 9 of 10 bursts as ten cells · smallest burst: 2
-                      one at a time vs at once (only the metrics that changed)
-                      the setup: books id 7 set to stock 1, and why · 20 different users
+   3.4 What changed   the difference table: what we counted · one at a time · at once · change
+                      a tally of the orders, one cell each, the extra ones broken
                       "Everything we measured" (closed): all five metrics, as recorded
-   3.5 Timeline       placeholder box; S2-E-02 designs it
-   3.6 Why            the explanation (FR-21)
-   3.7 How to fix     two usual fixes, aimed at line 23 and line 37
-   3.8 The test       generated pytest path and the command to run it
+   3.5 Evidence rail  Reproduced stamp · 9 of 10 bursts as ten cells · smallest burst: 2
+                      the setup: books id 7 set to stock 1, and why · 20 different users
+   3.6 Timeline       placeholder box; S2-E-02 designs it
+   3.7 Why            the explanation (FR-21)
+   3.8 How to fix     two usual fixes, aimed at line 23 and line 37
+   3.9 The test       generated pytest path and the command to run it
 4. Passed routes      the list, or why it is empty
 5. Nondeterministic   the list, or why it is empty
 6. Footer             tool and contract version, "no network requests"
 ```
 
-On a wide screen (≥ 960 px) the evidence rail (3.4) sits to the right of 3.2 and 3.3 and stays in view while you scroll. On narrower screens it follows 3.3, so the order is still headline, then where, then evidence.
+On a wide screen (≥ 960 px) the evidence rail (3.5) sits to the right of 3.2 to 3.4 and stays in view while you scroll. On narrower screens it follows 3.4, so the order is still headline, then where, then what changed, then how sure.
 
 ### Why this order
 
@@ -58,18 +59,21 @@ uv run python design/report-mock/check.py
 | Exit status | `ScanReport.exit_code` (1 when a finding is Reproduced) | "exits with 1" |
 | Finding id, route | `id`, `route` | As is |
 | Class | `bug_class` | "Oversell", with `limit_overrun` as a small code label |
-| Evidence | `level`, `rate.violations`, `rate.bursts` | Reproduced badge, "9 of 10 bursts", ten cells |
+| Evidence | `level`, `rate.violations`, `rate.bursts` | Reproduced stamp, "9 of 10 bursts", ten cells |
 | Burst size, identity | `n`, `identity` | "20 requests at once", "20 different users" |
 | Smallest burst | `smallest_n` | "breaks with as few as 2" (hidden when null) |
 | Headline | `headline` | Split at its sentences; "14 orders" underlined with the race hatch |
-| Where | `read_site`, `write_site`, `read_sql`, `write_sql` | File, function, two line numbers, the SQL as is |
+| Where | `read_site`, `write_site`, `read_sql`, `write_sql` | File, function, two line numbers; `file:line` with a copy button; the SQL as is, folded by default |
 | Setup | `boundary[0].table`, `.where`, `.set`, `.reason` | One sentence and the reason |
-| One at a time vs at once | `differences[]` | Plain labels; money from paise to rupees; the extra count (`burst − serial`) |
+| What changed | `differences[]` | Plain names (the rule below); money from paise to rupees; the change is `burst − serial` |
+| The order tally | `differences[0]` | One cell per order; `serial` whole, `burst − serial` broken |
 | Everything we measured | `serial.metrics`, `worst_burst.metrics` | Raw keys and values, closed by default |
 | Timeline placeholder | `timeline[]` | Event count, buyers, first and last `t_ms` |
 | Why | `explanation` | As is |
 | The test | `test_path` | In the command `uv run pytest <path>` |
 | Passed, nondeterministic | `passed`, `nondeterministic` | Count, and a sentence when empty |
+
+The stamps are drawn on the mark's cell: Reproduced has the wedge through its top edge, Suspected is a dashed cell with a dot, and Fix verified is a whole cell with a tick. The word is always beside the shape. A scan that fails also breaks the verdict cell at the top of the page; a scan with exit 0 keeps it whole and has no wedge.
 
 The "How to fix" text is copy, not data: it is the limit-overrun fix from task S1-E-03, aimed at the two lines in `read_site` and `write_site`. Its first SQL example is the fixture's `read_sql` with `FOR UPDATE` added.
 
@@ -77,12 +81,35 @@ The "How to fix" text is copy, not data: it is the limit-overrun fix from task S
 
 From the [audit](../audit.md#what-the-report-should-not-show): `orders.qty.sum` is left out of the comparison because it equals `orders.count` here (it would read as a repeated row), and `books.stock.sum` and `response.codes` are left out because they did not change. All three are still listed under "Everything we measured". `response.codes` is shown as the set it is, with a note, because a set of codes cannot show that 13 more buyers got 201 Created. `timeline[].call_site` is not repeated per event: the where block shows both lines once.
 
+## Plain words for metric names
+
+The difference table never shows a raw metric name. The names come from `NormalizedState`, so the rule is a pattern per name. The template applies the first row that matches:
+
+| Metric | Plain words | Example |
+|---|---|---|
+| `<table>.count` | "{table} created" | `orders.count` → Orders created |
+| `<table>.<column>_paise.sum` | "money in {table}", shown in rupees | `orders.total_paise.sum` → Money in orders |
+| `<table>.<column>.sum` | "total {column} in {table}" | `books.stock.sum` → Total stock in books |
+| `<table>.<column>.dupes` | "duplicate {column} values in {table}" | `users.email.dupes` → Duplicate email values in users |
+| `response.codes` | "response codes returned" | |
+| `stub.<name>.calls` | "calls to {name}" | `stub.payment.calls` → Calls to payment |
+| anything else | the raw name, in monospace | Never guess a meaning |
+
+Underscores become spaces, and the first letter is upper case. A `.sum` row is left out of the table when both of its values equal the `.count` row of the same table, because it would read as the same row twice (it stays under "Everything we measured"). The change is always `+` or `−` with the same unit as the row.
+
+## Printing
+
+The report prints on A4 in one column: the summary on the first page, then each finding from the top of a new page. It always prints as light ink on white, also when the screen is dark, and it still works with "print backgrounds" off: the verdict cell becomes an outline, and the drawn marks (burst cells, order tally, race hatch) are kept with `print-color-adjust: exact`. Buttons are hidden and every fold opens, so the SQL and "Everything we measured" are on paper. Tables, code blocks and cards do not break across a page.
+
+## Fonts
+
+Atkinson Hyperlegible Next (400, 700, 800) and Mono (400, 700) are embedded as base64 woff2: printable ASCII and the few symbols the report uses, about 34 KB in all. [`fonts.py`](fonts.py) cuts the subset and writes it between the `fonts` markers in `index.html`. The font files are build inputs and are not committed. `→` and `⋮` are not in either font, so they come from the system font.
+
 ## Checked
 
-Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested: no other request was made. The fonts fall back to the system stack. Embedding an Atkinson Hyperlegible subset as base64 `woff2` is task S2-E-01.
+Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark, with no horizontal scroll at any width. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested, and the fonts load with the network off. Printed to A4 from the light and the dark theme with backgrounds off: 5 pages, nothing cut, the SQL open. The sheet is [`shots/print-a4.png`](shots/print-a4.png).
 
 ## Left for later tasks
 
-- S2-E-01: the visual design pass, and the embedded font subset.
 - S2-E-02: the timeline that replaces the placeholder box (2 to 20 buyers, µs to hundreds of ms).
 - Lane D: the Jinja2 template in `src/writeskew/output/report/templates/` that renders this structure from a real `ScanReport`.
