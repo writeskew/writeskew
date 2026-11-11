@@ -1,13 +1,21 @@
-"""Tests for target detection (Lane A, S1-A-04).
+"""Tests for target detection (Lane A, S1-A-04 & S2-A-02).
 
-Verifies identifying read-then-write targets from dry-run traces, atomic update
-exclusions, row lock protection exclusions, and SqlDiscovery conformance to Discovery protocol.
+Verifies identifying read-then-write targets from dry-run traces across limit_overrun,
+duplicate_creation, and lost_update bug classes, as well as the 6 protections:
+1. Row locking on read (FOR UPDATE / FOR NO KEY UPDATE / FOR SHARE / FOR KEY SHARE)
+2. Atomic update (SET c = c ± :x)
+3. Conditional update (WHERE c >= :x)
+4. INSERT ... ON CONFLICT
+5. Unique index covering K in catalog
+6. SERIALIZABLE isolation level
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+
+import pytest
 
 from writeskew.core.interfaces import Discovery
 from writeskew.core.models import (
@@ -19,6 +27,7 @@ from writeskew.core.models import (
     SqlKind,
 )
 from writeskew.discovery import SqlDiscovery, find_targets
+from writeskew.discovery.catalog import Catalog, TableCatalog, UniqueIndex
 
 
 def load_fixture_trace(fixture_name: str, route_key: str = "POST /checkout") -> RequestTrace:
@@ -32,7 +41,7 @@ def load_fixture_trace(fixture_name: str, route_key: str = "POST /checkout") -> 
     return RequestTrace(
         request_id="dry-0001",
         route=route_key,
-        status_code=201,
+        status_code=200 if "wallet" in fixture_name else 201,
         events=events,
     )
 
@@ -43,53 +52,158 @@ def test_discovery_protocol_conformance() -> None:
     assert isinstance(disco, Discovery)
 
 
-def test_planted_fixture_gives_one_target_clean_gives_zero() -> None:
-    """AC: Planted fixture -> 1 target with exact lines; clean fixture -> 0.
+def test_planted_fixture_gives_three_targets_clean_gives_zero() -> None:
+    """AC: Planted: 3 targets with the right classes. Clean: 0.
 
-    Planted: table 'books', read at app/checkout.py:23, write at :37, checked ['books.stock'].
-    Clean: zero targets because SELECT uses FOR UPDATE.
+    Planted targets:
+      1. POST /checkout -> limit_overrun on 'books' (checked: ['books.stock'])
+      2. POST /signup -> duplicate_creation on 'users' (checked: ['users.email'])
+      3. POST /wallet/deposit -> lost_update on 'wallets' (checked: ['wallets.balance'])
+
+    Clean twin: 0 targets (checkout read has FOR UPDATE; signup has unique index on email;
+    deposit has atomic update).
     """
-    checkout_route = Route(
-        method="POST",
-        path="/checkout",
-        changes_data=True,
+    routes = [
+        Route(method="POST", path="/checkout", changes_data=True),
+        Route(method="POST", path="/signup", changes_data=True),
+        Route(method="POST", path="/wallet/deposit", changes_data=True),
+    ]
+
+    planted_catalog = Catalog(
+        tables={
+            "books": TableCatalog(name="books", primary_key=["id"]),
+            "users": TableCatalog(name="users", primary_key=["id"]),
+            "orders": TableCatalog(name="orders", primary_key=["id"]),
+            "wallets": TableCatalog(name="wallets", primary_key=["user_id"]),
+        }
     )
-    routes = [checkout_route]
 
-    # 1. Planted fixture
-    planted_trace = load_fixture_trace("trace_bookshop_checkout.jsonl")
-    planted_targets = find_targets([planted_trace], routes)
+    clean_catalog = Catalog(
+        tables={
+            "books": TableCatalog(name="books", primary_key=["id"]),
+            "users": TableCatalog(
+                name="users",
+                primary_key=["id"],
+                unique_indexes=[
+                    UniqueIndex(name="uq_users_email", columns=("email",), predicate=None)
+                ],
+            ),
+            "orders": TableCatalog(name="orders", primary_key=["id"]),
+            "wallets": TableCatalog(name="wallets", primary_key=["user_id"]),
+        }
+    )
 
-    assert len(planted_targets) == 1
-    t = planted_targets[0]
-    assert t.route.key == "POST /checkout"
-    assert t.table == "books"
-    assert t.likely_class == BugClass.LIMIT_OVERRUN
-    assert t.checked_columns == ["books.stock"]
+    # 1. Planted fixture traces -> 3 targets
+    planted_traces = [
+        load_fixture_trace("trace_bookshop_checkout.jsonl", "POST /checkout"),
+        load_fixture_trace("trace_bookshop_signup.jsonl", "POST /signup"),
+        load_fixture_trace("trace_bookshop_wallet_deposit.jsonl", "POST /wallet/deposit"),
+    ]
+    planted_targets = find_targets(planted_traces, routes, catalog=planted_catalog)
 
-    # Verify exact call sites
-    assert t.read_site is not None
-    assert t.read_site.file == "app/checkout.py"
-    assert t.read_site.line == 23
-    assert t.read_site.function == "checkout"
+    assert len(planted_targets) == 3
 
-    assert t.write_site is not None
-    assert t.write_site.file == "app/checkout.py"
-    assert t.write_site.line == 37
-    assert t.write_site.function == "checkout"
+    t_checkout = next(t for t in planted_targets if t.route.path == "/checkout")
+    assert t_checkout.table == "books"
+    assert t_checkout.likely_class == BugClass.LIMIT_OVERRUN
+    assert t_checkout.checked_columns == ["books.stock"]
+    assert t_checkout.read_site == CallSite(file="app/checkout.py", line=23, function="checkout")
+    assert t_checkout.write_site == CallSite(file="app/checkout.py", line=37, function="checkout")
 
-    # 2. Clean twin fixture
-    clean_trace = load_fixture_trace("trace_bookshop_checkout_clean.jsonl")
-    clean_targets = find_targets([clean_trace], routes)
+    t_signup = next(t for t in planted_targets if t.route.path == "/signup")
+    assert t_signup.table == "users"
+    assert t_signup.likely_class == BugClass.DUPLICATE_CREATION
+    assert t_signup.checked_columns == ["users.email"]
+    assert t_signup.read_site == CallSite(file="app/signup.py", line=21, function="signup")
+    assert t_signup.write_site == CallSite(file="app/signup.py", line=25, function="signup")
+
+    t_deposit = next(t for t in planted_targets if t.route.path == "/wallet/deposit")
+    assert t_deposit.table == "wallets"
+    assert t_deposit.likely_class == BugClass.LOST_UPDATE
+    assert t_deposit.checked_columns == ["wallets.balance"]
+    assert t_deposit.read_site == CallSite(file="app/wallet.py", line=22, function="deposit")
+    assert t_deposit.write_site == CallSite(file="app/wallet.py", line=27, function="deposit")
+
+    # 2. Clean twin traces -> 0 targets
+    clean_traces = [
+        load_fixture_trace("trace_bookshop_checkout_clean.jsonl", "POST /checkout"),
+        load_fixture_trace("trace_bookshop_signup_clean.jsonl", "POST /signup"),
+        load_fixture_trace("trace_bookshop_wallet_deposit_clean.jsonl", "POST /wallet/deposit"),
+    ]
+    clean_targets = find_targets(clean_traces, routes, catalog=clean_catalog)
     assert len(clean_targets) == 0
 
 
-def test_atomic_update_is_not_a_target() -> None:
-    """AC: A trace where the write is UPDATE t SET c = c - %(x)s is not a target (atomic update)."""
-    route = Route(method="POST", path="/checkout", changes_data=True)
+# ---------------------------------------------------------------------------
+# Table-driven tests for every protection in the spec
+# ---------------------------------------------------------------------------
 
+
+@pytest.mark.parametrize(
+    ("lock_clause", "for_update_bool", "is_protected"),
+    [
+        ("FOR UPDATE", True, True),
+        ("FOR UPDATE", False, True),
+        ("FOR NO KEY UPDATE", False, True),
+        ("FOR SHARE", False, True),
+        ("FOR KEY SHARE", False, True),
+        ("", False, False),
+    ],
+)
+def test_protection_row_locking_on_read(
+    lock_clause: str, for_update_bool: bool, is_protected: bool
+) -> None:
+    """AC: Protection 1: FOR UPDATE / FOR NO KEY UPDATE / FOR SHARE on the read."""
+    route = Route(method="POST", path="/item/update", changes_data=True)
+    read_sql = f"SELECT id, stock FROM items WHERE id = 1 {lock_clause}".strip()
     events = [
-        # Unlocked read
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement=read_sql,
+            tables=["items"],
+            for_update=for_update_bool,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE items SET stock = 5 WHERE id = 1",
+            tables=["items"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-0001", route="POST /item/update", status_code=200, events=events
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.LOST_UPDATE
+
+
+@pytest.mark.parametrize(
+    ("set_clause", "is_protected"),
+    [
+        ("stock = stock - %(qty)s", True),
+        ("stock = stock + %(qty)s", True),
+        ("stock = stock * %(factor)s", True),
+        ("stock = %(new_stock)s", False),
+    ],
+)
+def test_protection_atomic_update(set_clause: str, is_protected: bool) -> None:
+    """AC: Protection 2: UPDATE ... SET c = c ± :x (atomic update)."""
+    route = Route(method="POST", path="/items/adjust", changes_data=True)
+    events = [
         SqlEvent(
             ts_ns=1000,
             pid=1,
@@ -100,9 +214,7 @@ def test_atomic_update_is_not_a_target() -> None:
             statement="SELECT id, stock FROM items WHERE id = %(id)s",
             tables=["items"],
             for_update=False,
-            call_site=CallSite(file="app/routes.py", line=10, function="dec_stock"),
         ),
-        # Atomic update in place: stock = stock - %(qty)s
         SqlEvent(
             ts_ns=2000,
             pid=1,
@@ -110,28 +222,34 @@ def test_atomic_update_is_not_a_target() -> None:
             connection_id=1,
             txn_seq=1,
             kind=SqlKind.UPDATE,
-            statement="UPDATE items SET stock = stock - %(qty)s WHERE id = %(id)s",
+            statement=f"UPDATE items SET {set_clause} WHERE id = %(id)s",
             tables=["items"],
             for_update=False,
-            call_site=CallSite(file="app/routes.py", line=15, function="dec_stock"),
         ),
     ]
-
     trace = RequestTrace(
-        request_id="dry-0001",
-        route="POST /checkout",
-        status_code=200,
-        events=events,
+        request_id="dry-0001", route="POST /items/adjust", status_code=200, events=events
     )
-
     targets = find_targets([trace], [route])
-    assert len(targets) == 0
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.LOST_UPDATE
 
 
-def test_lost_update_classification_without_other_insert() -> None:
-    """Verify read-then-write without other INSERT is classified as lost_update."""
-    route = Route(method="PUT", path="/profile", changes_data=True)
-
+@pytest.mark.parametrize(
+    ("where_clause", "is_protected"),
+    [
+        ("WHERE id = %(id)s AND stock >= %(qty)s", True),
+        ("WHERE id = %(id)s AND stock > 0", True),
+        ("WHERE %(qty)s <= stock AND id = %(id)s", True),
+        ("WHERE id = %(id)s", False),
+    ],
+)
+def test_protection_conditional_update(where_clause: str, is_protected: bool) -> None:
+    """AC: Protection 3: UPDATE ... WHERE c >= :x (conditional update)."""
+    route = Route(method="POST", path="/items/decrement", changes_data=True)
     events = [
         SqlEvent(
             ts_ns=1000,
@@ -140,10 +258,9 @@ def test_lost_update_classification_without_other_insert() -> None:
             connection_id=1,
             txn_seq=1,
             kind=SqlKind.SELECT,
-            statement="SELECT bio FROM profiles WHERE id = %(id)s",
-            tables=["profiles"],
+            statement="SELECT id, stock FROM items WHERE id = %(id)s",
+            tables=["items"],
             for_update=False,
-            call_site=CallSite(file="app/profile.py", line=20, function="update_bio"),
         ),
         SqlEvent(
             ts_ns=2000,
@@ -152,30 +269,213 @@ def test_lost_update_classification_without_other_insert() -> None:
             connection_id=1,
             txn_seq=1,
             kind=SqlKind.UPDATE,
-            statement="UPDATE profiles SET bio = %(bio)s WHERE id = %(id)s",
-            tables=["profiles"],
+            statement=f"UPDATE items SET stock = %(stock)s {where_clause}",
+            tables=["items"],
             for_update=False,
-            call_site=CallSite(file="app/profile.py", line=25, function="update_bio"),
         ),
     ]
-
     trace = RequestTrace(
         request_id="dry-0001",
-        route="PUT /profile",
+        route="POST /items/decrement",
         status_code=200,
         events=events,
     )
-
     targets = find_targets([trace], [route])
-    assert len(targets) == 1
-    assert targets[0].likely_class == BugClass.LOST_UPDATE
-    assert targets[0].checked_columns == ["profiles.bio"]
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.LOST_UPDATE
+
+
+@pytest.mark.parametrize(
+    ("conflict_clause", "is_protected"),
+    [
+        ("ON CONFLICT (email) DO NOTHING", True),
+        ("ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name", True),
+        ("", False),
+    ],
+)
+def test_protection_insert_on_conflict(conflict_clause: str, is_protected: bool) -> None:
+    """AC: Protection 4: INSERT ... ON CONFLICT."""
+    route = Route(method="POST", path="/users", changes_data=True)
+    insert_sql = (
+        f"INSERT INTO users (email, name) VALUES (%(email)s, %(name)s) {conflict_clause}".strip()
+    )
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT id FROM users WHERE email = %(email)s",
+            tables=["users"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement=insert_sql,
+            tables=["users"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(request_id="dry-0001", route="POST /users", status_code=201, events=events)
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.DUPLICATE_CREATION
+        assert targets[0].checked_columns == ["users.email"]
+
+
+@pytest.mark.parametrize(
+    ("unique_indexes", "is_protected"),
+    [
+        ([UniqueIndex(name="uq_email", columns=("email",), predicate=None)], True),
+        (
+            [
+                UniqueIndex(
+                    name="idx_active_email",
+                    columns=("email",),
+                    predicate="(deleted_at IS NULL)",
+                )
+            ],
+            False,
+        ),
+        ([], False),
+    ],
+)
+def test_protection_unique_index_in_catalog(
+    unique_indexes: list[UniqueIndex], is_protected: bool
+) -> None:
+    """AC: Protection 5: A unique index covering K in the database catalog."""
+    route = Route(method="POST", path="/signup", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT id FROM users WHERE email = %(email)s",
+            tables=["users"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement="INSERT INTO users (name, email) VALUES (%(name)s, %(email)s)",
+            tables=["users"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-0001", route="POST /signup", status_code=201, events=events
+    )
+    catalog = Catalog(
+        tables={
+            "users": TableCatalog(
+                name="users",
+                columns=[],
+                primary_key=["id"],
+                unique_indexes=unique_indexes,
+            )
+        }
+    )
+    targets = find_targets([trace], [route], catalog=catalog)
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.DUPLICATE_CREATION
+        assert targets[0].checked_columns == ["users.email"]
+
+
+@pytest.mark.parametrize(
+    ("iso_statement", "is_protected"),
+    [
+        ("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE", True),
+        ("SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE", True),
+        ("BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE", True),
+        ("SET TRANSACTION ISOLATION LEVEL READ COMMITTED", False),
+        ("", False),
+    ],
+)
+def test_protection_serializable_isolation(iso_statement: str, is_protected: bool) -> None:
+    """AC: Protection 6: SERIALIZABLE isolation when the trace shows it."""
+    route = Route(method="POST", path="/wallet/transfer", changes_data=True)
+    events: list[SqlEvent] = []
+    if iso_statement:
+        events.append(
+            SqlEvent(
+                ts_ns=500,
+                pid=1,
+                request_id="dry-0001",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.OTHER,
+                statement=iso_statement,
+                tables=[],
+                for_update=False,
+            )
+        )
+    events.extend(
+        [
+            SqlEvent(
+                ts_ns=1000,
+                pid=1,
+                request_id="dry-0001",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.SELECT,
+                statement="SELECT balance FROM wallets WHERE user_id = %(uid)s",
+                tables=["wallets"],
+                for_update=False,
+            ),
+            SqlEvent(
+                ts_ns=2000,
+                pid=1,
+                request_id="dry-0001",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.UPDATE,
+                statement="UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s",
+                tables=["wallets"],
+                for_update=False,
+            ),
+        ]
+    )
+    trace = RequestTrace(
+        request_id="dry-0001",
+        route="POST /wallet/transfer",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+        assert targets[0].likely_class == BugClass.LOST_UPDATE
+        assert targets[0].checked_columns == ["wallets.balance"]
 
 
 def test_read_write_across_different_transactions_is_not_target() -> None:
     """Verify that SELECT in transaction 1 and UPDATE in transaction 2 are not grouped."""
     route = Route(method="POST", path="/op", changes_data=True)
-
     events = [
         # Txn 1
         SqlEvent(
@@ -202,13 +502,6 @@ def test_read_write_across_different_transactions_is_not_target() -> None:
             for_update=False,
         ),
     ]
-
-    trace = RequestTrace(
-        request_id="dry-0001",
-        route="POST /op",
-        status_code=200,
-        events=events,
-    )
-
+    trace = RequestTrace(request_id="dry-0001", route="POST /op", status_code=200, events=events)
     targets = find_targets([trace], [route])
     assert len(targets) == 0
