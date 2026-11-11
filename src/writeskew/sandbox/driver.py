@@ -49,6 +49,7 @@ class Handoff(BaseModel):
     base_url: str
     trace_dir: str  # relative to the .writeskew folder, e.g. "trace"
     auth: AuthSection | None = None
+    env_keys: dict[str, str] | None = None
 
 
 def write_handoff(sandbox: DockerSandbox) -> Path:
@@ -61,7 +62,10 @@ def write_handoff(sandbox: DockerSandbox) -> Path:
             f"the trace folder {sandbox.trace_dir} is outside {out_dir}, so the driver "
             f"cannot see it (only {out_dir} is mounted into the driver)"
         ) from None
+    from .auth_detect import load_env_example_keys
+
     auth = getattr(sandbox.config, "auth", None) if hasattr(sandbox, "config") else None
+    env_keys = load_env_example_keys(getattr(sandbox, "app_dir", None)) or None
     handoff = Handoff(
         db_dsn=sandbox.db_dsn,
         allowed_hosts=sorted(sandbox.allowed_hosts),
@@ -69,6 +73,7 @@ def write_handoff(sandbox: DockerSandbox) -> Path:
         base_url=sandbox.base_url,
         trace_dir=trace_dir.as_posix(),
         auth=auth,
+        env_keys=env_keys,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / HANDOFF_FILE
@@ -87,6 +92,7 @@ class DriverSandbox:
         self.base_url = handoff.base_url
         self.trace_dir = Path(out_dir) / handoff.trace_dir
         self.auth = handoff.auth
+        self.env_keys: dict[str, str] = dict(handoff.env_keys or {})
         self.last_restore_ms: float | None = None
         self._state: SnapshotState | None = None
         self._conn: psycopg.Connection | None = None

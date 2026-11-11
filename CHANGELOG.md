@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-B-02: No-config identity detection from OpenAPI securitySchemes (OAuth2 password flow with sign-up route or PBKDF2 hash prefix DB fallback, header API keys via .env.example, and clear errors for unsupported schemes) and ADR-0007 (src/writeskew/sandbox/, docs/adr/0007-identities.md).
 - S2-C-01: Nondeterminism guard (FR-14): the one-at-a-time baseline runs twice, and a route whose two runs differ goes in `ScanReport.nondeterministic` with no bursts and no finding; normalization adds `<table>.<column>.dupes` for text columns without a key or unique rule, so two sign-ups with one email show as `users.email.dupes: 0 → 1` (src/writeskew/oracle/, pipeline.py).
 - S2-A-01: Read constraints, indexes, keys, and column types from database catalog pg_catalog (src/writeskew/discovery/catalog.py).
 - S2-B-01: Bookshop app planted with duplicate creation (POST /signup), lost update (POST /wallet/deposit), and a nondeterministic route (POST /lottery) with clean twin and bugs.yaml (racebench/apps/bookshop/).
