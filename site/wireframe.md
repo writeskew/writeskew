@@ -74,7 +74,8 @@ FAIL WS-001 POST /checkout   limit overrun   Reproduced 10 of 10 bursts
 
 **The code (h3):** This is the simplest way to write the handler, which is why it is so common.
 
-```python
+<!-- Python, fenced as text so ruff's Markdown formatter keeps the comments aligned as on the page. -->
+```text
 @app.post("/checkout")
 def checkout(book_id: int, db: Session):
     book = db.get(Book, book_id)        # 1. read
