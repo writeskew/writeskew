@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: oauthapp
+      POSTGRES_PASSWORD: oauthapp_secret
+      POSTGRES_DB: oauthapp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oauthapp -d oauthapp"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://oauthapp:oauthapp_secret@db:5432/oauthapp
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20

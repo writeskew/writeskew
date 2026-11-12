@@ -3,8 +3,17 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
-from writeskew.core.models import BugClass, RequestTrace, Route, SqlEvent, SqlKind, Target
+from writeskew.core.models import (
+    BugClass,
+    RequestTrace,
+    Route,
+    SqlEvent,
+    SqlKind,
+    Target,
+)
+from writeskew.discovery.catalog import Catalog
 
 _RE_FOR_UPDATE = re.compile(
     r"\bFOR\s+(?:UPDATE|NO\s+KEY\s+UPDATE|SHARE|KEY\s+SHARE)\b", re.IGNORECASE
@@ -12,7 +21,37 @@ _RE_FOR_UPDATE = re.compile(
 _RE_SET_CLAUSE = re.compile(
     r"\bSET\s+(.*?)(?:\s+WHERE\b|\s+RETURNING\b|$)", re.IGNORECASE | re.DOTALL
 )
+_RE_WHERE_CLAUSE = re.compile(
+    r"\bWHERE\b(.*?)(?:\b(?:GROUP\s+BY|HAVING|ORDER\s+BY|LIMIT|OFFSET|FOR)\b|$)",
+    re.IGNORECASE | re.DOTALL,
+)
+_RE_ON_CONFLICT = re.compile(r"\bON\s+CONFLICT\b", re.IGNORECASE)
+_RE_SERIALIZABLE = re.compile(
+    r"\b(?:ISOLATION\s+LEVEL\s+SERIALIZABLE|SET\s+TRANSACTION\s+ISOLATION\s+LEVEL\s+SERIALIZABLE)\b",
+    re.IGNORECASE,
+)
 _RE_SELECT_LIST = re.compile(r"^\s*SELECT\s+(.*?)\s+\bFROM\b", re.IGNORECASE | re.DOTALL)
+_SQL_KEYWORDS = frozenset(
+    {
+        "not",
+        "and",
+        "or",
+        "is",
+        "null",
+        "true",
+        "false",
+        "in",
+        "like",
+        "ilike",
+        "between",
+        "case",
+        "when",
+        "then",
+        "else",
+        "end",
+        "exists",
+    }
+)
 
 
 def _extract_select_columns(statement: str, table: str) -> set[str]:
@@ -65,7 +104,51 @@ def _is_atomic_assignment(col_name: str, rhs: str) -> bool:
     return bool(re.search(pattern, rhs, re.IGNORECASE))
 
 
-def find_targets(traces: list[RequestTrace], routes: list[Route]) -> list[Target]:
+def _is_conditional_update(statement: str, columns: Iterable[str]) -> bool:
+    """Check if the UPDATE statement has a condition on any of the columns (e.g. WHERE c >= :x)."""
+    match = _RE_WHERE_CLAUSE.search(statement)
+    if not match:
+        return False
+    where_body = match.group(1)
+    for col in columns:
+        col_clean = col.split(".")[-1].strip("`\"'[]")
+        # Matches col >= ..., col > ..., col <= ..., col < ... or reversed operand order
+        pattern = (
+            rf"(?:\b{re.escape(col_clean)}\s*(?:>=|>|<=|<)|"
+            rf"(?:>=|>|<=|<)\s*{re.escape(col_clean)}\b)"
+        )
+        if re.search(pattern, where_body, re.IGNORECASE):
+            return True
+    return False
+
+
+def _extract_where_columns(statement: str, table: str) -> set[str]:
+    """Extract column names filtered on in the WHERE clause of a statement for a specific table."""
+    match = _RE_WHERE_CLAUSE.search(statement)
+    if not match:
+        return set()
+    clause = match.group(1)
+    cols: set[str] = set()
+    pattern = re.compile(
+        r"(?:([a-zA-Z_]\w*)\.)?([a-zA-Z_]\w*)\s*(?:=|!=|<>|\bIS\b|\bIN\b|\bLIKE\b|\bILIKE\b|\bBETWEEN\b|<|>|<=|>=)",
+        re.IGNORECASE,
+    )
+    for m in pattern.finditer(clause):
+        tbl_prefix, col = m.group(1), m.group(2)
+        if tbl_prefix:
+            if tbl_prefix.lower() == table.lower():
+                cols.add(col.lower())
+        else:
+            if col.lower() not in _SQL_KEYWORDS:
+                cols.add(col.lower())
+    return cols
+
+
+def find_targets(
+    traces: list[RequestTrace],
+    routes: list[Route],
+    catalog: Catalog | None = None,
+) -> list[Target]:
     """Find all read-then-write target routes with unprotected race windows."""
     targets: list[Target] = []
     route_map = {r.key: r for r in routes}
@@ -84,73 +167,124 @@ def find_targets(traces: list[RequestTrace], routes: list[Route]) -> list[Target
             tx_events.setdefault(key, []).append(ev)
 
         for _tx_key, events in tx_events.items():
+            # Protection 6: SERIALIZABLE transaction
+            if any(_RE_SERIALIZABLE.search(ev.statement) for ev in events):
+                continue
+
             for i, read_ev in enumerate(events):
                 if read_ev.kind != SqlKind.SELECT:
                     continue
 
-                # Check if SELECT is protected by row locking
+                # Protection 1: Row locking on the read
                 if read_ev.for_update or _RE_FOR_UPDATE.search(read_ev.statement):
                     continue
 
                 for write_ev in events[i + 1 :]:
-                    if write_ev.kind != SqlKind.UPDATE:
-                        continue
+                    if write_ev.kind == SqlKind.UPDATE:
+                        # Find common tables
+                        common_tables = set(read_ev.tables) & set(write_ev.tables)
+                        for table in common_tables:
+                            target_key = (route.key, table)
+                            if target_key in seen_targets:
+                                continue
 
-                    # Find common tables
-                    common_tables = set(read_ev.tables) & set(write_ev.tables)
-                    for table in common_tables:
-                        target_key = (route.key, table)
-                        if target_key in seen_targets:
-                            continue
+                            # Parse SET assignments
+                            assignments = _parse_set_clause(write_ev.statement)
+                            if not assignments:
+                                continue
 
-                        # Parse SET assignments
-                        assignments = _parse_set_clause(write_ev.statement)
-                        if not assignments:
-                            continue
+                            # Protection 2: All atomic assignments (e.g. stock = stock - 1)
+                            if all(_is_atomic_assignment(col, rhs) for col, rhs in assignments):
+                                continue
 
-                        # Check if all assignments are atomic updates (e.g. stock = stock - 1)
-                        all_atomic = all(
-                            _is_atomic_assignment(col, rhs) for col, rhs in assignments
-                        )
-                        if all_atomic:
-                            continue
+                            updated_cols = {col for col, _ in assignments}
 
-                        # Checked columns: columns in UPDATE SET that SELECT also returned
-                        updated_cols = {col for col, _ in assignments}
-                        selected_cols = _extract_select_columns(read_ev.statement, table)
-                        checked_cols_set = updated_cols & selected_cols
-                        if not checked_cols_set:
-                            # Fallback to all updated columns if SELECT couldn't be parsed
-                            checked_cols_set = updated_cols
+                            # Protection 3: Conditional update (e.g. WHERE stock >= :qty)
+                            if _is_conditional_update(write_ev.statement, updated_cols):
+                                continue
 
-                        checked_columns = [f"{table}.{c}" for c in sorted(checked_cols_set)]
+                            # Checked columns: columns in UPDATE SET that SELECT also returned
+                            selected_cols = _extract_select_columns(read_ev.statement, table)
+                            checked_cols_set = updated_cols & selected_cols
+                            if not checked_cols_set:
+                                # Fallback to all updated columns if SELECT couldn't be parsed
+                                checked_cols_set = updated_cols
 
-                        # Determine likely bug class: limit_overrun if request also INSERTs into
-                        # another table, else lost_update
-                        has_insert_into_other = any(
-                            ev.kind == SqlKind.INSERT
-                            and any(t.lower() != table.lower() for t in ev.tables)
-                            for ev in trace.events
-                        )
-                        likely_class = (
-                            BugClass.LIMIT_OVERRUN
-                            if has_insert_into_other
-                            else BugClass.LOST_UPDATE
-                        )
+                            checked_columns = [f"{table}.{c}" for c in sorted(checked_cols_set)]
 
-                        seen_targets.add(target_key)
-                        targets.append(
-                            Target(
-                                route=route,
-                                table=table,
-                                likely_class=likely_class,
-                                read_sql=read_ev.statement,
-                                write_sql=write_ev.statement,
-                                read_site=read_ev.call_site,
-                                write_site=write_ev.call_site,
-                                checked_columns=checked_columns,
-                                risk=0,
+                            # Determine likely bug class: limit_overrun if request also INSERTs into
+                            # another table, else lost_update
+                            has_insert_into_other = any(
+                                ev.kind == SqlKind.INSERT
+                                and any(t.lower() != table.lower() for t in ev.tables)
+                                for ev in trace.events
                             )
-                        )
+                            likely_class = (
+                                BugClass.LIMIT_OVERRUN
+                                if has_insert_into_other
+                                else BugClass.LOST_UPDATE
+                            )
+
+                            seen_targets.add(target_key)
+                            targets.append(
+                                Target(
+                                    route=route,
+                                    table=table,
+                                    likely_class=likely_class,
+                                    read_sql=read_ev.statement,
+                                    write_sql=write_ev.statement,
+                                    read_site=read_ev.call_site,
+                                    write_site=write_ev.call_site,
+                                    checked_columns=checked_columns,
+                                    risk=0,
+                                )
+                            )
+
+                    elif write_ev.kind == SqlKind.INSERT:
+                        # Find common tables
+                        common_tables = set(read_ev.tables) & set(write_ev.tables)
+                        for table in common_tables:
+                            target_key = (route.key, table)
+                            if target_key in seen_targets:
+                                continue
+
+                            # Protection 4: INSERT ... ON CONFLICT
+                            if _RE_ON_CONFLICT.search(write_ev.statement):
+                                continue
+
+                            # Extract filter columns K from read_ev WHERE clause
+                            where_cols = _extract_where_columns(read_ev.statement, table)
+                            if not where_cols:
+                                continue
+
+                            # Protection 5: Unique constraint or unique index covering K
+                            if catalog is not None:
+                                tbl_cat = catalog.table(table)
+                                if tbl_cat is not None:
+                                    actual_cols = {
+                                        c for c in where_cols if c in tbl_cat.column_names
+                                    }
+                                    if actual_cols:
+                                        where_cols = actual_cols
+                                    if tbl_cat.is_unique(where_cols, allow_superkey=True):
+                                        continue
+
+                            likely_class = BugClass.DUPLICATE_CREATION
+                            checked_columns = [f"{table}.{c}" for c in sorted(where_cols)]
+
+                            seen_targets.add(target_key)
+                            targets.append(
+                                Target(
+                                    route=route,
+                                    table=table,
+                                    likely_class=likely_class,
+                                    read_sql=read_ev.statement,
+                                    write_sql=write_ev.statement,
+                                    read_site=read_ev.call_site,
+                                    write_site=write_ev.call_site,
+                                    checked_columns=checked_columns,
+                                    risk=0,
+                                )
+                            )
 
     return targets

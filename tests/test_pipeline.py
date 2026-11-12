@@ -135,21 +135,26 @@ Key = tuple[IdentityMode, int]  # (identity mode, copies per burst)
 
 
 class FakeExecutor:
-    """Serial runs leave SERIAL. Bursts leave the states scripted per (identity, N) in turn,
-    or the `steady` state for that key on every burst (warm-ups included), else SERIAL."""
+    """Serial runs leave the states scripted in `serials` per (identity, N) in turn, else
+    SERIAL. Bursts leave the states scripted per (identity, N) in turn, or the `steady` state
+    for that key on every burst (warm-ups included), else SERIAL."""
 
     def __init__(
         self,
         script: dict[Key, list[NormalizedState]],
         steady: dict[Key, NormalizedState] | None = None,
+        serials: dict[Key, list[NormalizedState]] | None = None,
     ) -> None:
         self._script = {k: list(v) for k, v in script.items()}
         self._steady = steady or {}
+        self._serials = {k: list(v) for k, v in (serials or {}).items()}
         self.calls: list[str] = []
         self.copies: list[list[HttpRequest]] = []
 
     def serial(self, sandbox: FakeSandbox, copies: list[HttpRequest]) -> Run:
-        return self._run(RunKind.SERIAL, sandbox, copies, SERIAL)
+        assert sandbox.plan is not None
+        scripted = self._serials.get((sandbox.plan.identity, len(copies)), [])
+        return self._run(RunKind.SERIAL, sandbox, copies, scripted.pop(0) if scripted else SERIAL)
 
     def burst(self, sandbox: FakeSandbox, copies: list[HttpRequest]) -> Run:
         assert sandbox.plan is not None
@@ -182,9 +187,10 @@ class FakeOracle:
 
 
 SAME, MANY = IdentityMode.SAME_USER, IdentityMode.MANY_USERS
+OK_STATE = SERIAL  # a burst that left the baseline state: no violation
 OVERSELL = {
-    (SAME, 2): [SERIAL, TWO_ORDERS, TWO_ORDERS],  # found in 2 of 3 bursts
-    (MANY, 2): [TWO_ORDERS, TWO_ORDERS],  # found in 2 of 2 bursts: the clearer mode
+    # same-user: every burst leaves one order, so the first mode finds nothing
+    (MANY, 2): [TWO_ORDERS, TWO_ORDERS],  # found in 2 of 2 bursts: Reproduced in mode 2 only
 }
 IMPACT = {(MANY, 20): WORST}  # every 20-copy burst with many users: 14 orders from 1 copy
 
@@ -275,7 +281,7 @@ def test_runs_start_from_clean_seeded_data_and_leave_it_clean() -> None:
         "restore",  # the impact burst, chosen mode
         "down",
     ]
-    # Per mode: 3 warm-up bursts of 20, the serial run, then 2-copy bursts. Impact: 20 and 20.
+    # Per mode: 3 warm-up bursts of 20, the serial runs, then 2-copy bursts. Impact: 20, 20.
     assert executor.calls[:4] == ["burst same-user x20"] * 3 + ["serial same-user x2"]
     assert executor.calls[-2:] == ["serial many-users x20", "burst many-users x20"]
 
@@ -285,6 +291,112 @@ def test_a_clean_route_passes_and_is_not_a_finding() -> None:
     assert report.findings == []
     assert report.passed == ["POST /checkout"]
     assert report.exit_code == 0
+
+
+def test_a_route_that_changes_its_own_result_is_nondeterministic_not_a_finding() -> None:
+    """FR-14 (S2-C-01): the two one-at-a-time runs differ, as `/lottery`'s random prize
+    does. The route is listed as nondeterministic, no detection burst is sent, and the
+    other identity mode is not tried, even though every burst would differ."""
+    executor = FakeExecutor(
+        {}, steady={(SAME, 2): TWO_ORDERS}, serials={(SAME, 2): [SERIAL, TWO_ORDERS]}
+    )
+    report = run_scan(executor)
+    assert report.findings == []
+    assert report.passed == []
+    assert report.nondeterministic == ["POST /checkout"]
+    assert report.exit_code == 0
+    assert executor.calls == ["burst same-user x20"] * 3 + ["serial same-user x2"] * 2
+
+
+def test_runs_check_for_nondeterminism_before_the_detection_bursts() -> None:
+    executor = FakeExecutor(OVERSELL, IMPACT)
+    report = run_scan(executor)
+    assert report.nondeterministic == []
+    assert executor.calls[3:6] == ["serial same-user x2"] * 2 + ["burst same-user x2"]
+
+
+def test_the_first_mode_that_reproduces_stops_the_search() -> None:
+    """S2-C-02: same-user already gives Reproduced, so many-users is never seeded or run, and
+    the impact burst uses the same mode."""
+    script = {(SAME, 2): [TWO_ORDERS, TWO_ORDERS]}
+    sandbox = FakeSandbox()
+    executor = FakeExecutor(script, {(SAME, 20): WORST})
+    report = run_scan(executor, sandbox)
+    f = report.findings[0]
+    assert (f.level, f.identity, str(f.rate)) == (EvidenceLevel.REPRODUCED, SAME, "2 of 2 bursts")
+    assert f.worst_burst == WORST
+    assert not [c for c in sandbox.calls if "many-users" in c]
+    assert not [c for c in executor.calls if "many-users" in c]
+    assert executor.calls[-2:] == ["serial same-user x20", "burst same-user x20"]
+    assert report.exit_code == 1
+
+
+def test_a_bug_only_many_users_can_show_is_reproduced_after_a_clean_first_mode() -> None:
+    sandbox = FakeSandbox()
+    executor = FakeExecutor(OVERSELL, IMPACT)
+    report = run_scan(executor, sandbox)
+    f = report.findings[0]
+    assert (f.level, f.identity, str(f.rate)) == (EvidenceLevel.REPRODUCED, MANY, "2 of 2 bursts")
+    assert "seed same-user users=20" in sandbox.calls  # the first mode was tried and found nothing
+    assert executor.calls.count("burst same-user x2") == 10  # all 10 bursts, 0 violations
+
+
+def test_the_modes_are_tried_in_config_order() -> None:
+    """With many-users listed first, a bug both modes show is found by many-users alone."""
+    config = Config(scan=ScanSection(identities=[MANY, SAME]))
+    script = {(MANY, 2): [TWO_ORDERS, TWO_ORDERS], (SAME, 2): [TWO_ORDERS, TWO_ORDERS]}
+    executor = FakeExecutor(script, IMPACT)
+    report = run_scan(executor, config=config)
+    assert report.findings[0].identity == MANY
+    assert not [c for c in executor.calls if "same-user" in c]
+
+
+def test_without_a_reproduced_mode_the_first_mode_with_most_violations_is_suspected() -> None:
+    once = {(SAME, 2): [TWO_ORDERS], (MANY, 2): [OK_STATE, OK_STATE, TWO_ORDERS]}
+    report = run_scan(FakeExecutor(once))
+    f = report.findings[0]
+    assert (f.level, f.identity) == (EvidenceLevel.SUSPECTED, SAME)  # 1 of 10 in both modes
+    assert str(f.rate) == "1 of 10 bursts"
+    assert report.exit_code == 0
+
+
+def test_a_violation_in_the_second_mode_only_is_suspected_not_a_pass() -> None:
+    executor = FakeExecutor({(MANY, 2): [TWO_ORDERS]})
+    report = run_scan(executor)
+    f = report.findings[0]
+    assert (f.level, f.identity, str(f.rate)) == (EvidenceLevel.SUSPECTED, MANY, "1 of 10 bursts")
+    assert report.passed == [] and report.exit_code == 0
+    assert "serial many-users x20" not in executor.calls  # no impact burst for Suspected
+
+
+def test_suspected_findings_do_not_fail_the_build_but_a_reproduced_one_does() -> None:
+    routes = [
+        Route(method="POST", path="/a", changes_data=True, example_body={"x": 1}),
+        Route(method="POST", path="/b", changes_data=True, example_body={"x": 2}),
+    ]
+    suspected = {(SAME, 2): [TWO_ORDERS], (MANY, 2): [TWO_ORDERS]}  # one violation per mode
+    only_suspected = run_scan(FakeExecutor(suspected), discovery=FakeDiscovery(routes))
+    assert [f.level for f in only_suspected.findings] == [EvidenceLevel.SUSPECTED]
+    assert only_suspected.passed == ["POST /b"] and only_suspected.exit_code == 0
+
+    reproduced = {(SAME, 2): [TWO_ORDERS, TWO_ORDERS] * 2}
+    mixed = run_scan(FakeExecutor(reproduced, {(SAME, 20): WORST}), discovery=FakeDiscovery(routes))
+    assert {f.level for f in mixed.findings} == {EvidenceLevel.REPRODUCED}
+    assert mixed.exit_code == 1
+
+
+def test_no_targets_gives_an_empty_report_and_exit_zero() -> None:
+    read_only = [Route(method="GET", path="/books", changes_data=False)]
+    executor = FakeExecutor({})
+    report = run_scan(executor, discovery=FakeDiscovery(read_only))
+    assert (report.targets, report.findings, report.passed, report.nondeterministic) == (
+        0,
+        [],
+        [],
+        [],
+    )
+    assert report.exit_code == 0
+    assert executor.calls == []
 
 
 def test_one_violation_is_suspected_and_runs_no_impact_burst() -> None:

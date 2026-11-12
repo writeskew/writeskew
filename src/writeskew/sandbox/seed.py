@@ -515,13 +515,23 @@ def _resolve_sandbox_auth(sandbox: Any) -> Any:
     return None
 
 
-def _ensure_plan_users(sandbox: Sandbox, target_users: int) -> None:
+def _ensure_plan_users(
+    sandbox: Sandbox,
+    target_users: int,
+    *,
+    http_requester: Any = None,
+) -> None:
     """Ensure at least target_users user rows exist in the database before snapshot (FR-11)."""
     if target_users <= 0:
         return
 
     auth = _resolve_sandbox_auth(sandbox)
     if not auth or not isinstance(getattr(auth, "users", None), str):
+        if auth is not None and isinstance(getattr(auth, "header", None), str):
+            return
+        from .auth_detect import seed_oauth_users
+
+        seed_oauth_users(sandbox, target_users, http_requester=http_requester)
         return
 
     from .identity import check_table_is_simple, clone_users, extract_table_name, fetch_users_list
@@ -563,14 +573,19 @@ def _ensure_plan_users(sandbox: Sandbox, target_users: int) -> None:
         )
 
 
-def apply(sandbox: Sandbox, plan: SeedPlan) -> list[Boundary]:
+def apply(
+    sandbox: Sandbox,
+    plan: SeedPlan,
+    *,
+    http_requester: Any = None,
+) -> list[Boundary]:
     """Ensure user count and execute all boundary UPDATEs in one atomic transaction.
 
     Returns:
         The list of Boundary changes applied to the sandbox database.
     """
     if plan.users:
-        _ensure_plan_users(sandbox, plan.users)
+        _ensure_plan_users(sandbox, plan.users, http_requester=http_requester)
 
     if not plan.boundaries:
         return []

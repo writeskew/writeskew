@@ -14,8 +14,14 @@ serves tests and in-process use.
 
 Rules (product decisions, S1-D-01):
 - A target with no violation in any identity mode passes: its route goes in `passed`.
-- One finding per route, from the identity mode that showed the bug most clearly (most
-  violations, then fewest bursts). Findings are numbered WS-001, ... in route order.
+- A target whose one-at-a-time runs disagree in any identity mode is nondeterministic
+  (FR-14, S2-C-01): its route goes in `nondeterministic`, never in `findings`, and the
+  remaining identity modes are not tried.
+- The identity modes are tried in config order, and the first one that gives Reproduced
+  (2 violations or more, ADR-0003) stops the search (S2-C-02). If none does, the mode with
+  the most violations (then fewest bursts) gives a Suspected finding: 1 violation, which
+  never fails the build. 0 violations in every mode is a pass, not a finding.
+- One finding per route, from that mode. Findings are numbered WS-001, ... in route order.
 - `Finding.rate` and `Finding.n` describe the detection bursts. For a Reproduced finding,
   `serial`, `worst_burst`, `differences` and the headline come from the impact burst (or
   from detection, if the impact burst happened to miss).
@@ -26,6 +32,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from enum import Enum
 from pathlib import Path
 
 from writeskew import __version__
@@ -102,10 +109,11 @@ def scan_inside(
     trace_of = {trace.route: trace for trace in traces}
     findings: list[Finding] = []
     passed: list[str] = []
+    nondeterministic: list[str] = []
     for target in sorted(targets, key=lambda t: position.get(t.route.key, len(position))):
         if target.route.key not in trace_of:
             raise ValueError(f"{target.route.key}: discovery returned a target without a dry run")
-        finding = _check(
+        outcome = _check(
             sandbox,
             config.scan,
             discovery,
@@ -115,10 +123,12 @@ def scan_inside(
             trace_of[target.route.key],
             finding_id=f"WS-{len(findings) + 1:03d}",
         )
-        if finding is None:
+        if outcome is Verdict.PASSED:
             passed.append(target.route.key)
+        elif outcome is Verdict.NONDETERMINISTIC:
+            nondeterministic.append(target.route.key)
         else:
-            findings.append(finding)
+            findings.append(outcome)
 
     return ScanReport(
         tool_version=__version__,
@@ -130,7 +140,15 @@ def scan_inside(
         targets=len(targets),
         findings=findings,
         passed=passed,
+        nondeterministic=nondeterministic,
     )
+
+
+class Verdict(Enum):
+    """What a target ends as when it is not a finding."""
+
+    PASSED = "passed"
+    NONDETERMINISTIC = "nondeterministic"
 
 
 def _check(
@@ -143,19 +161,24 @@ def _check(
     trace: RequestTrace,
     *,
     finding_id: str,
-) -> Finding | None:
-    """Detect in every identity mode; show the impact of a Reproduced bug; build the Finding."""
-    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []
+) -> Finding | Verdict:
+    """Detect in the identity modes, in config order, and stop at the first one that gives
+    Reproduced (S2-C-02). Without one, the mode with the most violations gives a Suspected
+    finding (0 violations in every mode passes). A Reproduced bug also gets its impact burst."""
+    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []  # the rate of every mode tried
     for mode in scan_config.identities:
         plan = _seed(sandbox, discovery, target, trace, mode, scan_config)
         copies = _copies(sandbox, target.route, scan_config.burst_size, mode)
-        tried.append(
-            (mode, plan, run_target(sandbox, executor, copies, detection_policy(scan_config)))
-        )
+        result = run_target(sandbox, executor, copies, detection_policy(scan_config))
         sandbox.restore()  # back to the seeded data, so that the next seed starts clean
+        if result.nondeterministic:
+            return Verdict.NONDETERMINISTIC
+        tried.append((mode, plan, result))
+        if level(result.rate) is EvidenceLevel.REPRODUCED:
+            break
     mode, plan, detected = max(tried, key=lambda t: (t[2].rate.violations, -t[2].rate.bursts))
     if detected.rate.violations == 0:
-        return None
+        return Verdict.PASSED
 
     evidence = level(detected.rate)
     shown = detected
