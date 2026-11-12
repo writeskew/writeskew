@@ -1,6 +1,6 @@
 # Report mock: the design of the HTML report, with real data
 
-Tasks S1-E-02 (structure) and S2-E-01 (visual design). Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
+Tasks S1-E-02 (structure), S2-E-01 (visual design) and S2-E-02 (the timeline). Owner: Javeria (lane E). Built on [`tests/fixtures/scan_report_bookshop.json`](../../tests/fixtures/scan_report_bookshop.json), with the field rules from the [design audit](../audit.md#what-the-report-should-not-show).
 
 Open [`index.html`](index.html) from disk. It is one file. It makes no network request, and it works offline and inside a CI artifact.
 
@@ -23,7 +23,7 @@ The report answers five questions in this order: **Did it fail? What broke? Wher
                       "Everything we measured" (closed): all five metrics, as recorded
    3.5 Evidence rail  Reproduced stamp · 9 of 10 bursts as ten cells · smallest burst: 2
                       the setup: books id 7 set to stock 1, and why · 20 different users
-   3.6 Timeline       placeholder box; S2-E-02 designs it
+   3.6 Timeline       buyers on one time axis, the overlap hatched; full width (see below)
    3.7 Why            the explanation (FR-21)
    3.8 How to fix     two usual fixes, aimed at line 23 and line 37
    3.9 The test       generated pytest path and the command to run it
@@ -32,7 +32,7 @@ The report answers five questions in this order: **Did it fail? What broke? Wher
 6. Footer             tool and contract version, "no network requests"
 ```
 
-On a wide screen (≥ 960 px) the evidence rail (3.5) sits to the right of 3.2 to 3.4 and stays in view while you scroll. On narrower screens it follows 3.4, so the order is still headline, then where, then what changed, then how sure.
+On a wide screen (≥ 960 px) the evidence rail (3.5) sits to the right of 3.2 to 3.4 and stays in view while you read them. The timeline then takes the full width. On narrower screens it follows 3.4, so the order is still headline, then where, then what changed, then how sure.
 
 ### Why this order
 
@@ -68,7 +68,7 @@ uv run python design/report-mock/check.py
 | What changed | `differences[]` | Plain names (the rule below); money from paise to rupees; the change is `burst − serial` |
 | The order tally | `differences[0]` | One cell per order; `serial` whole, `burst − serial` broken |
 | Everything we measured | `serial.metrics`, `worst_burst.metrics` | Raw keys and values, closed by default |
-| Timeline placeholder | `timeline[]` | Event count, buyers, first and last `t_ms` |
+| Timeline | `timeline[]`, `n` | Made by `timeline.py` from these fields; see "The timeline" |
 | Why | `explanation` | As is |
 | The test | `test_path` | In the command `uv run pytest <path>` |
 | Passed, nondeterministic | `passed`, `nondeterministic` | Count, and a sentence when empty |
@@ -97,6 +97,27 @@ The difference table never shows a raw metric name. The names come from `Normali
 
 Underscores become spaces, and the first letter is upper case. A `.sum` row is left out of the table when both of its values equal the `.count` row of the same table, because it would read as the same row twice (it stays under "Everything we measured"). The change is always `+` or `−` with the same unit as the row.
 
+## The timeline
+
+[`timeline.py`](timeline.py) makes the figure from `Finding.timeline`, so no position is typed by hand. `check.py` fails if the page differs from what it makes. The events are **one ordered list, in time order**: a screen reader reads them in that order, and CSS places the same list on lanes (wide screens and paper) or as rows (phones).
+
+| In the picture | From | Rule |
+|---|---|---|
+| Lane name and ink | `request` | The lowest request is Buyer A, then B, C. Inks repeat A, B, A tint, B tint |
+| A buyer's bar: their race window | `t_ms` of `read` and `commit` | From the read to the save. Without a commit, it ends at the last write |
+| The hatched band: where the bug happens | every buyer's window | The time when at least two windows are open at once |
+| Marks | `action` | Read is a dot, write a square, save a tick that ends the bar, response a ring. Shape, not only colour |
+| Label | `detail` | As is. `commit` is always shown as "saved", the approved word |
+| Code line | `call_site` | Only on hover, focus or tap, on events that have one. Escape hides it |
+| Caption | `n` and the number of lanes | "Showing 2 of the 20 buyers in the burst" |
+| Axis | the last `t_ms` | About four round values from 0, so it fits microseconds and hundreds of milliseconds |
+
+A label takes a free slot above or below its bar. If neither is free it is not drawn on the lane, and the words stay in the list for screen readers and on the phone layout. Times to scale need width, so the phone layout lists the same events in order and is not to scale. The timeline has no animation, so there is nothing to turn off for `prefers-reduced-motion`.
+
+There is no Stock or Orders row: `Finding` has no database state per step, and reading it out of `detail` would tie the picture to one bug class. Each lane's own words carry it ("adds order 2").
+
+`shots/timeline-5-buyers-*.png` use **invented times**, to test the layout with five buyers. They are not a result.
+
 ## Printing
 
 The report prints on A4 in one column: the summary on the first page, then each finding from the top of a new page. It always prints as light ink on white, also when the screen is dark, and it still works with "print backgrounds" off: the verdict cell becomes an outline, and the drawn marks (burst cells, order tally, race hatch) are kept with `print-color-adjust: exact`. Buttons are hidden and every fold opens, so the SQL and "Everything we measured" are on paper. Tables, code blocks and cards do not break across a page.
@@ -111,5 +132,4 @@ Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark
 
 ## Left for later tasks
 
-- S2-E-02: the timeline that replaces the placeholder box (2 to 20 buyers, µs to hundreds of ms).
 - Lane D: the Jinja2 template in `src/writeskew/output/report/templates/` that renders this structure from a real `ScanReport`.
