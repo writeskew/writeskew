@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-B-03: Boundary seeding for duplicate creation (`plan_duplicate_creation`) and lost update (`plan_lost_update`), `planner_for()`, atomic `DELETE` support and live starting-value verification (src/writeskew/sandbox/seed.py, tests/sandbox/).
 - S2-E-03: the HTML report template `src/writeskew/output/report/templates/report.html.j2`: one file, the only input is a `ScanReport`, and for the bookshop fixture it renders the same page as the design mock. Also covers clean scans, all four bug classes and all three evidence levels.
 - S2-B-02: No-config identity detection from OpenAPI securitySchemes (OAuth2 password flow with sign-up route or PBKDF2 hash prefix DB fallback, header API keys via .env.example, and clear errors for unsupported schemes) and ADR-0007 (src/writeskew/sandbox/, docs/adr/0007-identities.md).
 - S2-A-02: Target rules for duplicate creation and lost update, 6 protection rules, and multi-route bookshop fixtures (src/writeskew/discovery/targets.py, tests/fixtures/).
