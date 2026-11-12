@@ -2,7 +2,7 @@
 
     uv run python design/report-mock/check.py
 
-Five checks, exit 1 if any fails:
+Six checks, exit 1 if any fails:
 
 1. Every element with a ``data-src`` attribute shows exactly the fixture value at that path
    (after the ``data-fmt`` formatting below). This is how "no invented numbers" is proved.
@@ -11,6 +11,8 @@ Five checks, exit 1 if any fails:
    href other than an in-page anchor, no @import, no url() other than data:.
 4. The drawn cells count what the fixture counts: the burst cells and the order tally.
 5. The fonts are embedded (every @font-face is a real base64 woff2) and the page stays small.
+6. The timeline in the page is exactly what timeline.py makes from the fixture, its events are
+   in time order, and the overlap rule and a five-buyer layout behave.
 
 Paths: ``findings[0].rate.violations``. A bracket with a number is a list index (``[-1]`` is
 the last); any other bracket is a dict key, for metric names with dots:
@@ -29,6 +31,8 @@ from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+
+import timeline
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -236,6 +240,38 @@ def check_fonts(html: str) -> list[str]:
     return errors
 
 
+def _five_buyers() -> list[dict[str, Any]]:
+    """Invented times, to exercise the layout only. Never shown as a result."""
+    events = []
+    for request in range(5):
+        t = request * 0.5
+        for offset, action in [(0.0, "read"), (1.0, "write"), (1.5, "commit"), (2.0, "response")]:
+            events.append(
+                {"t_ms": t + offset, "request": request, "action": action, "detail": action}
+            )
+    return events
+
+
+def check_timeline(html: str, report: dict[str, Any]) -> list[str]:
+    finding = report["findings"][0]
+    errors = []
+    fragment = timeline.render(finding["timeline"], finding["n"])
+    if timeline.splice(html, fragment) != html:
+        errors.append("the timeline differs from the fixture: run design/report-mock/timeline.py")
+    moments = [float(t) for t in re.findall(r'class="ev [^"]*" style="--t:([\d.]+);', html)]
+    if not moments or moments != sorted(moments):
+        errors.append("timeline events are not in time order")
+    if timeline.overlaps([(0.0, 2.4), (0.12, 2.61)]) != [(0.12, 2.4)]:
+        errors.append("overlap of two windows is wrong")
+    if timeline.overlaps([(0.0, 1.0), (2.0, 3.0)]):
+        errors.append("two windows that do not touch must have no overlap")
+    five = timeline.render(_five_buyers(), 20)
+    for name in "ABCDE":
+        if f'<span class="tl-name" style="--lane:{ord(name) - 65}">Buyer {name}</span>' not in five:
+            errors.append(f"five buyers: no lane for Buyer {name}")
+    return errors
+
+
 def main() -> int:
     html = PAGE.read_text()
     report = json.loads(FIXTURE.read_text())
@@ -246,6 +282,7 @@ def main() -> int:
         + check_offline(html, refs)
         + check_cells(html, report)
         + check_fonts(html)
+        + check_timeline(html, report)
     )
     for e in errors:
         print("FAIL", e)
@@ -256,6 +293,7 @@ def main() -> int:
     print("OK  no reference outside the file")
     print("OK  drawn cells match the fixture counts")
     print(f"OK  fonts embedded, page is {len(html.encode())} bytes")
+    print("OK  timeline matches the fixture, in time order; overlap and five lanes behave")
     return 0
 
 

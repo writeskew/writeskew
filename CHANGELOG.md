@@ -8,6 +8,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S2-A-02: Target rules for duplicate creation and lost update, 6 protection rules, and multi-route bookshop fixtures (src/writeskew/discovery/targets.py, tests/fixtures/).
+- S2-C-02: The identity modes are tried in config order and the first one that gives Reproduced stops the search (no second mode, and the impact burst uses that mode); without one, the mode with the most violations gives a Suspected finding that never fails the build, and 0 violations everywhere stays a pass (pipeline.py).
+- S2-E-02: the race timeline in the report mock: one lane per buyer on one time axis, the overlap hatched, the code line on hover, focus or tap, and one ordered list so screen readers get time order. Made from `Finding.timeline` by `design/report-mock/timeline.py`.
 - S2-C-01: Nondeterminism guard (FR-14): the one-at-a-time baseline runs twice, and a route whose two runs differ goes in `ScanReport.nondeterministic` with no bursts and no finding; normalization adds `<table>.<column>.dupes` for text columns without a key or unique rule, so two sign-ups with one email show as `users.email.dupes: 0 → 1` (src/writeskew/oracle/, pipeline.py).
 - S2-A-01: Read constraints, indexes, keys, and column types from database catalog pg_catalog (src/writeskew/discovery/catalog.py).
 - S2-B-01: Bookshop app planted with duplicate creation (POST /signup), lost update (POST /wallet/deposit), and a nondeterministic route (POST /lottery) with clean twin and bugs.yaml (racebench/apps/bookshop/).

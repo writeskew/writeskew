@@ -17,8 +17,11 @@ Rules (product decisions, S1-D-01):
 - A target whose one-at-a-time runs disagree in any identity mode is nondeterministic
   (FR-14, S2-C-01): its route goes in `nondeterministic`, never in `findings`, and the
   remaining identity modes are not tried.
-- One finding per route, from the identity mode that showed the bug most clearly (most
-  violations, then fewest bursts). Findings are numbered WS-001, ... in route order.
+- The identity modes are tried in config order, and the first one that gives Reproduced
+  (2 violations or more, ADR-0003) stops the search (S2-C-02). If none does, the mode with
+  the most violations (then fewest bursts) gives a Suspected finding: 1 violation, which
+  never fails the build. 0 violations in every mode is a pass, not a finding.
+- One finding per route, from that mode. Findings are numbered WS-001, ... in route order.
 - `Finding.rate` and `Finding.n` describe the detection bursts. For a Reproduced finding,
   `serial`, `worst_burst`, `differences` and the headline come from the impact burst (or
   from detection, if the impact burst happened to miss).
@@ -159,8 +162,10 @@ def _check(
     *,
     finding_id: str,
 ) -> Finding | Verdict:
-    """Detect in every identity mode; show the impact of a Reproduced bug; build the Finding."""
-    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []
+    """Detect in the identity modes, in config order, and stop at the first one that gives
+    Reproduced (S2-C-02). Without one, the mode with the most violations gives a Suspected
+    finding (0 violations in every mode passes). A Reproduced bug also gets its impact burst."""
+    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []  # the rate of every mode tried
     for mode in scan_config.identities:
         plan = _seed(sandbox, discovery, target, trace, mode, scan_config)
         copies = _copies(sandbox, target.route, scan_config.burst_size, mode)
@@ -169,6 +174,8 @@ def _check(
         if result.nondeterministic:
             return Verdict.NONDETERMINISTIC
         tried.append((mode, plan, result))
+        if level(result.rate) is EvidenceLevel.REPRODUCED:
+            break
     mode, plan, detected = max(tried, key=lambda t: (t[2].rate.violations, -t[2].rate.bursts))
     if detected.rate.violations == 0:
         return Verdict.PASSED

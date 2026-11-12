@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>writeskew · bookshop-api · 1 race reproduced</title>
-<!-- Static mock of the HTML report (tasks S1-E-02, S2-E-01). One file: the tokens from design/tokens.css
+<!-- Static mock of the HTML report (tasks S1-E-02, S2-E-01, S2-E-02). One file: the tokens from design/tokens.css
      are pasted below unchanged, the lockup is inline paths, the fonts are embedded, and nothing
      is loaded from the network. Every value with a data-src attribute is checked against
      tests/fixtures/scan_report_bookshop.json by design/report-mock/check.py. -->
@@ -419,19 +419,12 @@ h1, h2, h3, p { margin: 0; }
 .case-class > * { white-space: nowrap; }
 .case-class code { color: var(--ink-subtle); font-size: var(--text-xs); }
 
-.case {
-  display: grid; gap: var(--space-8);
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "headline" "where" "ledger" "rail" "timeline" "why" "fix" "test";
-}
-.case > .headline { grid-area: headline; }
-.case > .where { grid-area: where; }
-.case > .ledger { grid-area: ledger; }
-.case > .rail { grid-area: rail; }
-.case > .timeline { grid-area: timeline; }
-.case > .why { grid-area: why; }
-.case > .fix { grid-area: fix; }
-.case > .test { grid-area: test; }
+.case, .case-top { display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); }
+.case-top { grid-template-areas: "headline" "where" "ledger" "rail"; }
+.case-top > .headline { grid-area: headline; }
+.case-top > .where { grid-area: where; }
+.case-top > .ledger { grid-area: ledger; }
+.case-top > .rail { grid-area: rail; }
 
 /* 3.2 Headline: the fixture's one line, set as its three sentences. */
 .headline h2 { display: grid; gap: var(--space-2); font-weight: var(--weight-heavy); }
@@ -573,19 +566,75 @@ details.all th:first-child, details.all td:first-child { text-align: left; overf
 details.all thead th { font-family: var(--font-sans); font-weight: var(--weight-bold); color: var(--ink-subtle); }
 details.all p { margin-top: var(--space-3); font-size: var(--text-xs); color: var(--ink-muted); }
 
-/* 3.5 Timeline placeholder (S2-E-02 designs the real one) */
-.timeline {
-  border: var(--border-rule) dashed var(--rule-strong); border-radius: var(--radius-3);
-  padding: var(--space-6); display: grid; gap: var(--space-4); margin: 0;
-}
-.timeline .ph-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
-.lanes { display: grid; gap: var(--lane-gap); }
-.lane { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--space-3); height: var(--lane-height); }
-.lane .track { height: var(--lane-bar); border-radius: var(--radius-1); background: var(--paper-sunken); position: relative; overflow: hidden; }
-.lane .track::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
-.lane.a .track::before { background: var(--buyer-a); }
-.lane.b .track::before { background: var(--buyer-b); }
+/* 3.6 The timeline. One ordered list of events, in time order. On phones it is rows, with a
+   rail of one thin column per buyer. On wide screens and on paper, the same list sits on
+   lanes over the bars. Text on the race window sits on the wash, in ink. */
+.timeline { margin: 0; display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-3); background: var(--paper-raised); }
+.tl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
 .timeline figcaption { font-size: var(--text-sm); color: var(--ink-muted); }
+.ink-a { --c: var(--buyer-a); } .ink-b { --c: var(--buyer-b); }
+.ink-c { --c: var(--buyer-a-tint); } .ink-d { --c: var(--buyer-b-tint); }
+.tl-art, .ev-dot, .tl-key-bars { display: none; }
+.tl-events { list-style: none; margin: 0; padding: 0; }
+.ev { display: grid; grid-template-columns: calc(var(--lanes) * 20px) 3.5rem minmax(0, 1fr); column-gap: var(--space-2); align-items: stretch; position: relative; }
+.ev time { font: var(--text-xs) / 1.3 var(--font-mono); color: var(--ink-subtle); padding: var(--space-3) 0; white-space: nowrap; }
+.ev-rail { display: grid; grid-template-columns: repeat(var(--lanes), 1fr); }
+.ev-rail i { position: relative; }
+.ev-rail i.on::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--c); }
+.ev-rail i.here::after { content: ""; position: absolute; top: calc(var(--space-3) + 2px); left: 50%; width: var(--event-dot); height: var(--event-dot); margin-left: calc(var(--event-dot) / -2); background: var(--c); border: 1.5px solid var(--paper-raised); border-radius: var(--radius-cell); box-sizing: content-box; }
+.ev-text { padding: var(--space-3) 0; text-align: left; font: var(--text-sm) / 1.35 var(--font-sans); color: var(--ink); background: none; border: 0; min-width: 0; }
+button.ev-text { cursor: pointer; text-decoration: underline dotted var(--rule-strong); text-underline-offset: 0.2em; }
+.ev-who { font-weight: var(--weight-bold); }
+.ev-code { display: none; grid-column: 3; padding-bottom: var(--space-3); font: var(--weight-bold) var(--text-xs) / 1.3 var(--font-mono); }
+.ev:hover .ev-code, .ev-text:focus + .ev-code, .ev.open .ev-code { display: block; }
+.timeline.dismissed .ev-code { display: none; }
+.ev.race { background: var(--failure-wash); }
+.ev.race::before { content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 6px; background: var(--race-hatch); }
+
+@media print, (min-width: 960px) {
+  .tl-art, .ev-dot { display: block; }
+  .tl-key-bars { display: inline; }
+  .tl-key-rows, .ev-rail { display: none; }
+  .tl {
+    --name: 5.5rem; --head: 2rem; --row: 4.5rem; --axis: 2rem;
+    position: relative; margin: 0 var(--space-6) 0 var(--name);
+    height: calc(var(--head) + var(--lanes) * var(--row) + var(--axis));
+  }
+  .tl-art { position: absolute; inset: 0; border-bottom: 0; }
+  .tl-band {
+    position: absolute; top: var(--head); bottom: var(--axis);
+    left: calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%);
+    background: var(--failure-wash);
+  }
+  .tl-band::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--space-2); background: var(--race-hatch); }
+  .tl-band-label { position: absolute; bottom: calc(100% + var(--space-1)); left: 0; white-space: nowrap; font: var(--weight-bold) var(--text-sm) / 1.2 var(--font-sans); }
+  .tl-band-label.far { left: auto; right: 0; }
+  .tl-name { position: absolute; right: 100%; margin-right: var(--space-4); top: calc(var(--head) + var(--lane) * var(--row)); height: var(--row); display: flex; align-items: center; white-space: nowrap; font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .tl-bar, .tl-tail { position: absolute; left: calc(var(--a) * 100%); width: calc((var(--b) - var(--a)) * 100%); }
+  .tl-bar { top: calc(var(--head) + var(--lane) * var(--row) + (var(--row) - var(--lane-bar)) / 2); height: var(--lane-bar); background: var(--c); border-radius: var(--radius-1); mix-blend-mode: var(--overprint); }
+  .tl-tail { top: calc(var(--head) + var(--lane) * var(--row) + var(--row) / 2); border-top: var(--border-rule) dotted var(--rule-strong); }
+  .tl-tick { position: absolute; bottom: 0; left: calc(var(--t) * 100%); height: var(--axis); padding-top: var(--space-2); border-left: var(--border-hair) solid var(--rule-strong); padding-left: var(--space-1); font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); white-space: nowrap; }
+  .tl-art::after { content: ""; position: absolute; left: 0; right: 0; bottom: var(--axis); border-top: var(--border-hair) solid var(--rule-strong); }
+  .tl-events { position: absolute; inset: 0; }
+  .ev { display: block; position: absolute; left: calc(var(--t) * 100%); top: calc(var(--head) + var(--lane) * var(--row)); width: 0; height: var(--row); background: none; }
+  .ev.race { background: none; }
+  .ev.race::before { display: none; }
+  .ev time, .ev-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+  .ev-dot { position: absolute; left: calc(var(--event-dot) / -2); top: calc((var(--row) - var(--event-dot)) / 2); width: var(--event-dot); height: var(--event-dot); background: var(--paper-raised); border: var(--border-rule) solid var(--ink); box-sizing: border-box; }
+  .ev-read .ev-dot { border-radius: 50%; background: var(--ink); }
+  .ev-write .ev-dot { background: var(--ink); }
+  .ev-commit .ev-dot { width: 3px; left: -1.5px; height: calc(var(--lane-bar) + 8px); top: calc((var(--row) - var(--lane-bar) - 8px) / 2); background: var(--ink); border: 0; border-radius: 0; }
+  .ev-response .ev-dot { border-radius: 50%; }
+  .ev-text { position: absolute; left: 0; padding: 0; white-space: nowrap; line-height: 1.2; }
+  .up .ev-text { top: calc(var(--row) / 2 - var(--lane-bar) / 2 - 1.5rem); }
+  .down .ev-text { top: calc(var(--row) / 2 + var(--lane-bar) / 2 + 0.375rem); }
+  .quiet .ev-text { display: block; top: 0; width: 1px; height: 1px; overflow: hidden; }
+  .at-end .ev-text { left: auto; right: 0; }
+  .ev-code { position: absolute; z-index: 2; left: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-1); background: var(--ink); color: var(--paper); white-space: nowrap; }
+  .up .ev-code { top: calc(var(--row) / 2 + var(--lane-bar) / 2 + 0.25rem); }
+  .down .ev-code, .quiet .ev-code { bottom: calc(var(--row) / 2 + var(--lane-bar) / 2 + 0.25rem); }
+  .at-end .ev-code { left: auto; right: 0; }
+}
 
 /* 3.6 to 3.8 Why, fix, test */
 .prose { display: grid; gap: var(--space-3); max-width: var(--measure); }
@@ -639,19 +688,18 @@ footer {
 
 /* ---------- Wide: the evidence rail beside the headline and the code ---------- */
 @media (min-width: 960px) {
-  .case {
+  .case-top {
     grid-template-columns: minmax(0, 1fr) 21rem;
     grid-template-areas:
       "headline rail"
       "where    rail"
-      "ledger   rail"
-      "timeline rail"
-      "why      rail"
-      "fix      rail"
-      "test     rail";
+      "ledger   rail";
     column-gap: var(--space-12);
   }
-  .case > .rail { position: sticky; top: var(--space-6); align-self: start; }
+  /* The rail stays in view while you read the three blocks beside it, and stops above the
+     timeline, which takes the full width. */
+  .case-top > .rail { position: sticky; top: var(--space-6); align-self: start; }
+  .case > .why, .case > .fix, .case > .test { max-width: calc(100% - 21rem - var(--space-12)); }
 }
 
 /* ---------- Medium ---------- */
@@ -712,6 +760,7 @@ footer {
     --failure: #D93D57; --pass: #08716B;
     --failure-wash: #F5E5E2; --pass-wash: #E4EAE4;
     --failure-solid: #B02842; --pass-solid: #08716B; --on-solid: #F7F4EE;
+    --buyer-a-tint: #93237B; --buyer-b-tint: #A05210; --overprint: multiply;
   }
   html { font-size: 87.5%; }
   .page { max-width: none; padding: 0; }
@@ -724,7 +773,7 @@ footer {
   /* Drawn marks are background colours: keep them even with "print backgrounds" off. */
   .tally li, .tally li::before, .cells li, .cells li::before, .cells-key i,
   .gutter .gap > .ln::after, .funnel li.hit::after, .headline .hit::after,
-  .lane .track::before, .ledger > table .once, .gutter .gap > .body {
+  .tl-bar, .tl-band, .tl-band::before, .ev-dot, .ledger > table .once, .gutter .gap > .body {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 
@@ -740,11 +789,10 @@ footer {
   .case-head { align-items: flex-end; }
   .case-id { margin-bottom: 0; padding: 0; background: none; color: var(--ink); font-weight: var(--weight-heavy); }
   .case-class { margin-left: auto; width: auto; }
-  .case {
-    grid-template-columns: minmax(0, 1fr); gap: var(--space-6);
-    grid-template-areas: "headline" "where" "ledger" "rail" "timeline" "why" "fix" "test";
-  }
-  .case > .rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .case, .case-top { gap: var(--space-6); }
+  .case-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "headline" "where" "ledger" "rail"; }
+  .case-top > .rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .case > .why, .case > .fix, .case > .test { max-width: none; }
   .rail .setup { grid-column: auto; align-content: start; }
   .others { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .key ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -859,6 +907,7 @@ footer {
       </header>
 
       <div class="case">
+        <div class="case-top">
         <!-- 3.2 Headline -->
         <div class="headline">
           <h2 id="ws-001-headline" data-src="findings[0].headline">
@@ -999,18 +1048,32 @@ footer {
           </div>
         </aside>
 
-        <!-- 3.6 Timeline: placeholder -->
-        <figure class="timeline" aria-labelledby="ws-001-tl">
-          <div class="ph-head">
-            <span class="label" id="ws-001-tl">The race, on one time axis</span>
-            <span class="label subtle">Placeholder · designed in S2-E-02</span>
-          </div>
-          <div class="lanes" aria-hidden="true">
-            <div class="lane a"><span class="label">Buyer A</span><span class="track"></span></div>
-            <div class="lane b"><span class="label">Buyer B</span><span class="track"></span></div>
-          </div>
-          <figcaption><span data-src="findings[0].timeline" data-fmt="len">8</span> events from <span data-src="findings[0].timeline" data-fmt="buyers">2</span> buyers, from <span data-src="findings[0].timeline[0].t_ms">0.0</span> to <span data-src="findings[0].timeline[-1].t_ms">3.3</span> ms after the first read.</figcaption>
-        </figure>
+        </div>
+
+        <!-- 3.6 Timeline: made by timeline.py from findings[0].timeline -->
+        <!-- timeline: begin -->
+      <figure class="timeline" aria-labelledby="ws-001-tl">
+        <div class="tl-head">
+          <span class="label" id="ws-001-tl">The race, on one time axis</span>
+          <span class="muted tl-key-bars">Each bar is one buyer's race window: from its read to its save.</span>
+          <span class="muted tl-key-rows">Hatched rows: at least two buyers have read and not saved. That is where the bug happens.</span>
+        </div>
+        <div class="tl" style="--lanes:2">
+          <div class="tl-art" aria-hidden="true"><div class="tl-band" style="--a:0.0364;--b:0.7273"><span class="tl-band-label">The bug happens here: both have read, neither has saved</span></div><span class="tl-name" style="--lane:0">Buyer A</span><i class="tl-tail" style="--lane:0;--a:0.7273;--b:0.9394"></i><i class="tl-bar ink-a" style="--lane:0;--a:0.0000;--b:0.7273"></i><span class="tl-name" style="--lane:1">Buyer B</span><i class="tl-tail" style="--lane:1;--a:0.7909;--b:1.0000"></i><i class="tl-bar ink-b" style="--lane:1;--a:0.0364;--b:0.7909"></i><span class="tl-tick" style="--t:0.0000">0 ms</span><span class="tl-tick" style="--t:0.3030">1 ms</span><span class="tl-tick" style="--t:0.6061">2 ms</span><span class="tl-tick" style="--t:0.9091">3 ms</span></div>
+          <ol class="tl-events" aria-label="What happened, in time order">
+            <li class="ev ev-read ink-a up" style="--t:0.0000;--lane:0"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a on here"></i><i class="ink-b"></i></span><time>0 ms</time><button class="ev-text" type="button" aria-describedby="ws-001-ev-0"><span class="ev-who">Buyer A</span> <span class="ev-what">reads stock = 1</span></button><code class="ev-code" id="ws-001-ev-0" role="tooltip">app/checkout.py:23</code></li>
+            <li class="ev ev-read ink-b up race" style="--t:0.0364;--lane:1"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a on"></i><i class="ink-b on here"></i></span><time>0.12 ms</time><button class="ev-text" type="button" aria-describedby="ws-001-ev-1"><span class="ev-who">Buyer B</span> <span class="ev-what">reads stock = 1</span></button><code class="ev-code" id="ws-001-ev-1" role="tooltip">app/checkout.py:23</code></li>
+            <li class="ev ev-write ink-a up race" style="--t:0.5758;--lane:0"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a on here"></i><i class="ink-b on"></i></span><time>1.9 ms</time><button class="ev-text" type="button" aria-describedby="ws-001-ev-2"><span class="ev-who">Buyer A</span> <span class="ev-what">writes stock = 0, adds order 1</span></button><code class="ev-code" id="ws-001-ev-2" role="tooltip">app/checkout.py:37</code></li>
+            <li class="ev ev-write ink-b up race" style="--t:0.6212;--lane:1"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a on"></i><i class="ink-b on here"></i></span><time>2.05 ms</time><button class="ev-text" type="button" aria-describedby="ws-001-ev-3"><span class="ev-who">Buyer B</span> <span class="ev-what">writes stock = 0, adds order 2</span></button><code class="ev-code" id="ws-001-ev-3" role="tooltip">app/checkout.py:37</code></li>
+            <li class="ev ev-commit ink-a down race" style="--t:0.7273;--lane:0"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a on here"></i><i class="ink-b on"></i></span><time>2.4 ms</time><span class="ev-text"><span class="ev-who">Buyer A</span> <span class="ev-what">saved</span></span></li>
+            <li class="ev ev-commit ink-b down" style="--t:0.7909;--lane:1"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a"></i><i class="ink-b on here"></i></span><time>2.61 ms</time><span class="ev-text"><span class="ev-who">Buyer B</span> <span class="ev-what">saved</span></span></li>
+            <li class="ev ev-response ink-a down at-end" style="--t:0.9394;--lane:0"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a here"></i><i class="ink-b"></i></span><time>3.1 ms</time><span class="ev-text"><span class="ev-who">Buyer A</span> <span class="ev-what">201 Created</span></span></li>
+            <li class="ev ev-response ink-b down at-end" style="--t:1.0000;--lane:1"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a"></i><i class="ink-b here"></i></span><time>3.3 ms</time><span class="ev-text"><span class="ev-who">Buyer B</span> <span class="ev-what">201 Created</span></span></li>
+          </ol>
+        </div>
+        <figcaption>Showing 2 of the 20 buyers in the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
+      </figure>
+      <!-- timeline: end -->
 
         <!-- 3.7 Why -->
         <section class="prose why" aria-labelledby="ws-001-why">
@@ -1112,6 +1175,23 @@ footer {
     }
     setTimeout(() => { btn.textContent = "Copy"; }, 1600);
   }));
+
+  // Timeline: a tap shows the code line (touch browsers do not focus a button on tap),
+  // and Escape hides it. The rest of the hover and focus detail is CSS.
+  const figure = document.querySelector(".timeline");
+  document.querySelectorAll("button.ev-text").forEach((b) => b.addEventListener("click", () => {
+    const event = b.closest(".ev");
+    const open = event.classList.contains("open");
+    document.querySelectorAll(".ev.open").forEach((e) => e.classList.remove("open"));
+    event.classList.toggle("open", !open);
+  }));
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    document.querySelectorAll(".ev.open").forEach((x) => x.classList.remove("open"));
+    figure.classList.add("dismissed");
+  });
+  figure.addEventListener("pointerover", () => figure.classList.remove("dismissed"));
+  figure.addEventListener("focusin", () => figure.classList.remove("dismissed"));
 
   // Print: every fold is open on paper, and closed again afterwards.
   let opened = [];
