@@ -16,11 +16,23 @@ from typing import Any
 
 import pytest
 
-from writeskew.core.models import IdentityMode, Route, SqlKind
+from writeskew.core.models import (
+    BugClass,
+    IdentityMode,
+    RequestTrace,
+    Route,
+    SqlEvent,
+    SqlKind,
+    Target,
+)
+from writeskew.discovery import SqlDiscovery
+from writeskew.discovery.catalog import Catalog, TableCatalog
 from writeskew.discovery.dryrun import (
     build_request_body,
     dry_run,
+    extract_before_values,
     resolve_fk_value,
+    skip_reason_for_status,
 )
 
 
@@ -349,6 +361,168 @@ def test_dry_run_unreachable_host_raises_connection_error(tmp_path: Path) -> Non
     ]
     with pytest.raises(OSError):
         dry_run(sandbox, routes)
+
+
+def test_skip_reason_for_status() -> None:
+    """Verify skip reasons for 4xx/5xx status codes (S2-A-03)."""
+    assert skip_reason_for_status(422) == "no valid input (422)"
+    assert skip_reason_for_status(401) == "needs auth: add [auth]"
+    assert skip_reason_for_status(403) == "needs auth: add [auth]"
+    assert skip_reason_for_status(500) == "server error (500)"
+    assert skip_reason_for_status(502) == "server error (502)"
+    assert skip_reason_for_status(404) == "no valid input (404)"
+    assert skip_reason_for_status(200) is None
+    assert skip_reason_for_status(201) is None
+
+
+def test_dry_run_records_skip_reason_on_route_and_trace(tmp_path: Path) -> None:
+    """Dry run tags routes and RequestTrace objects with their skip reason."""
+    trace_dir = tmp_path / "traces"
+    trace_dir.mkdir()
+
+    class StatusHandler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path == "/invalid":
+                self.send_response(422)
+            elif self.path == "/secret":
+                self.send_response(401)
+            elif self.path == "/crash":
+                self.send_response(500)
+            else:
+                self.send_response(201)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, format, *args):
+            return
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), StatusHandler)
+    server_port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    try:
+        sandbox = FakeSandbox(port=server_port, trace_dir=trace_dir)
+        routes = [
+            Route(method="POST", path="/invalid", changes_data=True),
+            Route(method="POST", path="/secret", changes_data=True),
+            Route(method="POST", path="/crash", changes_data=True),
+        ]
+        traces = dry_run(sandbox, routes)
+        assert len(traces) == 3
+        assert routes[0].skip_reason == "no valid input (422)"
+        assert traces[0].skip_reason == "no valid input (422)"
+
+        assert routes[1].skip_reason == "needs auth: add [auth]"
+        assert traces[1].skip_reason == "needs auth: add [auth]"
+
+        assert routes[2].skip_reason == "server error (500)"
+        assert traces[2].skip_reason == "server error (500)"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_extract_before_values_keys_by_table_column_at_pk() -> None:
+    """extract_before_values queries snapshot and keys results table.column@pk."""
+    trace = RequestTrace(
+        request_id="dry-0001",
+        route="POST /checkout",
+        status_code=201,
+        events=[
+            SqlEvent(
+                ts_ns=1,
+                pid=1,
+                request_id="dry-0001",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.UPDATE,
+                statement="UPDATE books SET stock = %(stock)s WHERE id = %(id)s",
+                parameters={"stock": 11, "id": 3},
+                tables=["books"],
+            )
+        ],
+    )
+
+    class MockColumnDesc:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+    class MockCursor:
+        def __init__(self) -> None:
+            self.description = [MockColumnDesc("id"), MockColumnDesc("stock")]
+
+        def __enter__(self) -> MockCursor:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            pass
+
+        def execute(self, query: Any, params: Any = None) -> None:
+            self.last_query = str(query)
+
+        def fetchone(self) -> Any:
+            if hasattr(self, "_checked"):
+                return (3, 12)
+            self._checked = True
+            return (1,)
+
+    class MockConn:
+        def __enter__(self) -> MockConn:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            pass
+
+        def cursor(self) -> MockCursor:
+            return MockCursor()
+
+    class MockSandboxWithDB:
+        def connect(self) -> MockConn:
+            return MockConn()
+
+    catalog = Catalog(tables={"books": TableCatalog(name="books", primary_key=["id"])})
+    bv = extract_before_values(MockSandboxWithDB(), [trace], catalog=catalog)
+
+    assert bv["books.stock@3"] == 12
+    assert bv["books.stock"] == 12
+    assert bv["stock@3"] == 12
+
+
+def test_bookshop_boundary_plan_returns_stock_1_for_book_3() -> None:
+    """AC: Bookshop: boundary_plan for /checkout returns stock = 1 for book 3
+
+    with no hard-coded values.
+    """
+    fixtures_dir = Path(__file__).parents[1] / "fixtures"
+    lines = (
+        (fixtures_dir / "trace_bookshop_checkout.jsonl").read_text(encoding="utf-8").splitlines()
+    )
+    events = [SqlEvent.model_validate(json.loads(line)) for line in lines]
+    trace = RequestTrace(
+        request_id="dry-0001", route="POST /checkout", status_code=201, events=events
+    )
+
+    route = Route(method="POST", path="/checkout", changes_data=True)
+    target = Target(
+        route=route,
+        table="books",
+        likely_class=BugClass.LIMIT_OVERRUN,
+        read_sql="",
+        write_sql="",
+        read_site=None,
+        write_site=None,
+        checked_columns=["books.stock"],
+    )
+
+    discovery = SqlDiscovery()
+    plan = discovery.boundary_plan(target, trace, before_values={"books.stock@3": 12})
+    assert len(plan.boundaries) == 1
+    b = plan.boundaries[0]
+    assert b.table == "books"
+    assert b.where == {"id": 3}
+    assert b.set == {"stock": 1}
+    assert "stock 12 -> 11" in b.reason
 
 
 @pytest.mark.docker

@@ -49,6 +49,9 @@ class Route(_Model):
     )
     path_params: dict[str, Any] = Field(default_factory=dict)
     needs_auth: bool = False
+    skip_reason: str | None = Field(
+        default=None, description="Why this route was skipped in dry run (internal)"
+    )
 
     @property
     def key(self) -> str:
@@ -102,6 +105,9 @@ class RequestTrace(_Model):
     route: str = Field(description="Route.key, e.g. 'POST /checkout'")
     status_code: int
     events: list[SqlEvent]
+    skip_reason: str | None = Field(
+        default=None, description="Why this route was skipped in dry run (internal)"
+    )
 
 
 class BugClass(StrEnum):
@@ -292,6 +298,9 @@ class ScanReport(_Model):
     findings: list[Finding] = Field(default_factory=list)
     passed: list[str] = Field(default_factory=list, description="Route keys with no finding")
     nondeterministic: list[str] = Field(default_factory=list, description="FR-14")
+    skipped: dict[str, str] = Field(
+        default_factory=dict, description="Route keys mapped to skip reason"
+    )
 
     @property
     def exit_code(self) -> int:

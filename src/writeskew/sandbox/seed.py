@@ -192,6 +192,15 @@ def _lookup_before_value(
     if tbl_col in before_values:
         return before_values[tbl_col]
 
+    # Keyed by table.column@pk: {"books.stock@3": 12}
+    for w_val in where.values():
+        tbl_col_pk = f"{table}.{column}@{w_val}"
+        if tbl_col_pk in before_values:
+            return before_values[tbl_col_pk]
+        col_pk = f"{column}@{w_val}"
+        if col_pk in before_values:
+            return before_values[col_pk]
+
     # 3. Keyed by (table, column): {("books", "stock"): 12}
     if (table, column) in before_values:
         return before_values[(table, column)]

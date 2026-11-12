@@ -455,3 +455,22 @@ def test_a_route_without_a_body_from_the_dry_run_is_a_clear_error() -> None:
     with pytest.raises(ValueError, match=r"POST /checkout.*no example_body"):
         run_scan(FakeExecutor({}), sandbox, discovery=FakeDiscovery(routes))
     assert sandbox.calls[-1] == "down"
+
+
+def test_routes_with_dry_run_errors_appear_in_scan_report_skipped() -> None:
+    routes = [
+        Route(
+            method="POST",
+            path="/checkout",
+            changes_data=True,
+            example_body=CHECKOUT_BODY,
+        ),
+        Route(
+            method="POST",
+            path="/signup",
+            changes_data=True,
+            skip_reason="no valid input (422)",
+        ),
+    ]
+    report = run_scan(FakeExecutor(OVERSELL, IMPACT), discovery=FakeDiscovery(routes))
+    assert report.skipped == {"POST /signup": "no valid input (422)"}

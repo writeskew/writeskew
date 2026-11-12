@@ -88,6 +88,9 @@ def _summary(report: ScanReport, suspected: int) -> str:
     if report.nondeterministic:
         nondeterministic = _count(len(report.nondeterministic), "route", "routes")
         parts.append(f"{nondeterministic} not deterministic (see the report).")
+    if getattr(report, "skipped", None):
+        skipped = _count(len(report.skipped), "route", "routes")
+        parts.append(f"{skipped} skipped (see the report).")
     parts.append(f"Exit code {report.exit_code}.")
     return " ".join(parts)
 

@@ -110,6 +110,20 @@ def scan_inside(
     findings: list[Finding] = []
     passed: list[str] = []
     nondeterministic: list[str] = []
+    skipped: dict[str, str] = {}
+    for r in routes:
+        if getattr(r, "skip_reason", None):
+            skipped[r.key] = r.skip_reason
+    for t in traces:
+        if t.route not in skipped:
+            reason = getattr(t, "skip_reason", None)
+            if not reason and t.status_code >= 400:
+                from writeskew.discovery.dryrun import skip_reason_for_status
+
+                reason = skip_reason_for_status(t.status_code)
+            if reason:
+                skipped[t.route] = reason
+
     for target in sorted(targets, key=lambda t: position.get(t.route.key, len(position))):
         if target.route.key not in trace_of:
             raise ValueError(f"{target.route.key}: discovery returned a target without a dry run")
@@ -141,6 +155,7 @@ def scan_inside(
         findings=findings,
         passed=passed,
         nondeterministic=nondeterministic,
+        skipped=skipped,
     )
 
 
