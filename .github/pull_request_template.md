@@ -1,8 +1,9 @@
-<!-- Title: Conventional Commit + task ID, e.g.  feat(discovery): map OpenAPI routes [S1-A-01] -->
+<!-- Title: Conventional Commit + task ID + Jira key, e.g.  feat(discovery): map OpenAPI routes [S1-A-01] SKEW-5
+     The Jira key is SKEW-<GitHub issue number of the task>. -->
 
 Closes #<!-- issue number of the task -->
 
-**Task:** <!-- S1-A-01 -->  ·  **Lane:** <!-- A / B / C / D / E -->
+**Task:** <!-- S1-A-01 -->  ·  **Lane:** <!-- A / B / C / D / E -->  ·  **Jira:** <!-- SKEW-5 -->
 
 ## What changed
 <!-- 2–5 bullets. What a reviewer from another lane needs to know. -->

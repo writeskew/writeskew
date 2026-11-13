@@ -47,7 +47,7 @@ Settings → Rules → Rulesets → New branch ruleset, target `main`:
 
 ## 5. Repo settings
 
-- Settings → General → Features: Issues on, Discussions on, Wiki off, Projects off (Linear is the board).
+- Settings → General → Features: Issues on, Discussions on, Wiki off, Projects off (Jira is the board).
 - Settings → Code security: **Private vulnerability reporting: on** (SECURITY.md depends on it). Dependabot alerts: on.
 - Settings → Actions → General → Workflow permissions: read-only by default.
 

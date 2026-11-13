@@ -10,7 +10,7 @@
 |---|---|---|
 | 22 Oct | Week 1 spike: the burst reproduces the oversell 50 of 50 times at N = 2; N = 20 is less reliable on 2 vCPUs | [spike/README.md](../spike/README.md) |
 | 27 Oct | License decided: **Apache-2.0** | [ADR-0001](adr/0001-license-apache-2.md) |
-| 27 Oct | Team of 4, owners per lane; GitHub + Linear + Notion | [ADR-0002](adr/0002-tracking-github-linear-notion.md), [scrum/team.yaml](../scrum/team.yaml) |
+| 27 Oct | Team of 4, owners per lane; GitHub + Linear + Notion (Jira replaced Linear on 12 Nov, [ADR-0008](adr/0008-jira-replaces-linear.md)) | [ADR-0002](adr/0002-tracking-github-linear-notion.md), [scrum/team.yaml](../scrum/team.yaml) |
 | 27 Oct | Build restarts 1 Nov in 5 one-week sprints; demo stays **6 Dec**; P1 requirements become stretch | [ADR-0005](adr/0005-rebaseline-5-sprints.md) |
 | 27 Oct | Burst defaults proposed: detect at small N, show impact at N = 20 | [ADR-0003](adr/0003-burst-defaults.md) (Proposed) |
 | 27 Oct | Lanes build against shared contracts and fixtures | [ADR-0004](adr/0004-contracts-first-lanes.md) |
