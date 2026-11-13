@@ -75,7 +75,7 @@ Find the issue number in the `today` output. If it says "not created yet", searc
 If `gh auth status` succeeds:
 ```bash
 git push -u origin <branch>
-gh pr create --title "<PR title from the today output>" \
+gh pr create --title "<PR title from the today output> SKEW-<issue number>" \
   --body-file <file with the filled template below> \
   --reviewer <reviewer from the today output> \
   --label lane:<X> --label sprint:<N> \
@@ -84,11 +84,13 @@ gh pr create --title "<PR title from the today output>" \
 
 If `gh` is not authenticated: push if git credentials work, then give the member **exactly** what to do: the `gh pr create` command above, or the link `https://github.com/writeskew/writeskew/compare/main...<branch>?expand=1` with the title and the body to paste. Suggest `gh auth login` for next time.
 
+The PR title ends with the Jira key, which is `SKEW-<issue number>` (the same number as the GitHub issue of the task), for example `feat(engine): The timeline [S2-C-03] SKEW-33`. This links the PR to the Jira board. You do not need access to Jira. For a PR with the `no-issue` label, add no key.
+
 PR body (from `.github/pull_request_template.md`):
 ```markdown
 Closes #<issue number>
 
-**Task:** <task id>  ·  **Lane:** <lane>
+**Task:** <task id>  ·  **Lane:** <lane>  ·  **Jira:** SKEW-<issue number>
 
 ## What changed
 - ...

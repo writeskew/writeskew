@@ -1,6 +1,6 @@
 # ADR-0002: GitHub for code and issues, Linear for planning, Notion for the wiki
 
-- **Status:** Accepted
+- **Status:** Accepted. The planning tool changed from Linear to Jira on 12 Nov 2026: see [ADR-0008](0008-jira-replaces-linear.md). Read "Jira" where this ADR says "Linear".
 - **Date:** 2026-10-27
 - **Deciders:** Rafi
 

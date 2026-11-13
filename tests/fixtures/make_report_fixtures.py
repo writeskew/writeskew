@@ -28,12 +28,24 @@ from writeskew.core.models import (  # noqa: E402
     IdentityMode,
     NormalizedState,
     Rate,
+    Route,
     ScanReport,
-    TimelineEvent,
+    Target,
 )
+from writeskew.oracle.timeline import build_timeline  # noqa: E402
 
 read = CallSite(file="app/checkout.py", line=23, function="checkout")
 write = CallSite(file="app/checkout.py", line=37, function="checkout")
+target = Target(
+    route=Route(method="POST", path="/checkout", changes_data=True),
+    table="books",
+    likely_class=BugClass.LIMIT_OVERRUN,
+    read_sql="SELECT books.id, books.title, books.price_paise, books.stock FROM books WHERE books.id = %(pk_1)s",
+    write_sql="UPDATE books SET stock=%(stock)s WHERE books.id = %(books_id)s",
+    read_site=read,
+    write_site=write,
+    checked_columns=["books.stock"],
+)
 
 serial = NormalizedState(
     metrics={
@@ -82,32 +94,20 @@ finding = Finding(
     write_sql="UPDATE books SET stock=%(stock)s WHERE books.id = %(books_id)s",
     read_site=read,
     write_site=write,
-    timeline=[
-        TimelineEvent(
-            t_ms=0.00, request=0, action="read", detail="reads stock = 1", call_site=read
-        ),
-        TimelineEvent(
-            t_ms=0.12, request=1, action="read", detail="reads stock = 1", call_site=read
-        ),
-        TimelineEvent(
-            t_ms=1.90,
-            request=0,
-            action="write",
-            detail="writes stock = 0, adds order 1",
-            call_site=write,
-        ),
-        TimelineEvent(
-            t_ms=2.05,
-            request=1,
-            action="write",
-            detail="writes stock = 0, adds order 2",
-            call_site=write,
-        ),
-        TimelineEvent(t_ms=2.40, request=0, action="commit", detail="commits"),
-        TimelineEvent(t_ms=2.61, request=1, action="commit", detail="commits"),
-        TimelineEvent(t_ms=3.10, request=0, action="response", detail="201 Created"),
-        TimelineEvent(t_ms=3.30, request=1, action="response", detail="201 Created"),
-    ],
+    timeline=build_timeline(
+        trace_dir=HERE / "trace_bookshop_worst_burst.jsonl",
+        worst_burst_id=1,
+        statuses=[201, 201],
+        target=target,
+        boundary=[
+            Boundary(
+                table="books",
+                where={"id": 7},
+                set={"stock": 1},
+                reason="The dry run lowered stock by 1, so 1 copy allows exactly one sale.",
+            )
+        ],
+    ),
     headline="1 copy in stock, 20 buyers at once. One at a time: 1 order. At once: 14 orders.",
     explanation=(
         "Buyer A and buyer B both read stock = 1 before either one saved. "

@@ -46,11 +46,13 @@ from writeskew.core.models import (
     IdentityMode,
     RequestTrace,
     Route,
+    RunKind,
     ScanReport,
     SeedPlan,
     Target,
 )
 from writeskew.oracle.evidence import IMPACT, TargetResult, detection_policy, level, run_target
+from writeskew.oracle.timeline import build_timeline
 from writeskew.output.headline import headline
 
 STACK = "FastAPI, SQLAlchemy 2, PostgreSQL"  # the one stack of v0.1; detection is S4-D-04
@@ -207,6 +209,23 @@ def _check(
     assert shown.worst is not None  # it has at least one violation
     serial = shown.runs[0].state
     differences = oracle.compare(serial, shown.worst)
+
+    worst_burst_idx = 1
+    worst_run = None
+    for idx, r in enumerate(shown.runs, start=1):
+        if r.kind == RunKind.BURST and r.state == shown.worst:
+            worst_burst_idx = idx
+            worst_run = r
+            break
+
+    timeline = build_timeline(
+        trace_dir=sandbox.trace_dir,
+        worst_burst_id=worst_burst_idx,
+        statuses=worst_run.statuses if worst_run else [],
+        target=target,
+        boundary=plan.boundaries,
+    )
+
     return Finding(
         id=finding_id,
         route=target.route.key,
@@ -223,6 +242,7 @@ def _check(
         write_sql=target.write_sql,
         read_site=target.read_site,
         write_site=target.write_site,
+        timeline=timeline,
         headline=headline(plan.boundaries, shown.runs[-1].n, differences),
     )
 

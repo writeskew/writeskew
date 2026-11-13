@@ -306,7 +306,7 @@ tasks:
       ## Steps
       1. 18:00: freeze. Version `0.1.0` in `pyproject.toml` and `__init__.py`. CHANGELOG "0.1.0 — 2026-12-04".
       2. Go/no-go checklist in `scrum/release.md`: CI green; held-out results published; 0 false alarms on clean twins; install < 5 min; docs build; README final; landing page deployed; no open release-blocking issue.
-      3. Move every open v0.1 issue that is not release-blocking to the v0.2 milestone / Linear project.
+      3. Move every open v0.1 issue that is not release-blocking to the v0.2 milestone / Jira backlog.
       4. Thursday integration: full demo on a clean machine.
 
       ## Acceptance criteria
