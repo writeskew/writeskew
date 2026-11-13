@@ -1092,7 +1092,7 @@ footer {
             </li>
             <li>
               <p><strong>Or check the stock in the save itself.</strong> Change the save at line 37 so it only lowers stock that is still there. If no row changed, the book is sold out.</p>
-              <pre>UPDATE books SET stock = stock - 1 WHERE id = %(books_id)s AND stock &gt;= 1</pre>
+              <pre>UPDATE books SET stock = stock - 1 WHERE books.id = %(books_id)s AND stock &gt;= 1</pre>
               <p class="note">Then check <code>result.rowcount</code>: 0 means sold out.</p>
             </li>
           </ol>
@@ -1106,7 +1106,6 @@ footer {
             <pre id="ws-001-cmd"><span class="prompt" aria-hidden="true">$ </span>uv run pytest <span data-src="findings[0].test_path">tests/writeskew/test_ws_001_checkout.py</span></pre>
             <button type="button" data-copy="ws-001-cmd">Copy</button>
           </div>
-          <p class="visually-hidden" role="status" aria-live="polite" id="copy-status"></p>
         </section>
       </div>
     </article>
@@ -1141,6 +1140,7 @@ footer {
         </li>
       </ul>
     </section>
+    <p class="visually-hidden" role="status" aria-live="polite" id="copy-status"></p>
   </main>
 
   <footer>
@@ -1178,7 +1178,7 @@ footer {
 
   // Timeline: a tap shows the code line (touch browsers do not focus a button on tap),
   // and Escape hides it. The rest of the hover and focus detail is CSS.
-  const figure = document.querySelector(".timeline");
+  const figures = document.querySelectorAll(".timeline");
   document.querySelectorAll("button.ev-text").forEach((b) => b.addEventListener("click", () => {
     const event = b.closest(".ev");
     const open = event.classList.contains("open");
@@ -1188,10 +1188,12 @@ footer {
   addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     document.querySelectorAll(".ev.open").forEach((x) => x.classList.remove("open"));
-    figure.classList.add("dismissed");
+    figures.forEach((f) => f.classList.add("dismissed"));
   });
-  figure.addEventListener("pointerover", () => figure.classList.remove("dismissed"));
-  figure.addEventListener("focusin", () => figure.classList.remove("dismissed"));
+  figures.forEach((f) => {
+    f.addEventListener("pointerover", () => f.classList.remove("dismissed"));
+    f.addEventListener("focusin", () => f.classList.remove("dismissed"));
+  });
 
   // Print: every fold is open on paper, and closed again afterwards.
   let opened = [];

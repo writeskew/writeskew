@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>writeskew.dev wireframe (S2-E-04)</title>
+<!-- Low-fidelity wireframe for S3-E-01. Grey boxes, real headings, the copy is in wireframe.md
+     (numbers in the margin match its sections). Not the site: no tokens, no fonts, no brand colour. -->
+<style>
+  :root { --ink: #222; --mid: #666; --line: #bbb; --box: #e6e6e6; --box2: #d4d4d4; --page: #fafafa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 2; background: #222; color: #fff; font-size: 13px; padding: 6px 16px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  header.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .logo { width: 150px; height: 28px; background: var(--box2); border-radius: 6px; }
+  .nav ul { display: flex; gap: 16px; list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--mid); }
+  section { position: relative; padding: 48px 0; border-bottom: 1px dashed var(--line); }
+  .n { position: absolute; top: 12px; right: 0; font: 600 12px/1 ui-monospace, monospace; color: var(--mid); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: #fff; }
+  .grid { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 8px 0 16px; }
+  h2 { font-size: 28px; line-height: 1.2; margin: 0 0 16px; }
+  h3 { font-size: 18px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  .eyebrow, .note { font-size: 13px; color: var(--mid); }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 12px; }
+  .btn { padding: 10px 16px; border: 2px solid var(--ink); border-radius: 8px; font-weight: 600; font-size: 14px; }
+  .btn.primary { background: var(--ink); color: #fff; }
+  .term { background: #2b2b2b; color: #ddd; border-radius: 10px; padding: 16px; font: 12px/1.6 ui-monospace, monospace; overflow-x: auto; white-space: pre; }
+  .box { background: var(--box); border-radius: 10px; display: grid; place-items: center; color: var(--mid); font-size: 13px; text-align: center; padding: 16px; }
+  .lines span { display: block; height: 10px; background: var(--box2); border-radius: 5px; margin: 10px 0; }
+  .lines span:nth-child(3n) { width: 70%; }
+  .facts, .steps, .faq { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
+  .facts li, .steps li { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; font-size: 14px; }
+  .steps b { display: block; margin-bottom: 4px; }
+  .stamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+  .stamp { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
+  .stamp i { width: 24px; height: 24px; border-radius: 5px; background: var(--box2); flex: none; }
+  .rows div { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .rows div i { width: 20px; height: 20px; border-radius: 50%; background: var(--box2); flex: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { border-top: 1px solid var(--line); padding: 8px 4px; vertical-align: top; }
+  td code, .rows code { font-size: 13px; }
+  .faq li { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-weight: 600; font-size: 14px; }
+  .faq li::before { content: "+ "; color: var(--mid); }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 32px 0 48px; font-size: 14px; color: var(--mid); }
+  @media (min-width: 960px) {
+    .hero .grid { grid-template-columns: 1fr 1.05fr; align-items: center; }
+    .two { grid-template-columns: 1fr 1fr; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .faq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 959px) {
+    .nav ul { display: none; }
+    .figure-box { min-height: 340px !important; }
+    .figure-box::after { content: " (vertical on phones)"; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">Wireframe for S3-E-01. The copy and its sources are in site/wireframe.md; the numbers on the right match its sections.</div>
+<div class="wrap">
+  <header class="nav">
+    <div class="logo" aria-label="writeskew lockup"></div>
+    <ul><li>How it works</li><li>Safety</li><li>Install</li><li>AI agents</li><li>FAQ</li><li>GitHub</li></ul>
+  </header>
+
+  <main>
+    <section class="hero" aria-label="Hero">
+      <span class="n">1</span>
+      <div class="grid">
+        <div>
+          <p class="eyebrow">Open source · FastAPI, SQLAlchemy and PostgreSQL</p>
+          <h1>Your tests send one request at a time. writeskew sends them together and shows what breaks.</h1>
+          <p>Some bugs only appear when two requests arrive at the same moment: the last book is sold twice, a coupon is used twice, or a retry charges a card twice. writeskew finds them for you. It proves each one against your real database, shows you the lines of code, and writes a test that fails until you fix it.</p>
+          <div class="btns"><span class="btn primary">Install</span><span class="btn">View on GitHub</span></div>
+          <p class="note">Pre-alpha. Version 0.1 is planned for 6 December 2026.</p>
+        </div>
+        <div>
+          <div class="term">$ writeskew scan racebench/apps/bookshop/planted --bursts 10
+writeskew 0.0.1.dev0   planted   FastAPI, SQLAlchemy 2, PostgreSQL
+Mapped 3 routes. 1 changes data. 1 reads, then writes, the same table.
+
+FAIL WS-001 POST /checkout   limit overrun   Reproduced 10 of 10 bursts
+     20 requests at once.
+     One at a time: 12 rows in orders. At once: 20 rows.
+     read   app/checkout.py:23   SELECT books.id AS books_id, … FROM books …
+     write  app/checkout.py:37   UPDATE books SET stock=%(stock)s::INTEGER …
+
+0 routes passed. Exit code 1.</div>
+          <p class="note">A real scan of the bookshop app in our benchmark, which has one race planted in it. Long SQL lines are cut. (Replace with the latest scan in S3-E-01.)</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="The problem">
+      <span class="n">2</span>
+      <div class="grid two">
+        <div>
+          <h2>Tested one at a time. Used all at once.</h2>
+          <p>A test sends one request, waits for the reply, then sends the next. Real users don't wait their turn. When two requests read the same row before either one saves, both act on the old value.</p>
+          <div class="lines"><span></span><span></span></div>
+        </div>
+        <div class="box figure-box" style="min-height: 260px">Figure: the race window. One book, buyer A and buyer B. Slider: when does B arrive? Result line under it.</div>
+      </div>
+      <div class="grid two" style="margin-top: 24px">
+        <div>
+          <h3>The code</h3>
+          <div class="term">@app.post("/checkout")
+def checkout(book_id: int, db: Session):
+    book = db.get(Book, book_id)   # 1. read
+    if book.stock &lt; 1:             # 2. check
+        raise HTTPException(409)
+    book.stock = book.stock - 1    # 3. write
+    db.commit()                    #    save</div>
+          <p class="note" style="margin-top: 8px">The fix is often one line. The hard part is knowing which line needs it.</p>
+        </div>
+        <div>
+          <h3>It is common, and it has been measured</h3>
+          <ul class="facts">
+            <li><b>13.6×</b> more checks in code than transactions, 67 Rails apps</li>
+            <li><b>~700</b> duplicates through a uniqueness check</li>
+            <li><b>22</b> bugs in 12 shop platforms, over 60% of the top 1M shops</li>
+            <li><b>15</b> orders for 1 copy in stock, in our own first test</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="How it works">
+      <span class="n">3</span>
+      <h2>Six steps. No test to write first.</h2>
+      <ol class="steps">
+        <li><b>1 Map the app</b><span class="lines"><span></span></span></li>
+        <li><b>2 Pick targets</b><span class="lines"><span></span></span></li>
+        <li><b>3 Put the data at its limit</b><span class="lines"><span></span></span></li>
+        <li><b>4 One at a time, then all at once</b><span class="lines"><span></span></span></li>
+        <li><b>5 Compare</b><span class="lines"><span></span></span></li>
+        <li><b>6 Prove, point, keep</b><span class="lines"><span></span></span></li>
+      </ol>
+      <div class="stamps">
+        <span class="stamp"><i></i>Reproduced</span>
+        <span class="stamp"><i></i>Suspected</span>
+        <span class="stamp"><i></i>Fix verified</span>
+      </div>
+      <p class="note" style="margin-top: 16px">On the app with the race planted: 10 of 10 bursts. On its clean twin: nothing found.</p>
+    </section>
+
+    <section aria-label="Safety">
+      <span class="n">4</span>
+      <div class="grid two">
+        <div>
+          <h2>It only runs in a sandbox on your machine.</h2>
+          <p>writeskew changes data on purpose, so it starts your app in a sandbox it controls, and it refuses everything else.</p>
+        </div>
+        <div class="rows">
+          <div><i></i>Its own network</div>
+          <div><i></i>Your database only</div>
+          <div><i></i>Nothing goes out, and <code>writeskew doctor</code> proves it</div>
+          <div><i></i>Fake data</div>
+          <div><i></i>No AI needed</div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Install" id="install">
+      <span class="n">5</span>
+      <h2>Install</h2>
+      <p class="note">Until 6 Dec: run it from source on the benchmark app. From 6 Dec: pipx or uv tool.</p>
+      <div class="term">git clone https://github.com/writeskew/writeskew
+cd writeskew &amp;&amp; make setup
+uv run writeskew scan racebench/apps/bookshop/planted</div>
+    </section>
+
+    <section aria-label="For AI coding agents">
+      <span class="n">6</span>
+      <div class="grid two">
+        <div>
+          <h2>Let your coding agent check its own handlers.</h2>
+          <div class="lines"><span></span><span></span><span></span></div>
+          <p class="note">Badge: Planned for 0.1</p>
+        </div>
+        <table>
+          <tr><td><code>writeskew_scan</code></td><td>Findings, with their evidence</td></tr>
+          <tr><td><code>writeskew_get_finding</code></td><td>Timeline, lines, difference, fix</td></tr>
+          <tr><td><code>writeskew_verify</code></td><td>Fix verified, or the new count</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section aria-label="FAQ">
+      <span class="n">7</span>
+      <h2>Questions</h2>
+      <ul class="faq">
+        <li>Does it need an AI model or an account?</li>
+        <li>Will it touch my production database?</li>
+        <li>Is it a load tester?</li>
+        <li>Which bugs does it find?</li>
+        <li>Can it miss a bug?</li>
+        <li>Why does the generated test sometimes pass on broken code?</li>
+        <li>How is it different from tools that send requests at the same moment?</li>
+        <li>Why the name?</li>
+        <li>What does it cost?</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span class="logo" style="display: inline-block"></span>
+    <span>GitHub · Docs · Report a security problem privately · Apache-2.0</span>
+    <span class="n" style="position: static">8</span>
+  </footer>
+</div>
+</body>
+</html>

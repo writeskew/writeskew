@@ -311,6 +311,7 @@ def get_identities(
     config: Config | None = None,
     auth: AuthSection | None = None,
     needs_auth: bool = False,
+    http_requester: Any = None,
 ) -> list[dict[str, str]]:
     """Generate n identity header dicts for copies of requests (FR-11).
 
@@ -355,17 +356,40 @@ def get_identities(
 
     has_auth = bool(target_auth.header and target_auth.users)
 
-    if needs_auth and not has_auth:
-        raise MissingAuthConfigError(missing_auth_error_message())
-
     if not has_auth:
         if target_auth.header and not target_auth.users:
             raise MissingAuthConfigError(missing_auth_error_message())
-        # No auth configured and route does not strictly need auth -> return unauthenticated
+
+        from .auth_detect import detect_no_config_identities
+
+        result = detect_no_config_identities(
+            sandbox,
+            n,
+            mode,
+            http_requester=http_requester,
+        )
+        if result.missing_auth_detail is not None:
+            raise MissingAuthConfigError(
+                f"{missing_auth_error_message()}Detected auth issue: {result.missing_auth_detail}\n"
+            )
+        if result.headers is not None:
+            if result.warn_message:
+                logger.warning("%s", result.warn_message)
+                warnings.warn(result.warn_message, UserWarning, stacklevel=2)
+            elif result.info_message:
+                logger.info("%s", result.info_message)
+            return result.headers
+
+        note = result.unavailable_note or "OpenAPI auth detection failed"
+        if needs_auth:
+            raise MissingAuthConfigError(
+                f"{missing_auth_error_message()}OpenAPI auth detection failed: {note}\n"
+            )
         logger.warning(
             "Sending request copies WITHOUT credentials because no [auth] section is "
-            "configured in %s.\n%s",
+            "configured in %s (OpenAPI auth detection failed: %s).\n%s",
             CONFIG_FILE,
+            note,
             missing_auth_error_message(),
         )
         return [{} for _ in range(n)]

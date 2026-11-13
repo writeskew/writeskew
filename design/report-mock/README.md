@@ -130,6 +130,6 @@ Atkinson Hyperlegible Next (400, 700, 800) and Mono (400, 700) are embedded as b
 
 Rendered with Playwright's Chromium at 360, 768 and 1280 px wide, light and dark, with no horizontal scroll at any width. Screenshots are in [`shots/`](shots/). Only `index.html` itself was requested, and the fonts load with the network off. Printed to A4 from the light and the dark theme with backgrounds off: 5 pages, nothing cut, the SQL open. The sheet is [`shots/print-a4.png`](shots/print-a4.png).
 
-## Left for later tasks
+## The shipped template
 
-- Lane D: the Jinja2 template in `src/writeskew/output/report/templates/` that renders this structure from a real `ScanReport`.
+[`report.html.j2`](../../src/writeskew/output/report/templates/report.html.j2) is this page as a Jinja2 template. Its only input is `report`, a `ScanReport`, and every rule is a loop or a condition. **Change the mock first**, then copy the `<style>` and `<script>` blocks into the template: `tests/output/test_template.py` fails if they differ, if the reader sees different words, or if the template's timeline differs from what `timeline.py` makes.
