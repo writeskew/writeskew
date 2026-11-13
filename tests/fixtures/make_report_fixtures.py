@@ -128,6 +128,8 @@ report = ScanReport(
     targets=1,
     findings=[finding],
     passed=[],
+    nondeterministic=[],
+    skipped={},
 )
 
 (HERE / "finding_ws001.json").write_text(finding.model_dump_json(indent=2) + "\n")

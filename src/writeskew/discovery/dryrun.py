@@ -13,7 +13,153 @@ from typing import Any
 from psycopg import sql
 
 from writeskew.core.interfaces import Sandbox
-from writeskew.core.models import IdentityMode, RequestTrace, Route, SqlEvent
+from writeskew.core.models import IdentityMode, RequestTrace, Route, SqlEvent, SqlKind
+from writeskew.discovery.catalog import Catalog
+
+_RE_DELETE = re.compile(
+    r"\bDELETE\s+FROM\s+([`\"'\[]?[\w.]+[`\"'\]]?)\s+\bWHERE\b\s+(.*?)(?:$|\bRETURNING\b|\bORDER\b|\bLIMIT\b)",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _parse_delete_event(event: SqlEvent) -> tuple[str, dict[str, Any]] | None:
+    """Parse a DELETE SqlEvent into (table_name, where_conditions)."""
+    clean_sql = re.sub(r"--[^\n]*\n|/\*.*?\*/", " ", event.statement, flags=re.DOTALL).strip()
+    match = _RE_DELETE.search(clean_sql)
+    if not match:
+        return None
+
+    raw_table = match.group(1)
+    where_str = match.group(2).strip()
+    table_name = raw_table.strip().split(".")[-1].strip("`\"'[] ")
+    params = event.parameters
+
+    from writeskew.sandbox.seed import _clean_col_name, _extract_param_value
+
+    where_conditions: dict[str, Any] = {}
+    for part in re.split(r"\bAND\b", where_str, flags=re.IGNORECASE):
+        part = part.strip()
+        if "=" in part:
+            col_part, val_part = part.split("=", 1)
+            col_name = _clean_col_name(col_part)
+            val = _extract_param_value(val_part, params)
+            if val is not None:
+                where_conditions[col_name] = val
+
+    return table_name, where_conditions
+
+
+def skip_reason_for_status(status_code: int) -> str | None:
+    """Determine the skip reason for an HTTP status code from the dry run (FR-3, S2-A-03)."""
+    if 200 <= status_code < 300:
+        return None
+    if status_code == 422:
+        return "no valid input (422)"
+    if status_code in {401, 403}:
+        return "needs auth: add [auth]"
+    if status_code == 500:
+        return "server error (500)"
+    if 500 <= status_code < 600:
+        return f"server error ({status_code})"
+    if 400 <= status_code < 500:
+        return f"no valid input ({status_code})"
+    return f"HTTP error ({status_code})"
+
+
+def extract_before_values(
+    sandbox: Sandbox | Any,
+    traces: list[RequestTrace],
+    catalog: Catalog | None = None,
+) -> dict[str, Any]:
+    """Read pre-dry-run values of rows touched by UPDATE/DELETE in dry-run traces (FR-10, S2-A-03).
+
+    Reads from snapshot copies (ws_snap_<table>) if present, or tables directly.
+    Returns dict keyed table.column@pk (e.g. 'books.stock@3').
+    """
+    from writeskew.sandbox.seed import _parse_update_event
+
+    before_values: dict[str, Any] = {}
+    connect_fn = getattr(sandbox, "connect", None)
+    if not callable(connect_fn):
+        return before_values
+
+    records: list[tuple[str, dict[str, Any]]] = []
+    for t in traces:
+        for ev in t.events:
+            kind_str = ev.kind.value if isinstance(ev.kind, SqlKind) else str(ev.kind).lower()
+            if kind_str == "update":
+                parsed = _parse_update_event(ev)
+                if parsed:
+                    tbl, _sets, wheres = parsed
+                    if wheres:
+                        records.append((tbl, wheres))
+            elif kind_str == "delete":
+                parsed_del = _parse_delete_event(ev)
+                if parsed_del:
+                    tbl, wheres = parsed_del
+                    if wheres:
+                        records.append((tbl, wheres))
+
+    if not records:
+        return before_values
+
+    try:
+        with connect_fn() as conn:
+            cur_ctx = conn.cursor()
+            cur = cur_ctx.__enter__() if hasattr(cur_ctx, "__enter__") else cur_ctx
+            try:
+                for tbl, wheres in records:
+                    snap_tbl = f"ws_snap_{tbl}"
+                    cur.execute(
+                        """
+                        SELECT 1 FROM pg_class c
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND c.relname = %s
+                        """,
+                        (snap_tbl,),
+                    )
+                    target_tbl = snap_tbl if cur.fetchone() else tbl
+
+                    where_clauses = [
+                        sql.SQL("{} = {}").format(
+                            sql.Identifier(col.split(".")[-1].strip("`\"'[] ")),
+                            sql.Literal(val),
+                        )
+                        for col, val in sorted(wheres.items())
+                    ]
+                    query = sql.SQL("SELECT * FROM {} WHERE {}").format(
+                        sql.Identifier("public", target_tbl),
+                        sql.SQL(" AND ").join(where_clauses),
+                    )
+                    cur.execute(query)
+                    res = cur.fetchone()
+                    if res and cur.description:
+                        row_dict = {desc.name: res[idx] for idx, desc in enumerate(cur.description)}
+                        pk_col = "id"
+                        if catalog is not None:
+                            tc = catalog.table(tbl)
+                            if tc is not None and tc.primary_key:
+                                pk_col = tc.primary_key[0]
+                        pk_val = row_dict.get(pk_col) or next(iter(wheres.values()), None)
+                        for col_name, val in row_dict.items():
+                            if pk_val is not None:
+                                before_values[f"{tbl}.{col_name}@{pk_val}"] = val
+                                before_values[f"{col_name}@{pk_val}"] = val
+                            before_values[f"{tbl}.{col_name}"] = val
+                            before_values[col_name] = val
+                        if pk_val is not None:
+                            before_values[pk_val] = row_dict
+                        where_tuple = tuple(sorted(wheres.items()))
+                        before_values[where_tuple] = row_dict
+            finally:
+                if hasattr(cur_ctx, "__exit__"):
+                    cur_ctx.__exit__(None, None, None)
+                elif hasattr(cur, "close"):
+                    cur.close()
+    except Exception:
+        pass
+
+    return before_values
 
 
 def _extract_fk_base(field_name: str) -> str | None:
@@ -267,12 +413,17 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
 
         events.sort(key=lambda e: e.ts_ns)
 
+        skip_reason = skip_reason_for_status(status_code)
+        if skip_reason:
+            route.skip_reason = skip_reason
+
         traces.append(
             RequestTrace(
                 request_id=request_id,
                 route=route.key,
                 status_code=status_code,
                 events=events,
+                skip_reason=skip_reason,
             )
         )
 

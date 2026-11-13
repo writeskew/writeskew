@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import contextlib
+from typing import Any
 
 from writeskew.core.interfaces import Discovery, Sandbox
-from writeskew.core.models import RequestTrace, Route, SeedPlan, Target
+from writeskew.core.models import BugClass, RequestTrace, Route, SeedPlan, Target
+from writeskew.sandbox.seed import plan_limit_boundary
 
 from .catalog import (
     Catalog,
@@ -16,7 +18,7 @@ from .catalog import (
     UniqueIndex,
     read_catalog,
 )
-from .dryrun import dry_run
+from .dryrun import dry_run, extract_before_values, skip_reason_for_status
 from .openapi import fetch_openapi, routes_from_openapi
 from .targets import find_targets
 
@@ -26,6 +28,7 @@ class SqlDiscovery:
 
     def __init__(self, catalog: Catalog | None = None) -> None:
         self._catalog = catalog
+        self._before_values: dict[str, Any] = {}
 
     def routes(self, sandbox: Sandbox) -> list[Route]:
         spec = fetch_openapi(sandbox.base_url)
@@ -35,7 +38,25 @@ class SqlDiscovery:
         if self._catalog is None and hasattr(sandbox, "connect"):
             with contextlib.suppress(Exception):
                 self._catalog = read_catalog(sandbox)
-        return dry_run(sandbox, routes)
+
+        # Ensure snapshot exists before dry run if sandbox supports it
+        has_snap = False
+        if hasattr(sandbox, "snapshot"):
+            with contextlib.suppress(Exception):
+                sandbox.snapshot()
+                has_snap = True
+
+        traces = dry_run(sandbox, routes)
+
+        # Two-pass before values extraction from snapshot
+        self._before_values = extract_before_values(sandbox, traces, catalog=self._catalog)
+
+        # Restore after reading before-values
+        if has_snap and hasattr(sandbox, "restore"):
+            with contextlib.suppress(Exception):
+                sandbox.restore()
+
+        return traces
 
     def targets(
         self,
@@ -46,9 +67,36 @@ class SqlDiscovery:
         cat = catalog if catalog is not None else self._catalog
         return find_targets(traces, routes, catalog=cat)
 
-    def boundary_plan(self, target: Target, trace: RequestTrace) -> SeedPlan:
-        """Returns an empty SeedPlan for now; Lane B completes seeding in S1-B-04."""
-        return SeedPlan()
+    def boundary_plan(
+        self,
+        target: Target,
+        trace: RequestTrace,
+        before_values: dict[str, Any] | None = None,
+    ) -> SeedPlan:
+        bv = before_values if before_values is not None else self._before_values
+        if target.likely_class == BugClass.LIMIT_OVERRUN:
+            return plan_limit_boundary(target, trace, bv)
+
+        # Dynamic dispatch to Lane B planners if available (pair with Pawan for S2-B-03)
+        import writeskew.sandbox.seed as seed_mod
+
+        if target.likely_class == BugClass.DUPLICATE_CREATION:
+            planner = getattr(seed_mod, "plan_duplicate_boundary", None) or getattr(
+                seed_mod, "plan_duplicate_creation", None
+            )
+            if planner is not None:
+                return planner(target, trace, bv)
+            return SeedPlan()
+
+        if target.likely_class == BugClass.LOST_UPDATE:
+            planner = getattr(seed_mod, "plan_lost_update_boundary", None) or getattr(
+                seed_mod, "plan_lost_update", None
+            )
+            if planner is not None:
+                return planner(target, trace, bv)
+            return SeedPlan()
+
+        return plan_limit_boundary(target, trace, bv)
 
 
 __all__ = [
@@ -61,8 +109,10 @@ __all__ = [
     "TableCatalog",
     "UniqueIndex",
     "dry_run",
+    "extract_before_values",
     "fetch_openapi",
     "find_targets",
     "read_catalog",
     "routes_from_openapi",
+    "skip_reason_for_status",
 ]
