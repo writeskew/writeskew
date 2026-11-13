@@ -191,6 +191,38 @@ def _on_begin(conn: Any) -> None:
         sys.stderr.write(f"writeskew hook error on begin: {err}\n")
 
 
+def _on_commit(conn: Any) -> None:
+    """Capture transaction commit for timeline reconstruction."""
+    trace_dir = os.environ.get("WRITESKEW_TRACE_DIR")
+    if not trace_dir:
+        return
+
+    try:
+        ts_ns = time.monotonic_ns()
+        pid = os.getpid()
+        req_id = _current_request_id.get()
+        cid = _get_connection_id(conn)
+        with _txn_lock:
+            seq = _txn_seq.get(cid, 1)
+
+        event_data = {
+            "ts_ns": ts_ns,
+            "pid": pid,
+            "request_id": req_id,
+            "connection_id": cid,
+            "txn_seq": seq,
+            "kind": "other",
+            "statement": "COMMIT",
+            "parameters": None,
+            "tables": [],
+            "for_update": False,
+            "call_site": None,
+        }
+        _write_trace_line(event_data)
+    except Exception as err:
+        sys.stderr.write(f"writeskew hook error on commit: {err}\n")
+
+
 def _before_cursor_execute(
     conn: Any,
     cursor: Any,
@@ -289,6 +321,8 @@ def install() -> None:
             event.listen(Engine, "before_cursor_execute", _before_cursor_execute)
         if not event.contains(Engine, "begin", _on_begin):
             event.listen(Engine, "begin", _on_begin)
+        if not event.contains(Engine, "commit", _on_commit):
+            event.listen(Engine, "commit", _on_commit)
     except ImportError:
         pass
 
@@ -307,6 +341,8 @@ def uninstall() -> None:
             event.remove(Engine, "before_cursor_execute", _before_cursor_execute)
         if event.contains(Engine, "begin", _on_begin):
             event.remove(Engine, "begin", _on_begin)
+        if event.contains(Engine, "commit", _on_commit):
+            event.remove(Engine, "commit", _on_commit)
     except Exception:
         pass
 

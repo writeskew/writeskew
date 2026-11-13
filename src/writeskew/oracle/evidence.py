@@ -94,8 +94,19 @@ def run_target(
     violations = 0
     worst: NormalizedState | None = None
     worst_score: tuple[float, int] | None = None
-    for _ in range(policy.max_bursts):
-        run = executor.burst(sandbox, list(copies))
+    for burst_idx in range(1, policy.max_bursts + 1):
+        tagged_copies = [
+            copy.model_copy(
+                update={
+                    "headers": {
+                        **copy.headers,
+                        "X-Writeskew-Request": f"b{burst_idx}-c{copy_idx}",
+                    }
+                }
+            )
+            for copy_idx, copy in enumerate(copies)
+        ]
+        run = executor.burst(sandbox, tagged_copies)
         runs.append(run)
         differences = compare(serial.state, run.state)
         if not differences:
