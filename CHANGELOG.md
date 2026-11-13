@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-B-04: e2e CI job runs writeskew scan on the bookshop planted (exit 1, 3 findings) and clean (exit 0).
 - S2-A-03: Seen values extraction (table.column@pk) for boundary planning, route skip reasons for 4xx/5xx dry-run responses, and boundary_plan integration (src/writeskew/discovery/, src/writeskew/core/models.py, pipeline.py).
 - S2-C-03: The timeline — who read what and who wrote what from real SQL trace (FR-21): plain-language TimelineEvents (read, write, commit, response) extracted from the worst burst trace with millisecond offsets from the first event, tagged burst copies `X-Writeskew-Request: b<burst>-c<copy>`, and regenerated bookshop fixtures (src/writeskew/oracle/timeline.py, pipeline.py, tests/fixtures/).
 - S2-B-03: Boundary seeding for duplicate creation (`plan_duplicate_creation`) and lost update (`plan_lost_update`), `planner_for()`, atomic `DELETE` support and live starting-value verification (src/writeskew/sandbox/seed.py, tests/sandbox/).

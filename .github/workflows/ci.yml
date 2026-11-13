@@ -71,6 +71,135 @@ jobs:
           spike/ws gate racebench/apps/bookshop/clean --n 2 --expect clean
           spike/ws down racebench/apps/bookshop/clean
 
+  e2e:
+    # End-to-end scan of RaceBench bookshop planted (exit 1, 3 findings) and clean (exit 0).
+    # Exit codes: 0 = no findings, 1 = Reproduced findings, 2 = scan error (Docker, bad config, or crash).
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - name: scan planted bookshop
+        run: |
+          code=0
+          uv run writeskew scan racebench/apps/bookshop/planted || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::error::writeskew scan failed with exit code 2 (scan error: Docker, config, or crash)"
+            exit 1
+          elif [ "$code" -ne 1 ]; then
+            echo "::error::Expected exit code 1 (findings present), got exit code $code"
+            exit 1
+          fi
+
+          python3 -c "import sys, textwrap; exec(textwrap.dedent(sys.stdin.read()))" <<'EOF'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path = Path("racebench/apps/bookshop/planted/.writeskew/writeskew-findings.json")
+          if not report_path.is_file():
+              print(f"::error::Report file missing: {report_path}", file=sys.stderr)
+              sys.exit(1)
+
+          try:
+              data = json.loads(report_path.read_text(encoding="utf-8"))
+          except Exception as err:
+              print(f"::error::Failed to parse JSON report: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          findings = data.get("findings", [])
+          routes = [f.get("route") for f in findings]
+          pairs = {(f.get("route"), f.get("bug_class")) for f in findings}
+          expected_pairs = {
+              ("POST /checkout", "limit_overrun"),
+              ("POST /signup", "duplicate_creation"),
+              ("POST /wallet/deposit", "lost_update"),
+          }
+
+          print(f"Planted findings count: {len(findings)}")
+          for f in findings:
+              print(f"  {f.get('id')}: {f.get('route')} ({f.get('bug_class')}, {f.get('level')})")
+
+          errors = []
+          if len(findings) != 3:
+              errors.append(f"expected 3 findings, got {len(findings)}")
+          if pairs != expected_pairs:
+              errors.append(f"expected findings {expected_pairs}, got {pairs}")
+          if any("lottery" in (r or "") for r in routes):
+              errors.append("POST /lottery was reported as a finding but must be nondeterministic / no finding")
+
+          if errors:
+              msg = "; ".join(errors)
+              print(f"::error::Planted validation failed: {msg}", file=sys.stderr)
+              sys.exit(1)
+
+          print("Planted bookshop scan passed validation (exit 1, 3 expected findings).")
+          EOF
+      - name: scan clean twin
+        run: |
+          code=0
+          uv run writeskew scan racebench/apps/bookshop/clean || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::error::writeskew scan failed with exit code 2 (scan error: Docker, config, or crash)"
+            exit 1
+          elif [ "$code" -ne 0 ]; then
+            echo "::error::Expected exit code 0 (clean twin, no findings), got exit code $code"
+            exit 1
+          fi
+
+          python3 -c "import sys, textwrap; exec(textwrap.dedent(sys.stdin.read()))" <<'EOF'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path = Path("racebench/apps/bookshop/clean/.writeskew/writeskew-findings.json")
+          if not report_path.is_file():
+              print(f"::error::Report file missing: {report_path}", file=sys.stderr)
+              sys.exit(1)
+
+          try:
+              data = json.loads(report_path.read_text(encoding="utf-8"))
+          except Exception as err:
+              print(f"::error::Failed to parse JSON report: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          findings = data.get("findings", [])
+          print(f"Clean findings count: {len(findings)}")
+          if findings:
+              for f in findings:
+                  print(f"  Unexpected finding: {f.get('id')}: {f.get('route')} ({f.get('bug_class')})")
+              print(f"::error::Clean twin failed: expected 0 findings, got {len(findings)}", file=sys.stderr)
+              sys.exit(1)
+
+          print("Clean bookshop scan passed validation (exit 0, 0 findings).")
+          EOF
+      - name: docker diagnostics
+        if: always()
+        run: |
+          echo "=== docker ps -a ==="
+          docker ps -a
+          echo "=== docker compose ls ==="
+          docker compose ls
+          echo "=== ws-* container logs (last 100 lines) ==="
+          for c in $(docker ps -a --filter "name=ws-" --format '{{.Names}}'); do
+            echo "--- Logs for $c ---"
+            docker logs --tail 100 "$c" || true
+          done
+      - name: upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-reports
+          path: |
+            racebench/apps/bookshop/planted/.writeskew/writeskew-findings.json
+            racebench/apps/bookshop/clean/.writeskew/writeskew-findings.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   pr-links-issue:
     # Every team PR closes the issue for its task (scrum/README.md, "Pull requests").
     if: github.event_name == 'pull_request'
