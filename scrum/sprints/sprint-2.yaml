@@ -243,7 +243,7 @@ tasks:
       ## Steps
       1. Create the **private** repo `writeskew/racebench-heldout` (ask Rafi to create it; you are the only member with access besides the org owner).
       2. Write 2 small FastAPI apps there, each with at least 2 planted bugs from different classes and a clean twin, in code shapes **different** from the public RaceBench (service layer, raw `text()` SQL, `session.execute(update(...))`, a dependency that loads the row). Add `bugs.yaml`.
-      3. Do not describe the code shapes in this public repo, in Linear, or in chat. In this PR, say only "batch 1: 2 apps, N bugs".
+      3. Do not describe the code shapes in this public repo, in Jira, or in chat. In this PR, say only "batch 1: 2 apps, N bugs".
       4. Public repo: add an `e2e` job to CI that runs `writeskew scan` on the bookshop planted (expect exit 1 and 3 findings) and clean (expect exit 0).
 
       ## Acceptance criteria

@@ -71,13 +71,13 @@ Sprint 1's review is on **Friday 6 November** because of the Diwali weekend. Spr
 - A CHANGELOG line under "Unreleased" (skip for docs-only).
 - Reviewed by another lane and merged. The issue is closed by the merge.
 
-## Tools: what lives where ([ADR-0002](../docs/adr/0002-tracking-github-linear-notion.md))
+## Tools: what lives where ([ADR-0002](../docs/adr/0002-tracking-github-linear-notion.md), [ADR-0008](../docs/adr/0008-jira-replaces-linear.md))
 
 | | Where | Notes |
 |---|---|---|
 | The plan (task specs, dates, owners) | `scrum/sprints/*.yaml` | Change by PR. `make scrum-check` validates it |
 | Task state | GitHub Issues | Created by `scripts/scrum.py github issues --apply`; closed by PRs |
-| Sprints, burndown, velocity | Linear cycles (synced from GitHub) + GitHub milestones | See [`linear-setup.md`](linear-setup.md) |
+| Sprints, board, timeline, burndown | Jira project `SKEW` (`SKEW-<n>` is GitHub issue `#<n>`) + GitHub milestones | See [`jira-setup.md`](jira-setup.md) |
 | Meeting notes, retros, standup archive | Notion | Links go in the sprint report |
 | Decisions | `docs/adr/` | Use the template |
 | Sprint reports | `scrum/reports/sprint-<n>.md` | `scripts/scrum.py report --sprint <n>` |
@@ -91,7 +91,7 @@ Sprint 1's review is on **Friday 6 November** because of the Diwali weekend. Spr
 | Architecture and design decisions | [docs/architecture.md](../docs/architecture.md), [docs/adr/](../docs/adr/) |
 | Risk register | PRD, "Risks and mitigations" |
 | Test strategy | Unit tests per lane, contract tests on fixtures, Docker/e2e tests on RaceBench, held-out measurement (PRD success metrics) |
-| Process | This page; sprint reports; Linear burndown |
+| Process | This page; sprint reports; Jira board, timeline and burndown |
 
 ## Safety rules for everyone (and every agent)
 
