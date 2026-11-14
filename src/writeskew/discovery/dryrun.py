@@ -15,6 +15,18 @@ from psycopg import sql
 from writeskew.core.interfaces import Sandbox
 from writeskew.core.models import IdentityMode, RequestTrace, Route, SqlEvent, SqlKind
 from writeskew.discovery.catalog import Catalog
+from writeskew.discovery.inputs import (
+    _extract_fk_base,
+    build_body_from_schema,
+    build_path_params,
+    build_request_body,
+    generate_sample_value,
+    resolve_fk_value,
+)
+
+# Aliases for backwards compatibility with existing tests and callers
+_generate_sample_value = generate_sample_value
+_build_body_from_schema = build_body_from_schema
 
 _RE_DELETE = re.compile(
     r"\bDELETE\s+FROM\s+([`\"'\[]?[\w.]+[`\"'\]]?)\s+\bWHERE\b\s+(.*?)(?:$|\bRETURNING\b|\bORDER\b|\bLIMIT\b)",
@@ -162,172 +174,6 @@ def extract_before_values(
     return before_values
 
 
-def _extract_fk_base(field_name: str) -> str | None:
-    """Extract table base name if field ends with _id or Id (case-sensitive).
-
-    Does not match names ending in 'id' that are not foreign keys (e.g. paid, valid, uuid, void).
-    """
-    if field_name.endswith("_id"):
-        base = field_name[:-3]
-    elif field_name.endswith("Id") and len(field_name) > 2:
-        base = field_name[:-2]
-    else:
-        return None
-    return base if base else None
-
-
-def resolve_fk_value(
-    sandbox: Sandbox | Any,
-    field_name: str,
-    cache: dict[str, int] | None = None,
-) -> int:
-    """Find the smallest existing primary key for a field named <x>_id or <x>Id.
-
-    Queries information_schema over sandbox.connect() through the database guard.
-    If no such table exists or the database cannot be queried, returns 1.
-    """
-    base = _extract_fk_base(field_name)
-    if not base:
-        return 1
-
-    base_lower = base.lower()
-    candidates = [f"{base_lower}s", f"{base_lower}es", base_lower]
-
-    if cache is not None:
-        for cand in candidates:
-            if cand in cache:
-                return cache[cand]
-
-    connect_fn = getattr(sandbox, "connect", None)
-    if not callable(connect_fn):
-        if callable(sandbox):
-            connect_fn = sandbox
-        else:
-            return 1
-
-    try:
-        with connect_fn() as conn, conn.cursor() as cur:
-            cur.execute(
-                """
-                    SELECT table_name
-                    FROM information_schema.tables
-                    WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
-                    """
-            )
-            existing_tables = {row[0].lower(): row[0] for row in cur.fetchall()}
-
-            target_table = None
-            for cand in candidates:
-                if cand in existing_tables:
-                    target_table = existing_tables[cand]
-                    break
-
-            if not target_table:
-                return 1
-
-            cur.execute(
-                """
-                    SELECT kcu.column_name
-                    FROM information_schema.table_constraints tc
-                    JOIN information_schema.key_column_usage kcu
-                        ON tc.constraint_name = kcu.constraint_name
-                        AND tc.table_schema = kcu.table_schema
-                    WHERE tc.constraint_type = 'PRIMARY KEY'
-                        AND tc.table_schema = 'public'
-                        AND tc.table_name = %s
-                    ORDER BY kcu.ordinal_position
-                    LIMIT 1;
-                    """,
-                (target_table,),
-            )
-            row = cur.fetchone()
-            pk_col = row[0] if row else "id"
-
-            query = sql.SQL("SELECT min({}) FROM {}").format(
-                sql.Identifier(pk_col),
-                sql.Identifier(target_table),
-            )
-            cur.execute(query)
-            res = cur.fetchone()
-            if res and res[0] is not None:
-                val = int(res[0])
-                if cache is not None:
-                    cache[target_table.lower()] = val
-                return val
-    except Exception:
-        pass
-
-    return 1
-
-
-def _generate_sample_value(
-    prop_schema: dict[str, Any],
-    prop_name: str,
-    sandbox: Sandbox | None,
-    fk_cache: dict[str, int] | None = None,
-) -> Any:
-    """Generate a sample value adhering to OpenAPI schema constraints."""
-    if prop_schema.get("enum"):
-        return prop_schema["enum"][0]
-
-    prop_type = prop_schema.get("type")
-
-    # Apply FK heuristic only to integer fields
-    if (prop_type in {"integer", "number"} or prop_type is None) and _extract_fk_base(
-        prop_name
-    ) is not None:
-        return resolve_fk_value(sandbox, prop_name, fk_cache)
-
-    if prop_type == "string":
-        return "writeskew"
-    if prop_type in {"integer", "number"}:
-        return 1
-    if prop_type == "boolean":
-        return False
-    if prop_type == "array":
-        items = prop_schema.get("items", {})
-        return [_generate_sample_value(items, f"{prop_name}_item", sandbox, fk_cache)]
-    if prop_type == "object":
-        return _build_body_from_schema(prop_schema, sandbox, fk_cache)
-
-    return 1
-
-
-def _build_body_from_schema(
-    schema: dict[str, Any],
-    sandbox: Sandbox | None,
-    fk_cache: dict[str, int] | None = None,
-) -> dict[str, Any]:
-    """Construct minimal payload for required fields defined in schema."""
-    body: dict[str, Any] = {}
-    properties = schema.get("properties", {})
-    required = schema.get("required", [])
-
-    for field_name in required:
-        prop_schema = properties.get(field_name, {})
-        body[field_name] = _generate_sample_value(prop_schema, field_name, sandbox, fk_cache)
-
-    return body
-
-
-def build_request_body(
-    route: Route,
-    sandbox: Sandbox | None = None,
-    fk_cache: dict[str, int] | None = None,
-) -> dict[str, Any] | None:
-    """Build the request body using example_body or required schema fields.
-
-    Uses example_body as-is if set; otherwise builds one from request_schema.
-    """
-    if route.example_body is not None:
-        return dict(route.example_body)
-
-    if route.request_schema:
-        return _build_body_from_schema(route.request_schema, sandbox, fk_cache)
-
-    return None
-
-
 def _get_auth_headers(sandbox: Sandbox) -> dict[str, str]:
     """Obtain auth headers from sandbox identities."""
     try:
@@ -371,13 +217,12 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
             headers["Content-Type"] = "application/json"
             body_bytes = json.dumps(body).encode("utf-8")
 
-        # Resolve path parameters
+        # Resolve path parameters using FK heuristic
+        path_params = build_path_params(route, sandbox, fk_cache)
+        route.path_params.update(path_params)
         full_path = route.path
-        if "{" in full_path:
-            for param in re.findall(r"\{([^}]+)\}", route.path):
-                val = resolve_fk_value(sandbox, param, fk_cache) if _extract_fk_base(param) else 1
-                route.path_params[param] = val
-                full_path = full_path.replace(f"{{{param}}}", str(val))
+        for param, val in route.path_params.items():
+            full_path = full_path.replace(f"{{{param}}}", str(val))
 
         # Send HTTP request via stdlib http.client
         # Connection errors (host unreachable, connection refused) raise;
@@ -446,6 +291,8 @@ def main() -> None:
             traces = dry_run(sandbox, routes)
             for t in traces:
                 print(f"  {t.route} -> {t.status_code} ({len(t.events)} SQL events)")
+            succeeded = sum(1 for t in traces if 200 <= t.status_code < 300)
+            print(f"  {succeeded} of {len(traces)} data-changing routes succeeded (2xx)")
         return
 
     # Running on the host: orchestrate Docker sandbox and execute in driver
@@ -480,3 +327,18 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+__all__ = [
+    "_build_body_from_schema",
+    "_extract_fk_base",
+    "_generate_sample_value",
+    "build_body_from_schema",
+    "build_path_params",
+    "build_request_body",
+    "dry_run",
+    "extract_before_values",
+    "generate_sample_value",
+    "resolve_fk_value",
+    "skip_reason_for_status",
+]

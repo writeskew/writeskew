@@ -19,6 +19,13 @@ from .catalog import (
     read_catalog,
 )
 from .dryrun import dry_run, extract_before_values, skip_reason_for_status
+from .inputs import (
+    build_body_from_schema,
+    build_path_params,
+    build_request_body,
+    generate_sample_value,
+    resolve_fk_value,
+)
 from .openapi import fetch_openapi, routes_from_openapi
 from .targets import find_targets
 
@@ -108,11 +115,16 @@ __all__ = [
     "SqlDiscovery",
     "TableCatalog",
     "UniqueIndex",
+    "build_body_from_schema",
+    "build_path_params",
+    "build_request_body",
     "dry_run",
     "extract_before_values",
     "fetch_openapi",
     "find_targets",
+    "generate_sample_value",
     "read_catalog",
+    "resolve_fk_value",
     "routes_from_openapi",
     "skip_reason_for_status",
 ]
