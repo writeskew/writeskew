@@ -20,9 +20,10 @@ fails the build. Colour is only on FAIL and PASS, and only when use_color() allo
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Mapping
 
-from writeskew.core.models import CallSite, EvidenceLevel, Finding, ScanReport
+from writeskew.core.models import CallSite, EvidenceLevel, Finding, ScanReport, TimelineEvent
 
 RED, GREEN, RESET = "\x1b[1;31m", "\x1b[1;32m", "\x1b[0m"
 INDENT = " " * len("FAIL ")
@@ -115,3 +116,126 @@ def _count(n: int, one: str, many: str) -> str:
 
 def _label(word: str, colour: str, on: bool) -> str:
     return f"{colour}{word}{RESET}" if on else word
+
+
+def render_finding(finding: Finding, *, color: bool = False, max_width: int = 100) -> str:
+    """Render one finding with its differences and buyer A | buyer B timeline (S2-D-01)."""
+    badge = _finding_badge(finding.level, color)
+    level_word = finding.level.value.replace("_", " ").capitalize()
+    header = GAP.join(
+        [
+            f"{badge} {finding.id} {finding.route}",
+            finding.bug_class.value.replace("_", " "),
+            f"{level_word} {finding.rate}",
+        ]
+    )
+    sections: list[str] = [_fit_ansi(header, max_width)]
+
+    headline_lines: list[str] = []
+    for line in _headline_lines(finding.headline):
+        headline_lines.extend(
+            textwrap.wrap(
+                line,
+                width=max_width,
+                initial_indent=INDENT,
+                subsequent_indent=INDENT,
+            )
+            or [INDENT]
+        )
+    sections.append("\n".join(headline_lines))
+
+    code = [
+        (name, _where(site), sql)
+        for name, site, sql in [
+            ("read", finding.read_site, finding.read_sql),
+            ("write", finding.write_site, finding.write_sql),
+        ]
+        if site is not None or sql
+    ]
+    code_lines: list[str] = []
+    where_width = max((len(where) for _, where, _ in code), default=0)
+    for name, where, sql in code:
+        line = f"{INDENT}{name:<5}  {where:<{where_width}}{GAP}{_one_line(sql)}".rstrip()
+        code_lines.append(_fit(line, max_width))
+    if finding.test_path:
+        code_lines.append(_fit(f"{INDENT}{'test':<5}  {finding.test_path}", max_width))
+    if code_lines:
+        sections.append("\n".join(code_lines))
+
+    if finding.differences:
+        diff_lines = ["Differences:"]
+        for diff in finding.differences:
+            diff_lines.extend(
+                textwrap.wrap(
+                    str(diff),
+                    width=max_width,
+                    initial_indent="  ",
+                    subsequent_indent="    ",
+                )
+            )
+        sections.append("\n".join(diff_lines))
+
+    if finding.timeline:
+        sections.append(_render_timeline(finding.timeline, max_width=max_width))
+
+    return "\n\n".join(sections) + "\n"
+
+
+def _finding_badge(level: EvidenceLevel, color: bool) -> str:
+    if level is EvidenceLevel.REPRODUCED:
+        return _label("FAIL", RED, color)
+    if level is EvidenceLevel.FIX_VERIFIED:
+        return _label("PASS", GREEN, color)
+    return "NOTE"
+
+
+def _render_timeline(events: list[TimelineEvent], *, max_width: int) -> str:
+    ordered = sorted(events, key=lambda e: e.t_ms)
+    seen_reqs = list(dict.fromkeys(e.request for e in ordered))
+    req_a = seen_reqs[0]
+    req_b = seen_reqs[1] if len(seen_reqs) > 1 else None
+
+    times = [_fmt_ms(e.t_ms) for e in ordered]
+    time_w = max(9, *(len(t) for t in times))
+    col_w = max(10, (max_width - time_w - 5) // 2)
+
+    lines = [
+        "Timeline:",
+        f"{'t':<{time_w}}  {'buyer A':<{col_w}} | {'buyer B'}",
+        f"{'-' * time_w}  {'-' * col_w}-+-{'-' * col_w}",
+    ]
+    for ev, ts in zip(ordered, times, strict=True):
+        if ev.request != req_a and ev.request != req_b:
+            continue
+        cell = _timeline_cell(ev, col_w)
+        if ev.request == req_a:
+            row = f"{ts:<{time_w}}  {cell:<{col_w}} |"
+        else:
+            row = f"{ts:<{time_w}}  {'':<{col_w}} | {cell}"
+        lines.append(row.rstrip())
+    return "\n".join(lines)
+
+
+def _timeline_cell(ev: TimelineEvent, col_w: int) -> str:
+    if ev.call_site is not None:
+        with_site = f"{ev.detail} ({ev.call_site})"
+        if len(with_site) <= col_w:
+            return with_site
+    return _fit(ev.detail, col_w)
+
+
+def _fmt_ms(t_ms: float) -> str:
+    return f"{t_ms:.2f} ms" if t_ms < 1000 else f"{t_ms:.1f} ms"
+
+
+def _fit(text: str, width: int) -> str:
+    if len(text) <= width:
+        return text
+    return text[: max(0, width - 3)] + "..."
+
+
+def _fit_ansi(text: str, width: int) -> str:
+    visible = text.replace(RED, "").replace(GREEN, "").replace(RESET, "")
+    if len(visible) <= width:
+        return text
+    return _fit(visible, width)
