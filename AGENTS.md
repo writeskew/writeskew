@@ -84,7 +84,7 @@ gh pr create --title "<PR title from the today output> SKEW-<issue number>" \
 
 If `gh` is not authenticated: push if git credentials work, then give the member **exactly** what to do: the `gh pr create` command above, or the link `https://github.com/writeskew/writeskew/compare/main...<branch>?expand=1` with the title and the body to paste. Suggest `gh auth login` for next time.
 
-The PR title ends with the Jira key, which is `SKEW-<issue number>` (the same number as the GitHub issue of the task), for example `feat(engine): The timeline [S2-C-03] SKEW-33`. This links the PR to the Jira board. You do not need access to Jira. For a PR with the `no-issue` label, add no key.
+The PR title ends with the Jira key, which is `SKEW-<issue number>` (the same number as the GitHub issue of the task), for example `feat(engine): The timeline [S2-C-03] SKEW-33`. This links the PR to the Jira board. You do not need access to Jira. If the PR title in the `today` output already ends with a `SKEW-` key (tasks added after the Jira switch have their own key), use it as it is and add no second key. For a PR with the `no-issue` label, add no key.
 
 PR body (from `.github/pull_request_template.md`):
 ```markdown
