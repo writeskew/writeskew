@@ -406,7 +406,7 @@ def test_thread_safety_200_concurrent_requests(
         c.close()
         return status
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as executor:
         futures = [
             executor.submit(send_one, "api.stripe.com" if i % 2 == 0 else "api.razorpay.com")
             for i in range(200)
@@ -419,6 +419,37 @@ def test_thread_safety_200_concurrent_requests(
     assert data["counts"]["razorpay"] == 100
     assert state.seq == 200
     assert len(data["calls"]) == 200
+
+
+def test_simultaneous_burst_with_barrier(
+    running_main_server: tuple[int, StubState],
+) -> None:
+    """A simultaneous burst of 64 requests synchronized via Barrier succeeds without drops."""
+    port, state = running_main_server
+    total = 64
+    barrier = threading.Barrier(total)
+
+    def worker(svc_host: str) -> int:
+        barrier.wait(timeout=5)
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request("POST", "/v1/charges", body=b"{}", headers={"Host": svc_host})
+        status = c.getresponse().status
+        c.close()
+        return status
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=total) as executor:
+        futures = [
+            executor.submit(worker, "api.stripe.com" if i % 2 == 0 else "api.razorpay.com")
+            for i in range(total)
+        ]
+        statuses = [f.result() for f in futures]
+
+    assert all(s == 200 for s in statuses)
+    data = state.get_data()
+    assert data["counts"]["stripe"] == total // 2
+    assert data["counts"]["razorpay"] == total // 2
+    assert state.seq == total
+    assert len(data["calls"]) == total
 
 
 def test_garbage_and_large_bodies(running_main_server: tuple[int, StubState]) -> None:

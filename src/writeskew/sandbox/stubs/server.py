@@ -186,8 +186,9 @@ class MainStubHandler(http.server.BaseHTTPRequestHandler):
         service = service_from_host(self.headers.get("Host"))
         clean_path = urllib.parse.urlsplit(self.path).path
 
-        # Drain request body up to 1 MiB
+        # Drain request body up to 1 MiB (and discard any remaining bytes)
         content_length_hdr = self.headers.get("Content-Length")
+        transfer_encoding = self.headers.get("Transfer-Encoding", "").lower()
         content_length = 0
         body = b""
         if content_length_hdr and content_length_hdr.isdigit():
@@ -200,6 +201,36 @@ class MainStubHandler(http.server.BaseHTTPRequestHandler):
                 if not chunk:
                     break
                 remaining -= len(chunk)
+        elif "chunked" in transfer_encoding:
+            chunks: list[bytes] = []
+            total_read = 0
+            while True:
+                line = self.rfile.readline(65537)
+                chunk_len_str = line.split(b";")[0].strip()
+                try:
+                    chunk_len = int(chunk_len_str, 16)
+                except ValueError:
+                    break
+                if chunk_len == 0:
+                    self.rfile.readline(65537)
+                    break
+                part = self.rfile.read(chunk_len)
+                self.rfile.readline(65537)
+                if total_read < 1024 * 1024:
+                    chunks.append(part)
+                    total_read += len(part)
+            body = b"".join(chunks)[: 1024 * 1024]
+            content_length = total_read
+
+        # Determine connection persistence (close by default to prevent keep-alive
+        # desync on high-concurrency bursts unless client explicitly requested keep-alive).
+        conn_header = self.headers.get("Connection", "").lower()
+        if "keep-alive" in conn_header:
+            self.close_connection = False
+            resp_conn = "keep-alive"
+        else:
+            self.close_connection = True
+            resp_conn = "close"
 
         idempotency_key = self.headers.get("Idempotency-Key")
         state: StubState = self.server.state
@@ -256,6 +287,7 @@ class MainStubHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", resp_conn)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(payload)
@@ -285,10 +317,19 @@ class ControlStubHandler(http.server.BaseHTTPRequestHandler):
         return hmac.compare_digest(provided, token)
 
     def _send_json(self, status: int, data: dict[str, Any]) -> None:
+        conn_header = self.headers.get("Connection", "").lower()
+        if "keep-alive" in conn_header:
+            self.close_connection = False
+            resp_conn = "keep-alive"
+        else:
+            self.close_connection = True
+            resp_conn = "close"
+
         payload = json.dumps(data).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", resp_conn)
         self.end_headers()
         self.wfile.write(payload)
 
@@ -305,24 +346,42 @@ class ControlStubHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         clean_path = urllib.parse.urlsplit(self.path).path
+        content_length_hdr = self.headers.get("Content-Length")
+        if content_length_hdr and content_length_hdr.isdigit():
+            content_length = int(content_length_hdr)
+            to_read = min(content_length, 1024 * 1024)
+            _ = self.rfile.read(to_read)
+            remaining = content_length - to_read
+            while remaining > 0:
+                chunk = self.rfile.read(min(remaining, 65536))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+
         if clean_path == "/__writeskew/reset":
             if not self._check_auth():
                 self._send_json(403, {"error": "unauthorized"})
                 return
-            content_length = int(self.headers.get("Content-Length", 0))
-            if content_length > 0:
-                self.rfile.read(min(content_length, 65536))
             state: StubState = self.server.state
             self._send_json(200, state.reset())
         else:
             self._send_json(404, {"error": "not found"})
 
 
+# Backlog queue size for listen(); 1024 is generous for concurrent burst tests.
+# Note that the Linux kernel caps the backlog at net.core.somaxconn (commonly 4096).
+DEFAULT_REQUEST_QUEUE_SIZE = 1024
+
+
 class MainServer(http.server.ThreadingHTTPServer):
+    request_queue_size = DEFAULT_REQUEST_QUEUE_SIZE
+    daemon_threads = True
     state: StubState
 
 
 class ControlServer(http.server.ThreadingHTTPServer):
+    request_queue_size = DEFAULT_REQUEST_QUEUE_SIZE
+    daemon_threads = True
     state: StubState
     token: str
 
