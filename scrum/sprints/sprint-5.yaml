@@ -1,7 +1,7 @@
 sprint: 5
 name: Measure, hunt, release
 start: 2026-11-30
-end: 2026-12-04
+end: 2026-12-05
 goal: v0.1.0 is measured on data we never tuned on, tested on real projects, released, and ready to demo.
 gate: >-
   Held-out results published (recall per class ≥ 80%, 0 false alarms, or the real numbers with an honest note).
@@ -437,5 +437,111 @@ tasks:
 
       ## Check
       A timed run-through with the slides.
+
+  # ---------------------------------------------------------------- course docs (Saturday, ADR-0009)
+  - id: S5-D-05
+    title: Assemble the CCA report PDF, conclusion and README team section
+    owner: rafi
+    lane: D
+    start: 2026-12-05
+    due: 2026-12-05
+    size: M
+    type: docs
+    jira: SKEW-104
+    depends_on: [S3-D-03, S4-D-05, S4-A-05, S4-B-05, S4-E-05]
+    paths: [course/report/, course/report/08-conclusion.md, README.md]
+    body: |
+      ## Goal
+      One report PDF in the course's structure, and the README the course asks for. Do this after the 10:00 dress rehearsal.
+
+      ## Steps
+      1. `08-conclusion.md`: summary, limitations (link `docs/limitations.md`), references (cite libraries, templates and sources).
+      2. Assemble sections 1–8 with a cover page (title, course, members and roles, date), figure numbers, the board URL and the repo URL. Export `course/report/writeskew-cca-report.pdf`.
+      3. README: add "Team" (names, roles, lanes) and "Tools" (Jira board link, GitHub, CI) sections.
+
+      ## Acceptance criteria
+      - [ ] PDF follows the course's 8-section structure, every figure numbered
+      - [ ] README has team, roles and tools
+      - [ ] Board and repo access checked (S5-B-05)
+
+      ## Check
+      Open the PDF; check that every link works. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S5-A-05
+    title: "Consistency review: requirements, DFDs and design agree"
+    owner: tejas
+    lane: A
+    start: 2026-12-05
+    due: 2026-12-05
+    size: S
+    type: docs
+    jira: SKEW-105
+    paths: [course/report/]
+    body: |
+      ## Goal
+      The course marks consistency between requirements, process, plan and design. Find the gaps before the instructor does.
+
+      ## Steps
+      1. Every requirement in `02-requirements.md` maps to a DFD process or an architecture component.
+      2. Names agree across the DFDs, the data dictionary, the sequence diagram and the architecture.
+      3. List what you fixed, and what you could not, in the PR. Do this after the 10:00 dress rehearsal.
+
+      ## Acceptance criteria
+      - [ ] No name used differently in two diagrams
+      - [ ] Every FR maps to a design element
+
+      ## Check
+      The PR lists each fix. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S5-B-05
+    title: "Access check and viva prep: Jira, repo and diagrams"
+    owner: pawan
+    lane: B
+    start: 2026-12-05
+    due: 2026-12-05
+    size: S
+    type: docs
+    jira: SKEW-106
+    paths: [course/README.md]
+    body: |
+      ## Goal
+      The instructor can open everything, and every member can explain their part.
+
+      ## Steps
+      1. With the instructor's account (or a test account with the same access), open the Jira board and the GitHub repo. Fix access.
+      2. Write 2–3 likely viva questions for each member's part in `course/README.md` ("Viva prep"), with a one-line answer each.
+
+      ## Acceptance criteria
+      - [ ] Board and repo open for the instructor
+      - [ ] Viva prep questions for all 4 members
+
+      ## Check
+      A link test from a signed-out browser for the repo. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S5-E-05
+    title: CCA presentation slides (every member speaks)
+    owner: javeria
+    lane: E
+    start: 2026-12-05
+    due: 2026-12-05
+    size: M
+    type: docs
+    jira: SKEW-107
+    paths: [course/presentation/]
+    body: |
+      ## Goal
+      The course presentation, separate from the product demo: problem, process model, plan, design models, tools, ethics, and the live walkthrough.
+
+      ## Steps
+      1. One part per member, in the order the course asks for (`course/README.md`): problem and scope, process model, plan and Jira, DFDs, sequence and state, architecture, GitHub, ethics.
+      2. Reuse the course diagrams and the demo storyboard (S4-E-04). Real screenshots and numbers only.
+      3. Export a PDF backup to `course/presentation/`.
+
+      ## Acceptance criteria
+      - [ ] Every member has a part, with a name on each slide
+      - [ ] Covers every item in the course's oral-demonstration list
+
+      ## Check
+      A timed run-through with the team. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
 
 stretch: []

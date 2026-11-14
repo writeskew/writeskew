@@ -1,7 +1,7 @@
 sprint: 3
 name: Retries, async, and the first generated test
 start: 2026-11-16
-end: 2026-11-20
+end: 2026-11-21
 goal: Retry duplication is found through third-party stub calls; async apps work; a generated pytest test fails on a planted bug.
 gate: >-
   On racebench/apps/couponshop/planted (async SQLAlchemy), scan reports the coupon limit overrun and the payment
@@ -402,6 +402,115 @@ tasks:
 
       ## Check
       Paste the site URL (or a local tunnel) in a social card preview tool.
+
+  # ---------------------------------------------------------------- course docs (Saturday, ADR-0009)
+  - id: S3-D-03
+    title: "CCA report sections 1–3: introduction, stakeholders, requirements, process model"
+    owner: rafi
+    lane: D
+    start: 2026-11-21
+    due: 2026-11-21
+    size: M
+    type: docs
+    jira: SKEW-96
+    paths: [course/README.md, course/report/01-introduction.md, course/report/02-requirements.md, course/report/03-process-model.md, course/diagrams/process-model.drawio]
+    body: |
+      ## Goal
+      The first three report sections, written from what the PRD and the Scrum plan already say. Also set up the `course/` folder that the other course tasks use.
+
+      ## Steps
+      1. Create `course/README.md`: the CCA deliverables, who owns each, and the folder layout (`requirements/`, `planning/`, `diagrams/`, `report/`, `presentation/`). Link to existing docs; do not copy them.
+      2. `01-introduction.md`: problem statement, objectives, scope (in and out), assumptions, and a **stakeholder list** (developers, AI coding agents, maintainers of the apps we test, the open-source community, the course instructor), each with what they need.
+      3. `02-requirements.md`: functional and non-functional requirements from `docs/PRD.md`, as two numbered tables (ID, requirement, priority, task IDs that deliver it).
+      4. `03-process-model.md` + `process-model.drawio`: Scrum with Sprint 0 to 5, the weekly gate, the ceremonies and the lanes. Justify the choice against Waterfall and Incremental in 5 to 8 sentences (unknowns the spike settled, parallel lanes, weekly gates, a fixed demo date).
+
+      ## Acceptance criteria
+      - [ ] `course/README.md` exists with the folder layout and owners
+      - [ ] Stakeholder list with at least 5 stakeholders and their needs
+      - [ ] Requirements tables trace each FR to at least one task ID
+      - [ ] Process-model diagram exported as PNG; justification compares at least 2 other models
+
+      ## Check
+      Read the three files on GitHub. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S3-A-05
+    title: DFD Level 0, 1 and 2
+    owner: tejas
+    lane: A
+    start: 2026-11-21
+    due: 2026-11-21
+    size: M
+    type: docs
+    jira: SKEW-97
+    paths: [course/diagrams/dfd-level-0.drawio, course/diagrams/dfd-level-1.drawio, course/diagrams/dfd-level-2.drawio, course/report/05a-dfd.md]
+    body: |
+      ## Goal
+      Data flow diagrams for `writeskew scan`, from the whole system down to discovery.
+
+      ## Steps
+      1. Level 0 (context): writeskew as one process. External entities: developer, AI agent (MCP), the app under test (in the sandbox), its database, GitHub CI. Name every flow (for example "OpenAPI schema", "SQL trace", "findings JSON").
+      2. Level 1: the pipeline from `docs/architecture.md` (discover, seed and snapshot, run one at a time, burst, compare, report) with data stores (trace folder, findings JSON, snapshot).
+      3. Level 2: decompose **Discover** (routes, catalog, dry run, targets).
+      4. Balance: every input and output of a parent process appears on its child diagram. List the check in `05a-dfd.md`.
+
+      ## Acceptance criteria
+      - [ ] Three diagrams with titles and figure numbers, PNG exports next to them
+      - [ ] Balancing table in `05a-dfd.md` (parent flow → child flows)
+      - [ ] Names match the code and the data dictionary (S4-A-05)
+
+      ## Check
+      Open each PNG at 100%: every label is readable. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S3-B-04
+    title: Risk register and responsibility matrix
+    owner: pawan
+    lane: B
+    start: 2026-11-21
+    due: 2026-11-21
+    size: S
+    type: docs
+    jira: SKEW-98
+    paths: [course/planning/risk-register.md, course/planning/responsibility-matrix.md]
+    body: |
+      ## Goal
+      The planning evidence the course asks for: risks with owners, and who does what.
+
+      ## Steps
+      1. `risk-register.md`: the product risks from the PRD ("Risks and mitigations") plus project risks (a member unavailable, Docker on a laptop, the held-out set leaking, the demo machine failing, the Jira GitHub app not connecting). Columns: ID, risk, probability (L/M/H), impact (L/M/H), owner, mitigation, status.
+      2. `responsibility-matrix.md`: lanes and course deliverables against members (R = responsible, A = approves, C = consulted). Build it from `scrum/team.yaml` and the sprint files.
+
+      ## Acceptance criteria
+      - [ ] At least 10 risks, each with an owner and a mitigation
+      - [ ] Matrix covers lanes A–E and every course deliverable
+
+      ## Check
+      Rafi reviews both files. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S3-E-04
+    title: WBS diagram and Gantt chart
+    owner: javeria
+    lane: E
+    start: 2026-11-21
+    due: 2026-11-21
+    size: S
+    type: docs
+    jira: SKEW-99
+    paths: [course/planning/wbs.drawio, course/planning/gantt.png]
+    body: |
+      ## Goal
+      The work breakdown structure and the schedule, as pictures the report and the slides can use.
+
+      ## Steps
+      1. `wbs.drawio`: writeskew v0.1 → lanes A–E plus "Course deliverables" → the main work packages in each (take them from the sprint files; group tasks, do not list all 100).
+      2. Gantt: export the Jira **Timeline** view (sprints and epics) as `gantt.png`. If the export is unreadable, draw a simple Gantt in diagrams.net from the sprint dates.
+      3. Use the brand tokens so the course diagrams look like one set.
+
+      ## Acceptance criteria
+      - [ ] WBS with 3 levels, PNG export, readable at A4 width
+      - [ ] Gantt shows Sprints 0–5, the gates and the 6 Dec demo
+
+      ## Check
+      Insert both PNGs in a scratch doc at A4 width and read them. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
 
 stretch:
   - id: S3-A-90

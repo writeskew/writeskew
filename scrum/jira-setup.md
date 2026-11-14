@@ -19,6 +19,7 @@ Jira is the planning view: sprints, board, timeline, burndown. GitHub stays the 
 | Start date, Due date | `start` and `due` of the task. The Timeline view is the Gantt chart |
 | Labels `lane:*`, `sprint:*`, `size:*`, `type:*`, `owner:*`, `stretch` | The same labels as GitHub, plus `owner:*` |
 | Backlog (no sprint, no dates) | The 5 stretch tasks (ADR-0005) |
+| `SKEW-96` … `SKEW-107` | The 12 course-doc tasks (ADR-0009). Their GitHub numbers differ, so each has `jira:` in its sprint file and `scrum.py` puts that key in the PR title |
 
 Each Jira description holds only the task ID, owner, lane, size, dependencies and the GitHub link. The spec stays in the GitHub issue and the YAML, so there is one copy to keep correct.
 

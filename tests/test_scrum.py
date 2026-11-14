@@ -76,6 +76,12 @@ def test_weekend_has_no_task(plan) -> None:
     assert v["next"][0]["id"] == "S3-B-01"
 
 
+def test_course_day_is_a_workday(plan) -> None:
+    v = scrum.today_view(plan, "tejas", dt.date(2026, 11, 21), "writeskew/writeskew")
+    assert [t["id"] for t in v["today"]] == ["S3-A-05"] and v["workday"] is True
+    assert v["today"][0]["pr_title"].endswith("[S3-A-05] SKEW-97")
+
+
 def test_branch_and_pr_title(plan) -> None:
     t = plan.tasks["S1-A-01"]
     assert t.branch("theo-73").startswith("theo-73/s1-a-01-")
