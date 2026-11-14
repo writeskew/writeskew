@@ -279,12 +279,47 @@ class DockerSandbox:
 
         return guarded_connect(self.db_dsn, allowed_hosts=self.allowed_hosts, **kwargs)
 
+    def _prepare_host_dirs(self) -> None:
+        """Create host scratch directories and ensure writable permissions on POSIX.
+
+        `<app>/.writeskew` and `<app>/.writeskew/trace` are bind-mounted into Docker containers
+        running as distinct non-root users:
+        - The driver container runs as user 'ws' (uid 10002) and writes to `/writeskew/out`
+          (`<app>/.writeskew`).
+        - The app container runs as user 'app' (uid 10001) and writes to `/writeskew/trace`
+          (`<app>/.writeskew/trace`).
+
+        On POSIX hosts (e.g. Linux CI runner with uid 1001), directories created by the host
+        inherit the host runner's umask (typically 0022 -> mode 0755), preventing container users
+        (uid 10001 / 10002) from creating files inside them.
+
+        Trade-off:
+        Setting mode 0o777 on these directories gives write access to any container user.
+        Since these directories are throwaway, gitignored sandbox scratch space used solely
+        for ephemeral test runs, granting 0o777 avoids complex host uid/gid remapping or root
+        privileges, while files created by containers with standard umask (0o644) remain
+        readable by the host.
+
+        Windows (os.name == 'nt') ignores POSIX directory permissions on bind mounts, so chmod
+        is skipped there.
+        """
+        for d in (self.out_dir, self.trace_dir):
+            d.mkdir(parents=True, exist_ok=True)
+            if os.name == "posix":
+                try:
+                    d.chmod(0o777)
+                except PermissionError as err:
+                    raise PermissionError(
+                        f"Cannot chmod sandbox directory {d} to 0o777: {err}. "
+                        f"Check directory ownership or remove leftover files with: "
+                        f"sudo rm -rf {d} (or sudo chown -R $(id -u):$(id -g) {d})"
+                    ) from err
+
     def up(self) -> None:
         """Start the sandbox services in detached mode and wait until healthy."""
         self._cached_dsn = None
         self._cached_allowed_hosts = None
-        self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.trace_dir.mkdir(parents=True, exist_ok=True)
+        self._prepare_host_dirs()
         cmd = [*self._base_compose_cmd(), "up", "-d", "--build", "--wait"]
         try:
             subprocess.run(

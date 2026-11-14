@@ -189,6 +189,9 @@ jobs:
             echo "--- Logs for $c ---"
             docker logs --tail 100 "$c" || true
           done
+          echo "=== scratch directory permissions ==="
+          ls -la racebench/apps/bookshop/planted/.writeskew racebench/apps/bookshop/planted/.writeskew/trace || true
+          ls -la racebench/apps/bookshop/clean/.writeskew racebench/apps/bookshop/clean/.writeskew/trace || true
       - name: upload scan reports
         if: always()
         uses: actions/upload-artifact@v4
