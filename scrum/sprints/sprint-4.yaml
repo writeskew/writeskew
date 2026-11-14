@@ -1,7 +1,7 @@
 sprint: 4
 name: Prove the fix, serve the agents
 start: 2026-11-23
-end: 2026-11-27
+end: 2026-11-28
 goal: A developer or an AI agent can go from finding to fix to "Fix verified", and RaceBench measures us.
 gate: >-
   For every planted bug in bookshop and couponshop, the generated test fails on the planted app and passes on the
@@ -424,6 +424,115 @@ tasks:
 
       ## Check
       Time a read-through: under 5 minutes.
+
+  # ---------------------------------------------------------------- course docs (Saturday, ADR-0009)
+  - id: S4-D-05
+    title: Sequence diagram, state transitions and the ethics table
+    owner: rafi
+    lane: D
+    start: 2026-11-28
+    due: 2026-11-28
+    size: M
+    type: docs
+    jira: SKEW-100
+    paths: [course/diagrams/sequence-scan.puml, course/diagrams/state-finding.puml, course/report/05c-sequence.md, course/report/07-ethics.md]
+    body: |
+      ## Goal
+      The transaction scenario with its states, and the ethics section.
+
+      ## Steps
+      1. `sequence-scan.puml`: developer → CLI → sandbox → app and database → oracle → report, for `writeskew scan`. Show the **normal flow** and two alternative flows: a route that answers 422 in the dry run (skipped, with its reason) and `doctor` reporting egress FAIL (scan refuses to run).
+      2. `state-finding.puml`: a target becomes Suspected, Reproduced, then Fix verified after `writeskew verify`, with what triggers each change.
+      3. `05c-sequence.md`: explain both diagrams in 6–10 sentences.
+      4. `07-ethics.md`: one row per area of the course checklist (privacy and consent, security, fairness and accessibility, intellectual property, accuracy and safety, transparency and accountability, plus data protection, licensing and professional accountability): the risk for writeskew and our mitigation (sandbox only, synthetic data, refusal guard, local copies only in the bug hunt, private disclosure, Apache-2.0, OFL fonts, WCAG AA, honest held-out numbers). End with a short statement of professional responsibilities, and an AI-use statement if the college asks for one.
+
+      ## Acceptance criteria
+      - [ ] Sequence diagram with the normal flow and 2 alternative flows, PNG export
+      - [ ] State diagram with every transition labelled
+      - [ ] Ethics table covers every checklist area, each with a concrete mitigation
+
+      ## Check
+      `plantuml course/diagrams/*.puml` (or the online renderer) gives PNGs without errors. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S4-A-05
+    title: Data dictionary
+    owner: tejas
+    lane: A
+    start: 2026-11-28
+    due: 2026-11-28
+    size: S
+    type: docs
+    jira: SKEW-101
+    depends_on: [S3-A-05]
+    paths: [course/report/05b-data-dictionary.md]
+    body: |
+      ## Goal
+      Define every data flow, data store and main data element in the DFDs.
+
+      ## Steps
+      1. One table per DFD flow and store: name, description, made of (fields), source, destination.
+      2. Data elements from `src/writeskew/core/models.py` (Route, Target, SqlEvent, RequestTrace, NormalizedState, Finding, ScanReport): field, type, meaning, example.
+      3. Use exactly the names on the DFDs.
+
+      ## Acceptance criteria
+      - [ ] Every flow and store on the DFDs has an entry
+      - [ ] Every model in `core/models.py` that the DFDs mention is defined
+
+      ## Check
+      Pick 5 flows on the Level 1 DFD at random; each is in the dictionary. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S4-B-05
+    title: Architecture and deployment diagram, with scalability notes
+    owner: pawan
+    lane: B
+    start: 2026-11-28
+    due: 2026-11-28
+    size: M
+    type: docs
+    jira: SKEW-102
+    paths: [course/diagrams/architecture.drawio, course/report/05d-architecture.md]
+    body: |
+      ## Goal
+      The architecture the course asks for: layers, technology, deployment and limits.
+
+      ## Steps
+      1. `architecture.drawio`: CLI and MCP server (presentation), pipeline, discovery, execution, oracle (application), trace files, findings JSON, snapshot (data), the sandbox containers (app, PostgreSQL, driver, stubs) and GitHub Actions / PyPI (external). Label each with its technology.
+      2. Deployment: the developer's laptop with Docker Compose, the internal network with no egress, CI on GitHub Actions, release to PyPI.
+      3. `05d-architecture.md`: why each technology fits (one line each), what scales (bursts in parallel, early stop), and the bottlenecks and limits (CPU cores cap concurrency, Docker start-up, snapshot restore, one host, PostgreSQL only).
+
+      ## Acceptance criteria
+      - [ ] One diagram showing layers and deployment, PNG export
+      - [ ] Every box has a technology label
+      - [ ] At least 4 bottlenecks or limits, each with its effect
+
+      ## Check
+      Rafi reviews the diagram against `docs/architecture.md`. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
+
+  - id: S4-E-05
+    title: Tools and collaboration section, with contribution evidence
+    owner: javeria
+    lane: E
+    start: 2026-11-28
+    due: 2026-11-28
+    size: S
+    type: docs
+    jira: SKEW-103
+    paths: [course/report/06-tools.md, course/evidence/]
+    body: |
+      ## Goal
+      Show how the team used Jira, GitHub and the agent workflow, and who did what.
+
+      ## Steps
+      1. Screenshots in `course/evidence/`: Jira board, backlog, Timeline, Sprint 2 and 3 burndown and sprint reports; GitHub repo home, folder tree, commit history, a reviewed PR, CI checks.
+      2. `06-tools.md`: one short paragraph per tool (Jira, GitHub, CI, Notion, the AGENTS.md workflow) and a **contribution table**: member, lanes, tasks done, PRs merged, reviews given (count from GitHub).
+      3. Add the board URL and the repo URL.
+
+      ## Acceptance criteria
+      - [ ] At least 8 screenshots, each with a caption
+      - [ ] Contribution table for all 4 members, numbers from GitHub and Jira
+
+      ## Check
+      Every screenshot is readable at A4 width. The CCA guidelines (Software Engineering course) are summarised in `course/README.md`. Diagrams go in `course/diagrams/` as diagrams.net (`.drawio`) or PlantUML (`.puml`) with a PNG export next to each. Report text goes in `course/report/` as Markdown, one file per section.
 
 stretch:
   - id: S4-A-90
