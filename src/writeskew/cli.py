@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import sys
 import tomllib
+import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
@@ -18,9 +19,9 @@ from pydantic import BaseModel
 from writeskew import __version__
 from writeskew.core.config import CONFIG_FILE, Config, ScanSection, load
 from writeskew.core.models import AppInfo, ScanReport
-from writeskew.output import json_report
+from writeskew.output import html_report, json_report
 from writeskew.output.json_report import FINDINGS_FILE
-from writeskew.output.terminal import render, use_color
+from writeskew.output.terminal import render, render_finding, use_color
 from writeskew.pipeline import app_info, check_config
 
 if TYPE_CHECKING:
@@ -195,10 +196,33 @@ def inner(
     json_report.write(report, out)
 
 
+def _load_findings(command: str, path: Path) -> tuple[Path, ScanReport]:
+    out_dir = path.resolve() / ".writeskew"
+    findings_path = out_dir / FINDINGS_FILE
+    if not findings_path.exists():
+        typer.secho(
+            f"writeskew {command}: no {findings_path} — run 'writeskew scan' first.",
+            fg="red",
+            err=True,
+        )
+        raise typer.Exit(SCAN_ERROR)
+    return out_dir, json_report.read(out_dir)
+
+
 @app.command()
-def show(finding_id: str = typer.Argument(..., help="e.g. WS-001")) -> None:
+def show(
+    finding_id: str = typer.Argument(..., help="e.g. WS-001"),
+    path: Path = typer.Argument(Path("."), help="App repo root"),
+) -> None:
     """Timeline, code and difference for one finding."""
-    _todo("show", "S2-D-01")
+    _, scan_report = _load_findings("show", path)
+    target_id = finding_id.upper()
+    finding = next((f for f in scan_report.findings if f.id.upper() == target_id), None)
+    if finding is None:
+        typer.secho(f"writeskew show: finding {finding_id} not found.", fg="red", err=True)
+        raise typer.Exit(SCAN_ERROR)
+    color = use_color(os.environ, is_tty=sys.stdout.isatty())
+    typer.echo(render_finding(finding, color=color), nl=False, color=color)
 
 
 @app.command()
@@ -208,9 +232,16 @@ def verify(finding_id: str = typer.Argument(..., help="e.g. WS-001")) -> None:
 
 
 @app.command()
-def report(open_: bool = typer.Option(False, "--open", help="Open in the browser")) -> None:
+def report(
+    open_: bool = typer.Option(False, "--open", help="Open in the browser"),
+    path: Path = typer.Argument(Path("."), help="App repo root"),
+) -> None:
     """Write or open the single-file HTML report."""
-    _todo("report", "S2-D-01")
+    out_dir, scan_report = _load_findings("report", path)
+    report_path = html_report.write(scan_report, out_dir)
+    typer.echo(str(report_path))
+    if open_:
+        webbrowser.open(report_path.resolve().as_uri())
 
 
 @app.command()

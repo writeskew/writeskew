@@ -474,3 +474,11 @@ def test_routes_with_dry_run_errors_appear_in_scan_report_skipped() -> None:
     ]
     report = run_scan(FakeExecutor(OVERSELL, IMPACT), discovery=FakeDiscovery(routes))
     assert report.skipped == {"POST /signup": "no valid input (422)"}
+
+
+def test_finding_explanation_is_filled_from_template() -> None:
+    report = run_scan(FakeExecutor(OVERSELL, IMPACT))
+    assert len(report.findings) == 1
+    explanation = report.findings[0].explanation
+    assert "books.stock = 1" in explanation
+    assert "race window" in explanation

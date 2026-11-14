@@ -53,6 +53,7 @@ from writeskew.core.models import (
 )
 from writeskew.oracle.evidence import IMPACT, TargetResult, detection_policy, level, run_target
 from writeskew.oracle.timeline import build_timeline
+from writeskew.output.explain import explanation
 from writeskew.output.headline import headline
 
 STACK = "FastAPI, SQLAlchemy 2, PostgreSQL"  # the one stack of v0.1; detection is S4-D-04
@@ -226,7 +227,7 @@ def _check(
         boundary=plan.boundaries,
     )
 
-    return Finding(
+    finding = Finding(
         id=finding_id,
         route=target.route.key,
         bug_class=target.likely_class,
@@ -245,6 +246,10 @@ def _check(
         timeline=timeline,
         headline=headline(plan.boundaries, shown.runs[-1].n, differences),
     )
+    try:
+        return finding.model_copy(update={"explanation": explanation(finding)})
+    except ValueError:
+        return finding
 
 
 def _seed(

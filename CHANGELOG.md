@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S2-D-01: Single-file HTML report (`output/html_report.py`, `writeskew report [--open]`), `writeskew show <id>` with a two-column `buyer A | buyer B` timeline fitting 100 columns (`output/terminal.py`, `cli.py`), and populated `Finding.explanation` from `output/explain/` templates (`pipeline.py`).
 - S2-A-04: Better dry-run inputs supporting examples, enums, formats, constraints, and path parameters (src/writeskew/discovery/inputs.py, tests/discovery/test_inputs.py).
 - S2-A-03: Seen values extraction (table.column@pk) for boundary planning, route skip reasons for 4xx/5xx dry-run responses, and boundary_plan integration (src/writeskew/discovery/, src/writeskew/core/models.py, pipeline.py).
 - S2-C-03: The timeline — who read what and who wrote what from real SQL trace (FR-21): plain-language TimelineEvents (read, write, commit, response) extracted from the worst burst trace with millisecond offsets from the first event, tagged burst copies `X-Writeskew-Request: b<burst>-c<copy>`, and regenerated bookshop fixtures (src/writeskew/oracle/timeline.py, pipeline.py, tests/fixtures/).
