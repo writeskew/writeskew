@@ -118,9 +118,7 @@ def test_sandbox_runtime_checkable() -> None:
     assert callable(sandbox.restore)
     assert callable(sandbox.seed)
     assert callable(sandbox.identities)
-
-    with pytest.raises(NotImplementedError, match="S3-B-01"):
-        sandbox.stub_calls()
+    assert callable(sandbox.stub_calls)
 
 
 def test_detect_app_env_compose_pythonpath(tmp_path: Path) -> None:

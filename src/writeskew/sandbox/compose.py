@@ -10,6 +10,7 @@ import hashlib
 import importlib.resources
 import json
 import os
+import secrets
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -113,6 +114,8 @@ class DockerSandbox:
             raise FileNotFoundError(f"writeskew agent directory does not exist: {self.agent_dir}")
 
         self.ready_timeout = float(ready_timeout)
+        self.stubs_dir = (Path(__file__).resolve().parent / "stubs").resolve()
+        self._stub_token = secrets.token_hex(16)
         self.out_dir = (self.app_dir / ".writeskew").resolve()
         self.trace_dir = (
             Path(trace_dir).resolve() if trace_dir is not None else (self.out_dir / "trace")
@@ -205,6 +208,9 @@ class DockerSandbox:
 
         return app_pythonpath, app_root
 
+    def __repr__(self) -> str:
+        return f"DockerSandbox(app_dir={self.app_dir!r}, project_name={self.project_name!r})"
+
     def _base_compose_cmd(self) -> list[str]:
         return [
             "docker",
@@ -226,6 +232,8 @@ class DockerSandbox:
         env["WS_OUT_DIR"] = self.out_dir.as_posix()
         env["WS_APP_PYTHONPATH"] = str(self._app_pythonpath)
         env["WS_APP_ROOT"] = str(self._app_root)
+        env["WS_STUBS_DIR"] = self.stubs_dir.as_posix()
+        env["WS_STUB_TOKEN"] = self._stub_token
         return env
 
     def _compose_config(self) -> dict[str, Any]:
@@ -332,9 +340,30 @@ class DockerSandbox:
                 errors="replace",
             )
         except subprocess.CalledProcessError as err:
+            stub_logs = ""
+            with contextlib.suppress(Exception):
+                log_cmd = [*self._base_compose_cmd(), "logs", "--tail", "50", "stubs"]
+                log_proc = subprocess.run(
+                    log_cmd,
+                    env=self._compose_env(),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=10,
+                )
+                if log_proc.stdout or log_proc.stderr:
+                    stub_logs = (
+                        f"\nSTUBS CONTAINER LOGS:\n{log_proc.stdout}\n{log_proc.stderr}".strip()
+                    )
             with contextlib.suppress(Exception):
                 self.down()
-            msg = f"docker compose up failed:\nSTDOUT:\n{err.stdout}\nSTDERR:\n{err.stderr}"
+            msg = (
+                f"docker compose up failed:\n"
+                f"STDOUT:\n{err.stdout}\n"
+                f"STDERR:\n{err.stderr}\n"
+                f"{stub_logs}".strip()
+            )
             raise RuntimeError(msg) from err
         except Exception:
             with contextlib.suppress(Exception):
@@ -468,10 +497,11 @@ class DockerSandbox:
         self._snapshot_state = snapshot_database(self)
 
     def restore(self) -> None:
-        """Restore database to the snapshot state (FR-9, S1-B-02)."""
+        """Restore database to snapshot state and reset stub counters (FR-9, S1-B-02, S3-B-01)."""
         from .snapshot import restore_database
 
         restore_database(self, self._snapshot_state)
+        self._reset_stubs()
 
     @property
     def last_restore_in_db_ms(self) -> float | None:
@@ -505,4 +535,84 @@ class DockerSandbox:
         return get_identities(self, n, mode, config=self.config, needs_auth=needs_auth)
 
     def stub_calls(self) -> dict[str, int]:
-        raise NotImplementedError("stub_calls() will be implemented in S3-B-01")
+        """Calls recorded by each third-party stub since the last restore (FR-7, FR-16)."""
+        from .stubs.server import parse_and_validate_counts
+
+        cmd = [
+            "python",
+            "-c",
+            (
+                "import os, sys, urllib.request\n"
+                "base = os.environ.get('WS_STUB_CONTROL_URL', 'http://stubs:9000')\n"
+                "url = f'{base}/__writeskew/calls'\n"
+                "token = os.environ.get('WS_STUB_TOKEN', '')\n"
+                "req = urllib.request.Request(url, headers={'X-WS-Token': token})\n"
+                "try:\n"
+                "    with urllib.request.urlopen(req, timeout=5.0) as resp:\n"
+                "        sys.stdout.write(resp.read().decode('utf-8'))\n"
+                "except Exception as err:\n"
+                "    sys.stderr.write(f'{err}\\n')\n"
+                "    sys.exit(1)\n"
+            ),
+        ]
+        proc = self.exec_in_driver(cmd, check=False)
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "").strip()
+            raise RuntimeError(f"Failed to fetch stub calls from driver: {err}")
+        return parse_and_validate_counts(proc.stdout)
+
+    def stub_call_records(self) -> list[dict[str, Any]]:
+        """Detailed list of recorded stub calls since the last restore."""
+        from .stubs.server import parse_and_validate_records
+
+        cmd = [
+            "python",
+            "-c",
+            (
+                "import os, sys, urllib.request\n"
+                "base = os.environ.get('WS_STUB_CONTROL_URL', 'http://stubs:9000')\n"
+                "url = f'{base}/__writeskew/calls'\n"
+                "token = os.environ.get('WS_STUB_TOKEN', '')\n"
+                "req = urllib.request.Request(url, headers={'X-WS-Token': token})\n"
+                "try:\n"
+                "    with urllib.request.urlopen(req, timeout=5.0) as resp:\n"
+                "        sys.stdout.write(resp.read().decode('utf-8'))\n"
+                "except Exception as err:\n"
+                "    sys.stderr.write(f'{err}\\n')\n"
+                "    sys.exit(1)\n"
+            ),
+        ]
+        proc = self.exec_in_driver(cmd, check=False)
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "").strip()
+            raise RuntimeError(f"Failed to fetch stub call records from driver: {err}")
+        return parse_and_validate_records(proc.stdout)
+
+    def _reset_stubs(self) -> None:
+        """Reset third-party stub counters and verify they are all zero."""
+        from .stubs.server import parse_and_validate_counts
+
+        cmd = [
+            "python",
+            "-c",
+            (
+                "import os, sys, urllib.request\n"
+                "base = os.environ.get('WS_STUB_CONTROL_URL', 'http://stubs:9000')\n"
+                "url = f'{base}/__writeskew/reset'\n"
+                "token = os.environ.get('WS_STUB_TOKEN', '')\n"
+                "req = urllib.request.Request(url, data=b'', headers={'X-WS-Token': token})\n"
+                "try:\n"
+                "    with urllib.request.urlopen(req, timeout=5.0) as resp:\n"
+                "        sys.stdout.write(resp.read().decode('utf-8'))\n"
+                "except Exception as err:\n"
+                "    sys.stderr.write(f'{err}\\n')\n"
+                "    sys.exit(1)\n"
+            ),
+        ]
+        proc = self.exec_in_driver(cmd, check=False)
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "").strip()
+            raise RuntimeError(f"Failed to reset stub counters: {err}")
+        counts = parse_and_validate_counts(proc.stdout)
+        if any(v != 0 for v in counts.values()):
+            raise RuntimeError(f"Stub counters not zero after reset: {counts}")
