@@ -7,6 +7,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-B-01: In-sandbox third-party HTTPS stubs for Stripe, Razorpay, SendGrid, Twilio with dynamic name-constrained CA, call counting, and restore reset (src/writeskew/sandbox/).
+- S2-B-04: e2e CI job runs writeskew scan on the bookshop planted (exit 1, 3 findings) and clean (exit 0); held-out set batch 1 (private): 2 apps, 4 bugs.
 - S2-D-01: Single-file HTML report (`output/html_report.py`, `writeskew report [--open]`), `writeskew show <id>` with a two-column `buyer A | buyer B` timeline fitting 100 columns (`output/terminal.py`, `cli.py`), and populated `Finding.explanation` from `output/explain/` templates (`pipeline.py`).
 - S2-A-04: Better dry-run inputs supporting examples, enums, formats, constraints, and path parameters (src/writeskew/discovery/inputs.py, tests/discovery/test_inputs.py).
 - S2-A-03: Seen values extraction (table.column@pk) for boundary planning, route skip reasons for 4xx/5xx dry-run responses, and boundary_plan integration (src/writeskew/discovery/, src/writeskew/core/models.py, pipeline.py).

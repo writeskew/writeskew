@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -117,9 +118,7 @@ def test_sandbox_runtime_checkable() -> None:
     assert callable(sandbox.restore)
     assert callable(sandbox.seed)
     assert callable(sandbox.identities)
-
-    with pytest.raises(NotImplementedError, match="S3-B-01"):
-        sandbox.stub_calls()
+    assert callable(sandbox.stub_calls)
 
 
 def test_detect_app_env_compose_pythonpath(tmp_path: Path) -> None:
@@ -329,3 +328,129 @@ def test_sandbox_up_readiness_timeout_calls_down_and_raises(
 
     # Must have cleaned up via down()
     mock_down.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# _prepare_host_dirs permissions tests (S2-B-04 Linux runner fix)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX-only directory permissions")
+def test_prepare_host_dirs_posix_umask_077(tmp_path: Path) -> None:
+    """On POSIX, _prepare_host_dirs sets 0o777 even when umask is restrictive (0o077)."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    old_umask = os.umask(0o077)
+    try:
+        sandbox._prepare_host_dirs()
+    finally:
+        os.umask(old_umask)
+
+    assert (sandbox.out_dir.stat().st_mode & 0o777) == 0o777
+    assert (sandbox.trace_dir.stat().st_mode & 0o777) == 0o777
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX-only directory permissions")
+def test_prepare_host_dirs_posix_fixes_preexisting_0700(tmp_path: Path) -> None:
+    """On POSIX, pre-existing restrictive directories (0o700) are updated to 0o777."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    sandbox.out_dir.mkdir(parents=True, exist_ok=True)
+    sandbox.out_dir.chmod(0o700)
+    sandbox.trace_dir.mkdir(parents=True, exist_ok=True)
+    sandbox.trace_dir.chmod(0o700)
+    assert (sandbox.out_dir.stat().st_mode & 0o777) == 0o700
+
+    sandbox._prepare_host_dirs()
+
+    assert (sandbox.out_dir.stat().st_mode & 0o777) == 0o777
+    assert (sandbox.trace_dir.stat().st_mode & 0o777) == 0o777
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX-only directory permissions")
+def test_prepare_host_dirs_posix_idempotent(tmp_path: Path) -> None:
+    """Calling _prepare_host_dirs repeatedly is idempotent and maintains 0o777."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    sandbox._prepare_host_dirs()
+    assert (sandbox.out_dir.stat().st_mode & 0o777) == 0o777
+    assert (sandbox.trace_dir.stat().st_mode & 0o777) == 0o777
+
+    sandbox._prepare_host_dirs()
+    assert (sandbox.out_dir.stat().st_mode & 0o777) == 0o777
+    assert (sandbox.trace_dir.stat().st_mode & 0o777) == 0o777
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX-only directory permissions")
+def test_prepare_host_dirs_posix_permission_error_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On POSIX, a PermissionError on chmod raises a clear error with the path and resolution."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    def fail_chmod(self: Path, mode: int) -> None:
+        raise PermissionError("Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", fail_chmod)
+
+    with pytest.raises(PermissionError) as exc_info:
+        sandbox._prepare_host_dirs()
+
+    err_msg = str(exc_info.value)
+    assert "Cannot chmod sandbox directory" in err_msg
+    assert "0o777" in err_msg
+    assert str(sandbox.out_dir) in err_msg
+    assert "sudo rm -rf" in err_msg
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows-only test")
+def test_prepare_host_dirs_windows_skips_chmod(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On Windows, _prepare_host_dirs creates directories and does not call chmod."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    def fail_if_chmod_called(self: Path, mode: int) -> None:
+        raise AssertionError("Path.chmod should not be called on Windows")
+
+    monkeypatch.setattr(Path, "chmod", fail_if_chmod_called)
+
+    sandbox._prepare_host_dirs()
+
+    assert sandbox.out_dir.is_dir()
+    assert sandbox.trace_dir.is_dir()
+
+
+def test_prepare_host_dirs_simulated_posix_permission_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Simulated POSIX chmod PermissionError raises clear actionable message."""
+    sandbox = DockerSandbox("racebench/apps/bookshop/planted")
+    sandbox.out_dir = tmp_path / ".writeskew"
+    sandbox.trace_dir = tmp_path / ".writeskew" / "trace"
+
+    monkeypatch.setattr("writeskew.sandbox.compose.os.name", "posix")
+
+    def fail_chmod(self: Path, mode: int) -> None:
+        raise PermissionError("EPERM: Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", fail_chmod)
+
+    with pytest.raises(PermissionError) as exc_info:
+        sandbox._prepare_host_dirs()
+
+    err_msg = str(exc_info.value)
+    assert "Cannot chmod sandbox directory" in err_msg
+    assert "0o777" in err_msg
+    assert str(sandbox.out_dir) in err_msg
+    assert "sudo rm -rf" in err_msg
