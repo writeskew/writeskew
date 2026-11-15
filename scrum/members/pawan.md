@@ -19,15 +19,15 @@ Every day: open your AI agent in the repo and say **"I am Pawan. Do today's task
 | Mon 16 Nov → Tue 17 Nov | [S3-B-01](https://github.com/writeskew/writeskew/issues/40) Third-party stubs that record every call | L | — |
 | Wed 18 Nov → Thu 19 Nov | [S3-B-02](https://github.com/writeskew/writeskew/issues/46) RaceBench app 2: couponshop (async) | L | S3-B-01 |
 | Fri 20 Nov | [S3-B-03](https://github.com/writeskew/writeskew/issues/50) Measure real concurrency instead of counting workers (FR-8) | M | S1-B-05 |
-| Sat 21 Nov | `S3-B-04` Risk register and responsibility matrix | S | — |
+| Sat 21 Nov | [S3-B-04](https://github.com/writeskew/writeskew/issues/143) Risk register and responsibility matrix | S | — |
 | Mon 23 Nov → Tue 24 Nov | [S4-B-01](https://github.com/writeskew/writeskew/issues/56) RaceBench app 3: ledger (sync, service layer, raw SQL) | L | — |
 | Wed 25 Nov | [S4-B-02](https://github.com/writeskew/writeskew/issues/60) racebench/measure.py — the PRD's success metrics | M | — |
 | Thu 26 Nov | [S4-B-03](https://github.com/writeskew/writeskew/issues/64) Held-out set, batch 2 (private) | M | S2-B-04 |
 | Fri 27 Nov | [S4-B-04](https://github.com/writeskew/writeskew/issues/68) Clean-machine install check and the release workflow (dry run) | M | — |
-| Sat 28 Nov | `S4-B-05` Architecture and deployment diagram, with scalability notes | M | — |
+| Sat 28 Nov | [S4-B-05](https://github.com/writeskew/writeskew/issues/147) Architecture and deployment diagram, with scalability notes | M | — |
 | Mon 30 Nov | [S5-B-01](https://github.com/writeskew/writeskew/issues/75) Measure on the held-out set and publish the numbers | M | — |
 | Tue 01 Dec → Wed 02 Dec | [S5-B-02](https://github.com/writeskew/writeskew/issues/78) Bug hunt — 2 public FastAPI apps, local copies only | L | — |
 | Thu 03 Dec | [S5-B-03](https://github.com/writeskew/writeskew/issues/84) Release pipeline to PyPI, signed and attested | M | S4-B-04 |
 | Fri 04 Dec | [S5-B-04](https://github.com/writeskew/writeskew/issues/88) Release day — publish 0.1.0 and set up the demo machine | M | S5-B-03 |
-| Sat 05 Dec | `S5-B-05` Access check and viva prep: Jira, repo and diagrams | S | — |
+| Sat 05 Dec | [S5-B-05](https://github.com/writeskew/writeskew/issues/151) Access check and viva prep: Jira, repo and diagrams | S | — |
 | stretch | [S4-B-90](https://github.com/writeskew/writeskew/issues/72) GitHub Action (FR-27) | M | — |
