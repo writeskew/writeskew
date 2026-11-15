@@ -19,6 +19,7 @@ is git-ignored and docker-ignored.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import TracebackType
 from typing import TYPE_CHECKING, Any
@@ -111,8 +112,9 @@ class DriverSandbox:
         self._state = snapshot_over_connection(self._connection())
 
     def restore(self) -> None:
-        """Back to the last snapshot (this process's, or the one saved in the database)."""
+        """Back to the last snapshot and reset stub counters (FR-9, S1-B-02, S3-B-01)."""
         self.last_restore_ms = restore_over_connection(self._connection(), self._state)
+        self._reset_stubs()
 
     def close(self) -> None:
         if self._conn is not None:
@@ -163,7 +165,33 @@ class DriverSandbox:
         return get_identities(self, n, mode, auth=self.auth, needs_auth=needs_auth)
 
     def stub_calls(self) -> dict[str, int]:
-        raise NotImplementedError("stub_calls() will be implemented in S3-B-01")
+        """Calls recorded by each third-party stub since the last restore (FR-7, FR-16)."""
+        from .stubs.server import fetch_stub_calls, parse_and_validate_counts
+
+        control_url = os.environ.get("WS_STUB_CONTROL_URL", "http://stubs:9000")
+        token = os.environ.get("WS_STUB_TOKEN", "")
+        raw = fetch_stub_calls(control_url, token)
+        return parse_and_validate_counts(raw)
+
+    def stub_call_records(self) -> list[dict[str, Any]]:
+        """Detailed list of recorded stub calls since the last restore."""
+        from .stubs.server import fetch_stub_calls, parse_and_validate_records
+
+        control_url = os.environ.get("WS_STUB_CONTROL_URL", "http://stubs:9000")
+        token = os.environ.get("WS_STUB_TOKEN", "")
+        raw = fetch_stub_calls(control_url, token)
+        return parse_and_validate_records(raw)
+
+    def _reset_stubs(self) -> None:
+        """Reset third-party stub counters and verify they are all zero."""
+        from .stubs.server import parse_and_validate_counts, reset_stub_calls
+
+        control_url = os.environ.get("WS_STUB_CONTROL_URL", "http://stubs:9000")
+        token = os.environ.get("WS_STUB_TOKEN", "")
+        raw = reset_stub_calls(control_url, token)
+        counts = parse_and_validate_counts(raw)
+        if any(v != 0 for v in counts.values()):
+            raise RuntimeError(f"Stub counters not zero after reset: {counts}")
 
     def _connection(self) -> psycopg.Connection:
         """One autocommit connection, kept open across runs and reopened if it broke."""
