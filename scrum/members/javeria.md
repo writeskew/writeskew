@@ -18,14 +18,14 @@ Every day: open your AI agent in the repo and say **"I am Javeria. Do today's ta
 | Mon 16 Nov → Tue 17 Nov | [S3-E-01](https://github.com/writeskew/writeskew/issues/42) Landing page v1 | L | S2-E-04 |
 | Wed 18 Nov → Thu 19 Nov | [S3-E-02](https://github.com/writeskew/writeskew/issues/48) Port the "ten buyers, one book" simulation and the race-window diagram | L | S3-E-01 |
 | Fri 20 Nov | [S3-E-03](https://github.com/writeskew/writeskew/issues/52) Mark, favicon and social preview card | M | — |
-| Sat 21 Nov | `S3-E-04` WBS diagram and Gantt chart | S | — |
+| Sat 21 Nov | [S3-E-04](https://github.com/writeskew/writeskew/issues/145) WBS diagram and Gantt chart | S | — |
 | Mon 23 Nov → Tue 24 Nov | [S4-E-01](https://github.com/writeskew/writeskew/issues/58) Docs site — structure and theme | M | — |
 | Wed 25 Nov | [S4-E-02](https://github.com/writeskew/writeskew/issues/62) Write "Getting started" and "Reading a finding" | M | — |
 | Thu 26 Nov | [S4-E-03](https://github.com/writeskew/writeskew/issues/66) Report polish and accessibility audit | M | — |
 | Fri 27 Nov | [S4-E-04](https://github.com/writeskew/writeskew/issues/70) Demo storyboard — the 30-second recording and the 6 December live demo | M | — |
-| Sat 28 Nov | `S4-E-05` Tools and collaboration section, with contribution evidence | S | — |
+| Sat 28 Nov | [S4-E-05](https://github.com/writeskew/writeskew/issues/149) Tools and collaboration section, with contribution evidence | S | — |
 | Mon 30 Nov → Tue 01 Dec | [S5-E-01](https://github.com/writeskew/writeskew/issues/77) Record the 30-second README video and the demo backup clips | L | S4-E-04 |
 | Wed 02 Dec | [S5-E-02](https://github.com/writeskew/writeskew/issues/82) Landing page final and deploy | M | — |
 | Thu 03 Dec | [S5-E-03](https://github.com/writeskew/writeskew/issues/86) Launch visuals | M | — |
 | Fri 04 Dec | [S5-E-04](https://github.com/writeskew/writeskew/issues/90) Demo slides for 6 December | M | S4-E-04 |
-| Sat 05 Dec | `S5-E-05` CCA presentation slides (every member speaks) | M | — |
+| Sat 05 Dec | [S5-E-05](https://github.com/writeskew/writeskew/issues/153) CCA presentation slides (every member speaks) | M | — |

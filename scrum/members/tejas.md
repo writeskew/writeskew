@@ -19,16 +19,16 @@ Every day: open your AI agent in the repo and say **"I am Tejas. Do today's task
 | Tue 17 Nov | [S3-A-02](https://github.com/writeskew/writeskew/issues/43) Retry targets — idempotency keys and third-party calls | M | — |
 | Wed 18 Nov → Thu 19 Nov | [S3-A-03](https://github.com/writeskew/writeskew/issues/45) Point the write at the line that changed the value, not at commit() | L | — |
 | Fri 20 Nov | [S3-A-04](https://github.com/writeskew/writeskew/issues/49) Fewer false targets — Suspected quality pass | M | — |
-| Sat 21 Nov | `S3-A-05` DFD Level 0, 1 and 2 | M | — |
+| Sat 21 Nov | [S3-A-05](https://github.com/writeskew/writeskew/issues/142) DFD Level 0, 1 and 2 | M | — |
 | Mon 23 Nov | [S4-A-01](https://github.com/writeskew/writeskew/issues/55) Discovery on real-world FastAPI apps (local copies) | M | — |
 | Tue 24 Nov → Wed 25 Nov | [S4-A-02](https://github.com/writeskew/writeskew/issues/59) Attribution accuracy on all RaceBench apps (target ≥ 90%) | L | S3-A-03 |
 | Thu 26 Nov | [S4-A-03](https://github.com/writeskew/writeskew/issues/63) Discovery speed budget | S | — |
 | Fri 27 Nov | [S4-A-04](https://github.com/writeskew/writeskew/issues/67) Explain targets in plain words for the report | S | — |
-| Sat 28 Nov | `S4-A-05` Data dictionary | S | S3-A-05 |
+| Sat 28 Nov | [S4-A-05](https://github.com/writeskew/writeskew/issues/146) Data dictionary | S | S3-A-05 |
 | Mon 30 Nov → Tue 01 Dec | [S5-A-01](https://github.com/writeskew/writeskew/issues/74) Bug hunt — 2 public FastAPI apps, local copies only | L | — |
 | Wed 02 Dec | [S5-A-02](https://github.com/writeskew/writeskew/issues/80) Fix the discovery problems found in the hunt | M | — |
 | Thu 03 Dec | [S5-A-03](https://github.com/writeskew/writeskew/issues/83) Freeze day — release blockers only, and "what writeskew can't see yet" | S | — |
 | Fri 04 Dec | [S5-A-04](https://github.com/writeskew/writeskew/issues/87) Rehearsal prep — run the full demo on your own machine | S | — |
-| Sat 05 Dec | `S5-A-05` Consistency review: requirements, DFDs and design agree | S | — |
+| Sat 05 Dec | [S5-A-05](https://github.com/writeskew/writeskew/issues/150) Consistency review: requirements, DFDs and design agree | S | — |
 | stretch | [S3-A-90](https://github.com/writeskew/writeskew/issues/53) Rank targets by risk (FR-5) | M | — |
 | stretch | [S4-A-90](https://github.com/writeskew/writeskew/issues/71) --changed — only routes whose handlers changed (FR-6) | M | — |

@@ -20,17 +20,17 @@ Every day: open your AI agent in the repo and say **"I am Rafi. Do today's task.
 | Tue 17 Nov | [S3-C-02](https://github.com/writeskew/writeskew/issues/44) Detection policy final — early stop, per-mode rates, timing budget | M | — |
 | Wed 18 Nov → Thu 19 Nov | [S3-D-01](https://github.com/writeskew/writeskew/issues/47) writeskew.testing and the pytest generator (FR-24) | L | — |
 | Fri 20 Nov | [S3-D-02](https://github.com/writeskew/writeskew/issues/51) Report v1 — real timeline, evidence sections, JSON schema | M | S2-D-01 |
-| Sat 21 Nov | `S3-D-03` CCA report sections 1–3: introduction, stakeholders, requirements, process model | M | — |
+| Sat 21 Nov | [S3-D-03](https://github.com/writeskew/writeskew/issues/144) CCA report sections 1–3: introduction, stakeholders, requirements, process model | M | — |
 | Mon 23 Nov → Tue 24 Nov | [S4-C-01](https://github.com/writeskew/writeskew/issues/57) writeskew verify — 50 bursts to Fix verified (FR-25) | L | — |
 | Wed 25 Nov | [S4-D-01](https://github.com/writeskew/writeskew/issues/61) MCP server — scan, list, get, verify (FR-26) | M | — |
 | Thu 26 Nov | [S4-D-02](https://github.com/writeskew/writeskew/issues/65) Claude Code skill and the agent loop demo | M | — |
 | Fri 27 Nov | [S4-D-03](https://github.com/writeskew/writeskew/issues/69) Generated tests pass after the fix | M | S3-D-01 |
-| Sat 28 Nov | `S4-D-05` Sequence diagram, state transitions and the ethics table | M | — |
+| Sat 28 Nov | [S4-D-05](https://github.com/writeskew/writeskew/issues/148) Sequence diagram, state transitions and the ethics table | M | — |
 | Mon 30 Nov | [S5-C-01](https://github.com/writeskew/writeskew/issues/76) Tune defaults on public RaceBench and fix stability | M | — |
 | Tue 01 Dec | [S5-D-01](https://github.com/writeskew/writeskew/issues/79) README final | M | — |
 | Wed 02 Dec | [S5-D-02](https://github.com/writeskew/writeskew/issues/81) Bug hunt — 2 public FastAPI apps, local copies only | L | — |
 | Thu 03 Dec | [S5-D-03](https://github.com/writeskew/writeskew/issues/85) Code freeze, release notes, go / no-go | M | — |
 | Fri 04 Dec | [S5-D-04](https://github.com/writeskew/writeskew/issues/89) Sprint 5 report and the demo script | S | — |
-| Sat 05 Dec | `S5-D-05` Assemble the CCA report PDF, conclusion and README team section | M | S3-D-03, S4-D-05, S4-A-05, S4-B-05, S4-E-05 |
+| Sat 05 Dec | [S5-D-05](https://github.com/writeskew/writeskew/issues/152) Assemble the CCA report PDF, conclusion and README team section | M | S3-D-03, S4-D-05, S4-A-05, S4-B-05, S4-E-05 |
 | stretch | [S3-C-90](https://github.com/writeskew/writeskew/issues/54) Shrink each violation to the smallest N (FR-19) | M | — |
 | stretch | [S4-D-04](https://github.com/writeskew/writeskew/issues/73) writeskew init — detect the stack and write writeskew.toml | S | — |
