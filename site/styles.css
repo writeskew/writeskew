@@ -167,49 +167,80 @@ h1 {
 .term-out .fail { background: var(--failure-solid); color: var(--on-solid); font-weight: var(--weight-bold); padding: 0.1em 0.4em; border-radius: var(--radius-1); }
 .term figcaption { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--ink-subtle); }
 
-/* ---------- 2. Problem: the race window, drawn in HTML so labels never shrink ---------- */
+/* ---------- 2. Problem: the race window, drawn in HTML so labels never shrink ----------
+   Positions are percentages of the time axis (--l, --w), set by site/sim.js. */
 .race { margin: 0; padding: var(--space-6); background: var(--paper-raised); border: var(--border-hair) solid var(--rule); border-radius: var(--radius-3); min-width: 0; }
-.race-plot { --label: 5.25rem; --span: 60; position: relative; display: grid; gap: var(--space-3); padding-top: var(--space-8); }
+.race-plot { --label: 5.25rem; position: relative; display: grid; gap: var(--space-3); padding-top: var(--space-8); }
 .race-plot .row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; min-height: 4.25rem; }
 .race-plot .row.outcome { min-height: 2.5rem; }
 .race-plot .who { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-bold); }
-.race-plot .key { width: 10px; height: 10px; border-radius: 50%; }
-.race-plot .key.a { background: var(--buyer-a); }
-.race-plot .key.b { background: var(--buyer-b); }
+.key { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.key.a { background: var(--buyer-a); }
+.key.b { background: var(--buyer-b); }
 .track { position: relative; height: 100%; min-height: inherit; }
 .bar { position: absolute; top: 26px; height: var(--lane-bar); border-radius: 3px;
-  left: calc(100% * var(--from) / 60); width: calc(100% * (var(--to) - var(--from)) / 60); mix-blend-mode: var(--overprint); }
+  left: calc(var(--l) * 1%); width: calc(var(--w) * 1%); mix-blend-mode: var(--overprint);
+  transition: left var(--duration-1) var(--ease-out); }
 .bar.a { background: var(--buyer-a); }
 .bar.b { background: var(--buyer-b); }
-.ev { position: absolute; top: 4px; left: calc(100% * var(--at) / 60); font: var(--text-xs) / 1.2 var(--font-mono); white-space: nowrap;
+.bar.off { background: transparent; border: var(--border-rule) dashed var(--ink-subtle); mix-blend-mode: normal; }
+.ev { position: absolute; top: 4px; left: calc(var(--l) * 1%); font: var(--text-xs) / 1.2 var(--font-mono); white-space: nowrap;
   background: var(--paper-raised); padding: 1px var(--space-1); color: var(--ink); }
 .ev.r { margin-left: 4px; }
 .ev.s { top: 44px; transform: translateX(-100%); margin-left: -4px; }
 .stock-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--ink); }
-.stock-line b { position: absolute; bottom: 6px; font: var(--weight-bold) var(--text-sm) / 1 var(--font-mono); background: var(--paper-raised); padding: 0 var(--space-1); }
-.stock-line b:first-child { left: 8%; }
-.stock-line b:last-child { right: 8%; }
-.stock-line::after { content: ""; position: absolute; left: calc(100% * var(--at) / 60); top: -6px; width: 2px; height: 14px; background: var(--ink); }
-.order { position: absolute; top: 50%; left: calc(100% * var(--at) / 60); translate: 0 -50%;
+.stock-line b { position: absolute; bottom: 6px; left: calc(var(--l) * 1%); translate: -50% 0; font: var(--weight-bold) var(--text-sm) / 1 var(--font-mono); background: var(--paper-raised); padding: 0 var(--space-1); }
+.stock-line .tick { position: absolute; left: calc(var(--l) * 1%); top: -6px; width: 2px; height: 14px; background: var(--ink); }
+.order { position: absolute; top: 50%; left: calc(var(--l) * 1%); translate: 0 -50%;
   display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 var(--space-1);
   font: var(--weight-bold) var(--text-xs) / 1 var(--font-mono); background: var(--paper-raised); border: var(--border-rule) solid var(--ink); border-radius: var(--radius-1); }
-.order:not(.extra) { transform: translateX(-100%); margin-left: -4px; }
+.order.first { transform: translateX(-100%); margin-left: -4px; }
 .order.extra { margin-left: 4px; background: var(--failure-wash); border-color: var(--failure); border-width: var(--border-focus); }
 .race-window {
   position: absolute; top: 0; bottom: 1.75rem;
-  left: calc(var(--label) + (100% - var(--label)) * var(--from) / var(--span));
-  width: calc((100% - var(--label)) * (var(--to) - var(--from)) / var(--span));
+  left: calc(var(--label) + (100% - var(--label)) * var(--l) / 100);
+  width: calc((100% - var(--label)) * var(--w) / 100);
   border-inline: var(--border-rule) solid var(--failure);
 }
 .race-window::before { content: ""; position: absolute; inset: 0; background: var(--race-hatch); opacity: 0.35; }
 .race-window span { position: absolute; top: 0; left: 50%; translate: -50% 0; white-space: nowrap;
   font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase;
   background: var(--paper-raised); padding: var(--space-1) var(--space-2); border: var(--border-hair) solid var(--failure); border-radius: var(--radius-1); }
-.axis { position: relative; margin-left: var(--label); height: 1.75rem; border-top: var(--border-hair) solid var(--rule-strong); }
-.axis span { position: absolute; top: var(--space-1); left: calc(100% * var(--at) / 60); translate: -50% 0; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); }
-.axis span:first-child { translate: 0 0; }
-.axis span:last-child { translate: -100% 0; }
+.axis { position: relative; height: 1.75rem; border-top: var(--border-hair) solid var(--rule-strong); }
+.race-plot .axis { margin-left: var(--label); }
+.axis span { position: absolute; top: var(--space-1); left: calc(var(--l) * 1%); translate: -50% 0; font: var(--text-xs) / 1 var(--font-mono); color: var(--ink-subtle); white-space: nowrap; }
 .verdict { margin: var(--space-6) 0 var(--space-3); padding: var(--space-4); font-size: var(--text-base); background: var(--failure-wash); border-left: 4px solid var(--failure); border-radius: 0 var(--radius-2) var(--radius-2) 0; }
+.verdict.ok { background: var(--paper-sunken); border-left-color: var(--rule-strong); }
+
+/* The handle: a range input, so mouse, touch and arrow keys all work. */
+.race-control { display: grid; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-6); border-top: var(--border-hair) solid var(--rule); }
+.race-control label { font-weight: var(--weight-bold); font-size: var(--text-base); }
+.slider { --thumb: 28px; position: relative; padding-top: 30px; }
+.zone { position: absolute; top: 0; height: 22px;
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--l) / 100); width: calc((100% - var(--thumb)) * var(--w) / 100);
+  display: grid; place-items: center; overflow: hidden;
+  border: var(--border-hair) solid var(--failure); border-radius: var(--radius-1); background: var(--failure-wash); }
+.zone::before { content: ""; position: absolute; inset: 0; background: var(--race-hatch); opacity: 0.3; }
+.zone span { position: relative; font: var(--weight-bold) var(--text-xs) / 1 var(--font-sans); letter-spacing: var(--tracking-label); text-transform: uppercase; background: var(--paper-raised); padding: 1px var(--space-1); }
+.slider input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.slider input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--rule-strong); }
+.slider input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--rule-strong); }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -11px; border-radius: 50%; background: var(--paper); border: 4px solid var(--buyer-b); }
+.slider input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 4px solid var(--buyer-b); }
+.slider input:focus-visible { box-shadow: none; }
+.slider input:focus-visible::-webkit-slider-thumb { box-shadow: var(--focus-ring); }
+.slider input:focus-visible::-moz-range-thumb { box-shadow: var(--focus-ring); }
+.scale { position: relative; display: flex; justify-content: space-between; font: var(--text-xs) / 1.3 var(--font-mono); color: var(--ink-subtle); }
+.scale > span { white-space: nowrap; }
+.scale > span:nth-child(2) { position: absolute; left: calc(14px + (100% - 28px) * var(--l) / 100); translate: -50% 0; }
+.scale .short { display: none; }
+.presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.presets button {
+  min-height: 44px; padding: 0 var(--space-4); cursor: pointer;
+  font: var(--weight-bold) var(--text-sm) / 1.2 var(--font-sans); color: var(--ink);
+  background: var(--paper-raised); border: var(--border-rule) solid var(--rule-strong); border-radius: var(--radius-2); }
+.presets button:hover { border-color: var(--ink); }
+.presets button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .race figcaption { font-size: var(--text-sm); color: var(--ink-subtle); }
 
 .code { margin: var(--space-4) 0; padding: var(--space-6) var(--space-4); background: var(--paper-sunken); border-radius: var(--radius-3);
@@ -302,6 +333,9 @@ h1 {
   .steps, .stamps, .facts, .faq { grid-template-columns: minmax(0, 1fr); }
   .race { padding: var(--space-4); }
   .race-plot { --label: 0px; }
+  .scale .long { display: none; }
+  .scale .short { display: inline; }
+  .zone span { text-transform: none; letter-spacing: 0; }
   .race-plot .row { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .race-plot .who { position: relative; z-index: 1; justify-self: start; margin-bottom: var(--space-1); padding: 0 var(--space-1); background: var(--paper-raised); }
   .race-plot .row.outcome .track { min-height: 2.25rem; }
