@@ -2,8 +2,8 @@
 # name, aliases and github (case-insensitive).
 timezone: Asia/Kolkata
 workdays: [mon, tue, wed, thu, fri]
-# Extra working days for course documentation only (ADR-0009).
-course_days: [2026-11-21, 2026-11-28, 2026-12-05]
+# Extra working days for course documentation only (ADR-0009). 29 Nov is a Sunday (ADR-0009 update).
+course_days: [2026-11-21, 2026-11-28, 2026-11-29, 2026-12-05]
 hours_per_day: 2
 demo: 2026-12-06
 

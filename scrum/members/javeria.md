@@ -24,8 +24,8 @@ Every day: open your AI agent in the repo and say **"I am Javeria. Do today's ta
 | Thu 26 Nov | [S4-E-03](https://github.com/writeskew/writeskew/issues/66) Report polish and accessibility audit | M | — |
 | Fri 27 Nov | [S4-E-04](https://github.com/writeskew/writeskew/issues/70) Demo storyboard — the 30-second recording and the 6 December live demo | M | — |
 | Sat 28 Nov | [S4-E-05](https://github.com/writeskew/writeskew/issues/149) Tools and collaboration section, with contribution evidence | S | — |
+| Sun 29 Nov | [S5-E-05](https://github.com/writeskew/writeskew/issues/153) CCA presentation slides (every member speaks) | M | — |
 | Mon 30 Nov → Tue 01 Dec | [S5-E-01](https://github.com/writeskew/writeskew/issues/77) Record the 30-second README video and the demo backup clips | L | S4-E-04 |
 | Wed 02 Dec | [S5-E-02](https://github.com/writeskew/writeskew/issues/82) Landing page final and deploy | M | — |
 | Thu 03 Dec | [S5-E-03](https://github.com/writeskew/writeskew/issues/86) Launch visuals | M | — |
 | Fri 04 Dec | [S5-E-04](https://github.com/writeskew/writeskew/issues/90) Demo slides for 6 December | M | S4-E-04 |
-| Sat 05 Dec | [S5-E-05](https://github.com/writeskew/writeskew/issues/153) CCA presentation slides (every member speaks) | M | — |
