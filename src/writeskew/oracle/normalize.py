@@ -9,6 +9,8 @@ For every table in the app's schema:
                             each text column that is not a key and has no single-column
                             unique constraint or index (S2-C-01). Two sign-ups with the
                             same email make `users.email.dupes` 1.
+    stub.<name>.calls       calls recorded by each third-party stub since the last restore
+                            (from `sandbox.stub_calls()`, S3-C-01; 0 when none were made)
 
 plus `response.codes`, the sorted set of HTTP statuses of the run.
 
@@ -23,13 +25,14 @@ the rows are stored in.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 from typing import NamedTuple
 
 import psycopg
 from psycopg import sql
 
+from writeskew.core.interfaces import Sandbox
 from writeskew.core.models import NormalizedState
 from writeskew.sandbox.guard import connect as guarded_connect
 
@@ -99,6 +102,32 @@ def response_codes(statuses: Sequence[int]) -> list[int]:
     return sorted(set(statuses))
 
 
+_STUB_SERVICE = {
+    "stripe": "payments",
+    "razorpay": "payments",
+    "sendgrid": "email",
+    "twilio": "sms",
+}
+
+
+def stub_metrics(calls: Mapping[str, int] | Sandbox | None = None) -> dict[str, int]:
+    """Turn `sandbox.stub_calls()` (or a service-to-count map) into `stub.<name>.calls`."""
+    if calls is None:
+        return {}
+    if isinstance(calls, Mapping):
+        raw: Mapping[str, int] = calls
+    else:
+        try:
+            raw = calls.stub_calls()
+        except NotImplementedError:
+            return {}
+    by_service: dict[str, int] = {}
+    for name, count in raw.items():
+        service = _STUB_SERVICE.get(name, name)
+        by_service[service] = by_service.get(service, 0) + int(count)
+    return {f"stub.{service}.calls": by_service[service] for service in sorted(by_service)}
+
+
 def to_number(value: Decimal) -> int | float:
     """A whole sum as int (59900, not 59900.00), anything else as float."""
     if value.is_finite() and value == value.to_integral_value():
@@ -107,7 +136,11 @@ def to_number(value: Decimal) -> int | float:
 
 
 def read_state(
-    conn: psycopg.Connection, statuses: Sequence[int], *, schema: str = "public"
+    conn: psycopg.Connection,
+    statuses: Sequence[int],
+    *,
+    schema: str = "public",
+    stub_calls: Mapping[str, int] | Sandbox | None = None,
 ) -> NormalizedState:
     """Count, sum and count duplicates in every table of `schema` over an open connection."""
     tables: dict[str, _Measured] = {}
@@ -135,6 +168,7 @@ def read_state(
         for name, extra in zip(measured.dupes, dupes, strict=True):
             metrics[f"{table}.{name}.dupes"] = extra
     metrics["response.codes"] = response_codes(statuses)
+    metrics.update(stub_metrics(stub_calls))
     return NormalizedState(metrics=metrics)
 
 
@@ -144,13 +178,14 @@ def normalize(
     *,
     allowed_hosts: Iterable[str],
     schema: str = "public",
+    stub_calls: Mapping[str, int] | Sandbox | None = None,
 ) -> NormalizedState:
     """Connect to the sandbox database through the guard (S1-B-03) and read its state in
     one read-only snapshot. `allowed_hosts`: the sandbox's database hosts (the guard's list)."""
     with guarded_connect(dsn, allowed_hosts=allowed_hosts) as conn:
         conn.read_only = True
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
-        return read_state(conn, statuses, schema=schema)
+        return read_state(conn, statuses, schema=schema, stub_calls=stub_calls)
 
 
 class _Measured(NamedTuple):
