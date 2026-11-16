@@ -40,6 +40,7 @@ from writeskew.core.config import Config, ScanSection
 from writeskew.core.interfaces import Discovery, Executor, Oracle, Sandbox
 from writeskew.core.models import (
     AppInfo,
+    BugClass,
     EvidenceLevel,
     Finding,
     HttpRequest,
@@ -186,7 +187,9 @@ def _check(
     tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []  # the rate of every mode tried
     for mode in scan_config.identities:
         plan = _seed(sandbox, discovery, target, trace, mode, scan_config)
-        copies = _copies(sandbox, target.route, scan_config.burst_size, mode)
+        copies = _copies(
+            sandbox, target.route, scan_config.burst_size, mode, bug_class=target.likely_class
+        )
         result = run_target(sandbox, executor, copies, detection_policy(scan_config))
         sandbox.restore()  # back to the seeded data, so that the next seed starts clean
         if result.nondeterministic:
@@ -202,7 +205,9 @@ def _check(
     shown = detected
     if evidence is EvidenceLevel.REPRODUCED:
         _seed(sandbox, discovery, target, trace, mode, scan_config)
-        copies = _copies(sandbox, target.route, scan_config.impact_size, mode)
+        copies = _copies(
+            sandbox, target.route, scan_config.impact_size, mode, bug_class=target.likely_class
+        )
         impact = run_target(sandbox, executor, copies, IMPACT)
         sandbox.restore()
         if impact.worst is not None:
@@ -269,16 +274,38 @@ def _seed(
     return plan
 
 
-def _copies(sandbox: Sandbox, route: Route, n: int, mode: IdentityMode) -> list[HttpRequest]:
-    """n copies of the dry run's request, one identity each."""
+def _copies(
+    sandbox: Sandbox,
+    route: Route,
+    n: int,
+    mode: IdentityMode,
+    *,
+    bug_class: BugClass | None = None,
+) -> list[HttpRequest]:
+    """n copies of the dry run's request, one identity each.
+
+    For a retry target (or any route where discovery recorded headers in `Route.headers`,
+    S3-A-02), every copy carries the same `Idempotency-Key`.
+    """
     if route.example_body is None and route.request_schema is not None:
         raise ValueError(
             f"{route.key}: no example_body from the dry run, so the copies have no body "
             "(discovery must fill Route.example_body with the body it sent)"
         )
     path = _concrete_path(route)
+    route_headers: dict[str, str] = dict(getattr(route, "headers", None) or {})
+    if bug_class is BugClass.RETRY_DUPLICATION and not any(
+        k.lower() == "idempotency-key" for k in route_headers
+    ):
+        slug = path.strip("/").replace("/", "-") or "root"
+        route_headers["Idempotency-Key"] = f"ws-retry-{route.method.lower()}-{slug}"
     return [
-        HttpRequest(method=route.method, path=path, headers=identity, json_body=route.example_body)
+        HttpRequest(
+            method=route.method,
+            path=path,
+            headers={**route_headers, **identity},
+            json_body=route.example_body,
+        )
         for identity in sandbox.identities(n, mode)
     ]
 

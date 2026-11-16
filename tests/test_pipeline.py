@@ -12,6 +12,7 @@ import pytest
 from writeskew.core.config import Config, ScanSection
 from writeskew.core.models import (
     BugClass,
+    Difference,
     EvidenceLevel,
     Finding,
     HttpRequest,
@@ -482,3 +483,61 @@ def test_finding_explanation_is_filled_from_template() -> None:
     explanation = report.findings[0].explanation
     assert "books.stock = 1" in explanation
     assert "race window" in explanation
+
+
+def test_copies_carry_the_same_idempotency_key_from_route_headers() -> None:
+    routes = [
+        Route(
+            method="POST",
+            path="/payments",
+            changes_data=True,
+            example_body={"amount": 500},
+        )
+    ]
+    object.__setattr__(routes[0], "headers", {"Idempotency-Key": "ws-key-42"})
+    executor = FakeExecutor(OVERSELL, IMPACT)
+    run_scan(executor, discovery=FakeDiscovery(routes))
+
+    assert executor.copies
+    for batch in executor.copies:
+        assert all(copy.headers.get("Idempotency-Key") == "ws-key-42" for copy in batch)
+        assert all("Authorization" in copy.headers for copy in batch)
+
+
+def test_retry_target_sends_identical_idempotency_key_and_reports_stub_difference() -> None:
+    routes = [
+        Route(
+            method="POST",
+            path="/payments",
+            changes_data=True,
+            example_body={"amount": 500},
+        )
+    ]
+    retry_serial = NormalizedState(metrics={"stub.payments.calls": 1, "response.codes": [201]})
+    retry_burst = NormalizedState(metrics={"stub.payments.calls": 2, "response.codes": [201]})
+
+    class RetryDiscovery(FakeDiscovery):
+        def targets(self, traces: list[RequestTrace], routes: list[Route]) -> list[Target]:
+            return [
+                target_for(r, next(t for t in traces if t.route == r.key)).model_copy(
+                    update={"likely_class": BugClass.RETRY_DUPLICATION}
+                )
+                for r in routes
+                if r.changes_data
+            ]
+
+    executor = FakeExecutor(
+        {(SAME, 2): [retry_burst, retry_burst]},
+        steady={(SAME, 20): retry_burst},
+        serials={(SAME, 2): [retry_serial, retry_serial], (SAME, 20): [retry_serial]},
+    )
+    report = run_scan(executor, discovery=RetryDiscovery(routes))
+
+    keys_seen = {copy.headers.get("Idempotency-Key") for batch in executor.copies for copy in batch}
+    assert len(keys_seen) == 1 and next(iter(keys_seen)) is not None
+
+    assert len(report.findings) == 1
+    finding = report.findings[0]
+    assert finding.bug_class == BugClass.RETRY_DUPLICATION
+    assert finding.level == EvidenceLevel.REPRODUCED
+    assert finding.differences == [Difference(metric="stub.payments.calls", serial=1, burst=2)]

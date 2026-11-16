@@ -6,10 +6,14 @@ from decimal import Decimal
 
 import pytest
 
+from writeskew.core.models import Difference
+from writeskew.oracle.compare import compare
 from writeskew.oracle.normalize import (
     Column,
     dupe_counted,
+    read_state,
     response_codes,
+    stub_metrics,
     summable,
     to_number,
 )
@@ -86,3 +90,53 @@ def test_whole_sums_become_int_and_fractional_sums_float() -> None:
     assert whole == 59900 and isinstance(whole, int)
     assert to_number(Decimal("15.50")) == 15.5
     assert to_number(Decimal("Infinity")) == float("inf")
+
+
+def test_stub_metrics_adds_calls_per_service_including_zero_when_no_stub_was_called() -> None:
+    assert stub_metrics({"payments": 0, "email": 0}) == {
+        "stub.email.calls": 0,
+        "stub.payments.calls": 0,
+    }
+    assert stub_metrics({"stripe": 1, "razorpay": 0, "sendgrid": 0, "twilio": 0}) == {
+        "stub.email.calls": 0,
+        "stub.payments.calls": 1,
+        "stub.sms.calls": 0,
+    }
+    assert stub_metrics({}) == {}
+    assert stub_metrics(None) == {}
+
+    class UnimplementedSandbox:
+        def stub_calls(self) -> dict[str, int]:
+            raise NotImplementedError
+
+    assert stub_metrics(UnimplementedSandbox()) == {}  # type: ignore[arg-type]
+
+
+def test_fake_sandbox_serial_one_call_burst_two_calls_gives_difference_on_stub_payments_calls() -> (
+    None
+):
+    class FakeCatalogConn:
+        def execute(self, *_args: object) -> list[object]:
+            return []
+
+    class FakeStubSandbox:
+        def __init__(self, scripted: list[dict[str, int]]) -> None:
+            self._scripted = list(scripted)
+
+        def stub_calls(self) -> dict[str, int]:
+            return self._scripted.pop(0)
+
+    sandbox = FakeStubSandbox(
+        [
+            {"payments": 1, "email": 0},
+            {"payments": 2, "email": 0},
+        ]
+    )
+    conn = FakeCatalogConn()
+    serial = read_state(conn, [201], stub_calls=sandbox)  # type: ignore[arg-type]
+    burst = read_state(conn, [201, 201], stub_calls=sandbox)  # type: ignore[arg-type]
+    assert serial.metrics["stub.email.calls"] == 0
+    assert burst.metrics["stub.email.calls"] == 0
+    assert compare(serial, burst) == [
+        Difference(metric="stub.payments.calls", serial=1, burst=2),
+    ]

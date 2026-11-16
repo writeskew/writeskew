@@ -29,7 +29,7 @@ class PostgresOracle:
         with self._connect() as conn:
             conn.read_only = True
             conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
-            return read_state(conn, statuses, schema=self._schema)
+            return read_state(conn, statuses, schema=self._schema, stub_calls=sandbox)
 
     def compare(self, serial: NormalizedState, burst: NormalizedState) -> list[Difference]:
         return compare(serial, burst)
