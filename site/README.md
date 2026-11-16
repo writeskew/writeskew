@@ -10,6 +10,7 @@ python -m http.server -d site 8080    # then open http://localhost:8080
 |---|---|
 | `index.html` | The page. The copy comes from [`wireframe.md`](wireframe.md), and every claim keeps its source comment from there. |
 | `styles.css` | The page's styles, on the shared tokens. |
+| `copy.js` | The only script: a copy button on the install commands. Without JavaScript the commands are plain, selectable text. |
 | `tokens.css` | A copy of [`design/tokens.css`](../design/tokens.css): the site deploys from `site/` alone. `tests/test_site.py` fails if the two differ, so copy it again after every token change. |
 | `fonts/` | Atkinson Hyperlegible Next (400, 700, 800) and Mono (400, 700), Latin subset, 31.8 KB in all, with `OFL.txt`. Made by `fonts.py`; the page reads fine on the system stack without them. |
 | `wireframe.*` | The S2-E-04 wireframe, kept for reference. |
@@ -19,6 +20,10 @@ python -m http.server -d site 8080    # then open http://localhost:8080
 Buyer A (magenta) and buyer B (orange) run down the page margin as one time axis. They meet in the full-width hatched **race window** under the hero, print over each other through "The problem" (on paper they overprint with `multiply`), and part again after **Fix verified**. In the FAQ they end one after the other: one at a time again.
 
 The lanes are decoration (`aria-hidden`). Every word on the page reads without them, and without JavaScript.
+
+## Checked on 16 November 2026
+
+Lighthouse 13.6.0 on `python -m http.server`: mobile 99 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance, accessibility, best practices, SEO). The hero terminal is a real scan from the same day; its source comment says how it was run. Re-run both before 6 December.
 
 ## Rules
 
