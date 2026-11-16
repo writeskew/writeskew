@@ -15,12 +15,18 @@ import re
 import sys
 import threading
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 # ContextVar for X-Writeskew-Request header
 _current_request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "writeskew_request_id", default=None
+)
+
+# ContextVar for ORM execution call site (FR-20 / async await tracking)
+_current_orm_call_site: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
+    "writeskew_orm_call_site", default=None
 )
 
 # Lock for thread-safe writing to the trace file
@@ -68,9 +74,16 @@ def _clean_parameters(parameters: Any) -> dict[str, Any] | list[Any] | None:
     """Normalize parameters into JSON-compatible dict or list."""
     if parameters is None:
         return None
-    if isinstance(parameters, (dict, list, tuple)):
+    if isinstance(parameters, (str, bytes)):
+        return None
+    if isinstance(parameters, Mapping):
         try:
-            return json.loads(json.dumps(parameters, default=str))
+            return json.loads(json.dumps(dict(parameters), default=str))
+        except Exception:
+            return None
+    if isinstance(parameters, Sequence):
+        try:
+            return json.loads(json.dumps(list(parameters), default=str))
         except Exception:
             return None
     return None
@@ -86,78 +99,127 @@ def _get_connection_id(conn: Any) -> int:
         return id(conn)
 
 
-def _find_call_site(app_root: Path) -> dict[str, Any] | None:
+def _inspect_frame(frame: Any, app_root: Path, app_root_str: str) -> dict[str, Any] | None:
+    """Check if a frame belongs to the application and return its relative call site."""
+    code = getattr(frame, "f_code", None)
+    if code is None:
+        return None
+    filename = code.co_filename
+    if not filename or filename.startswith("<"):
+        return None
+
+    fn_lower = filename.lower()
+    if (
+        "site-packages" in fn_lower
+        or "dist-packages" in fn_lower
+        or ".venv" in fn_lower
+        or "/venv/" in fn_lower
+        or "\\venv\\" in fn_lower
+    ):
+        return None
+    if _agent_dir_str in fn_lower:
+        return None
+
+    cache_key = (filename, app_root_str)
+    cached = _frame_cache.get(cache_key)
+    if cached is not None:
+        is_app, rel_path = cached
+        if is_app and rel_path is not None:
+            return {
+                "file": rel_path,
+                "line": frame.f_lineno,
+                "function": code.co_name,
+            }
+        return None
+
+    try:
+        filepath = Path(filename).resolve()
+    except Exception:
+        _frame_cache[cache_key] = (False, None)
+        return None
+
+    try:
+        if filepath == _agent_file or filepath.is_relative_to(_agent_dir):
+            _frame_cache[cache_key] = (False, None)
+            return None
+    except (ValueError, AttributeError):
+        pass
+
+    parts = [p.lower() for p in filepath.parts]
+    if any(p in {".venv", "venv", "site-packages", "dist-packages"} for p in parts):
+        _frame_cache[cache_key] = (False, None)
+        return None
+
+    try:
+        if filepath.is_relative_to(app_root):
+            rel = filepath.relative_to(app_root).as_posix()
+            _frame_cache[cache_key] = (True, rel)
+            return {
+                "file": rel,
+                "line": frame.f_lineno,
+                "function": code.co_name,
+            }
+        else:
+            _frame_cache[cache_key] = (False, None)
+    except (ValueError, AttributeError):
+        _frame_cache[cache_key] = (False, None)
+
+    return None
+
+
+def _find_call_site(app_root: Path, start_frame: Any = None) -> dict[str, Any] | None:
     """Walk stack from inside out, returning the nearest application frame."""
     app_root_str = str(app_root)
-    frame = sys._getframe(2)
 
-    while frame is not None:
-        code = frame.f_code
-        filename = code.co_filename
-        if filename and not filename.startswith("<"):
-            fn_lower = filename.lower()
-            if (
-                "site-packages" in fn_lower
-                or "dist-packages" in fn_lower
-                or ".venv" in fn_lower
-                or "/venv/" in fn_lower
-                or "\\venv\\" in fn_lower
-            ):
-                frame = frame.f_back
-                continue
-            if _agent_dir_str in fn_lower:
-                frame = frame.f_back
-                continue
+    # 1. Walk current call stack
+    if start_frame is None:
+        try:
+            curr = sys._getframe(2)
+        except Exception:
+            curr = None
+    else:
+        curr = start_frame
 
-            cache_key = (filename, app_root_str)
-            cached = _frame_cache.get(cache_key)
-            if cached is not None:
-                is_app, rel_path = cached
-                if is_app and rel_path is not None:
-                    return {
-                        "file": rel_path,
-                        "line": frame.f_lineno,
-                        "function": code.co_name,
-                    }
-                frame = frame.f_back
-                continue
+    while curr is not None:
+        site = _inspect_frame(curr, app_root, app_root_str)
+        if site is not None:
+            return site
+        curr = curr.f_back
 
-            try:
-                filepath = Path(filename).resolve()
-            except Exception:
-                _frame_cache[cache_key] = (False, None)
-                frame = frame.f_back
-                continue
+    # 2. In greenlet (async SQLAlchemy execution), walk parent greenlet stack
+    try:
+        import greenlet
 
-            try:
-                if filepath == _agent_file or filepath.is_relative_to(_agent_dir):
-                    _frame_cache[cache_key] = (False, None)
-                    frame = frame.f_back
-                    continue
-            except (ValueError, AttributeError):
-                pass
+        gl = greenlet.getcurrent()
+        parent = getattr(gl, "parent", None)
+        if parent is not None:
+            p_frame = getattr(parent, "gr_frame", None)
+            while p_frame is not None:
+                site = _inspect_frame(p_frame, app_root, app_root_str)
+                if site is not None:
+                    return site
+                p_frame = p_frame.f_back
+    except Exception:
+        pass
 
-            parts = [p.lower() for p in filepath.parts]
-            if any(p in {".venv", "venv", "site-packages", "dist-packages"} for p in parts):
-                _frame_cache[cache_key] = (False, None)
-                frame = frame.f_back
-                continue
+    # 3. Check asyncio.current_task() stack
+    try:
+        import asyncio
 
-            try:
-                if filepath.is_relative_to(app_root):
-                    rel = filepath.relative_to(app_root).as_posix()
-                    _frame_cache[cache_key] = (True, rel)
-                    return {
-                        "file": rel,
-                        "line": frame.f_lineno,
-                        "function": code.co_name,
-                    }
-                else:
-                    _frame_cache[cache_key] = (False, None)
-            except (ValueError, AttributeError):
-                _frame_cache[cache_key] = (False, None)
+        task = asyncio.current_task()
+        if task is not None:
+            for t_frame in reversed(task.get_stack()):
+                site = _inspect_frame(t_frame, app_root, app_root_str)
+                if site is not None:
+                    return site
+    except Exception:
+        pass
 
-        frame = frame.f_back
+    # 4. Check ORM call site recorded via do_orm_execute
+    orm_site = _current_orm_call_site.get()
+    if orm_site is not None:
+        return orm_site
+
     return None
 
 
@@ -205,6 +267,10 @@ def _on_commit(conn: Any) -> None:
         with _txn_lock:
             seq = _txn_seq.get(cid, 1)
 
+        app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
+        app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
+        call_site = _find_call_site(app_root)
+
         event_data = {
             "ts_ns": ts_ns,
             "pid": pid,
@@ -216,11 +282,23 @@ def _on_commit(conn: Any) -> None:
             "parameters": None,
             "tables": [],
             "for_update": False,
-            "call_site": None,
+            "call_site": call_site,
         }
         _write_trace_line(event_data)
     except Exception as err:
         sys.stderr.write(f"writeskew hook error on commit: {err}\n")
+
+
+def _on_do_orm_execute(orm_execute_state: Any) -> None:
+    """Capture application call site when an ORM execution begins."""
+    try:
+        app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
+        app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
+        site = _find_call_site(app_root, start_frame=sys._getframe(1))
+        if site is not None:
+            _current_orm_call_site.set(site)
+    except Exception:
+        pass
 
 
 def _before_cursor_execute(
@@ -305,7 +383,7 @@ def _wrap_starlette() -> None:
 
 
 def install() -> None:
-    """Install the writeskew hook into SQLAlchemy Engine and Starlette."""
+    """Install the writeskew hook into SQLAlchemy Engine, Session and Starlette."""
     global _installed
     if _installed:
         return
@@ -324,6 +402,15 @@ def install() -> None:
         if not event.contains(Engine, "commit", _on_commit):
             event.listen(Engine, "commit", _on_commit)
     except ImportError:
+        pass
+
+    try:
+        from sqlalchemy import event
+        from sqlalchemy.orm import Session
+
+        if not event.contains(Session, "do_orm_execute", _on_do_orm_execute):
+            event.listen(Session, "do_orm_execute", _on_do_orm_execute)
+    except (ImportError, AttributeError):
         pass
 
 
@@ -345,6 +432,17 @@ def uninstall() -> None:
             event.remove(Engine, "commit", _on_commit)
     except Exception:
         pass
+
+    try:
+        from sqlalchemy import event
+        from sqlalchemy.orm import Session
+
+        if event.contains(Session, "do_orm_execute", _on_do_orm_execute):
+            event.remove(Session, "do_orm_execute", _on_do_orm_execute)
+    except Exception:
+        pass
+
+    _current_orm_call_site.set(None)
 
     if _orig_starlette_call is not None:
         try:

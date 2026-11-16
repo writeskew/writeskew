@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-A-01: Async engines and async handlers in the SQL hook: support for AsyncEngine, asyncpg positional parameters ($1), greenlet/asyncio call-site tracking, and do_orm_execute contextvar propagation (src/writeskew/agent/hook.py, tests/agent/test_async_hook.py).
 - S3-C-01: Normalization adds `stub.<service>.calls` from `sandbox.stub_calls()` to `NormalizedState`, and retry targets send the same `Idempotency-Key` header on every copy (`src/writeskew/oracle/`, `pipeline.py`).
 - S3-B-01: In-sandbox third-party HTTPS stubs for Stripe, Razorpay, SendGrid, Twilio with dynamic name-constrained CA, call counting, and restore reset (src/writeskew/sandbox/).
 - S2-B-04: e2e CI job runs writeskew scan on the bookshop planted (exit 1, 3 findings) and clean (exit 0); held-out set batch 1 (private): 2 apps, 4 bugs.
