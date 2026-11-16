@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>writeskew: find the race conditions your tests can't</title>
+<meta name="description" content="Your tests send one request at a time. writeskew sends them together, proves each data-corruption bug against your real database, shows the lines of code, and writes a test that fails until you fix it.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11100E" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="writeskew">
+<meta property="og:description" content="Find the race conditions your tests can't.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/next-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/next-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+<script src="copy.js" defer></script>
+</head>
+<body>
+<!-- Copy and sources: site/wireframe.md (S2-E-04). Every claim keeps its source comment from there. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <!-- The three evidence stamps, the same shapes as the report. -->
+  <symbol id="ev-reproduced" viewBox="0 0 24 24">
+    <path d="M6 2h2l4 11.5L16 2h2a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z" fill="var(--failure-solid)"/>
+  </symbol>
+  <symbol id="ev-suspected" viewBox="0 0 24 24">
+    <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.5" fill="none" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+    <circle cx="12" cy="12" r="2.25" fill="var(--ink-muted)"/>
+  </symbol>
+  <symbol id="ev-fix-verified" viewBox="0 0 24 24">
+    <rect x="2" y="2" width="20" height="20" rx="4" fill="var(--pass-solid)"/>
+    <path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="var(--on-solid)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="home" href="./" aria-label="writeskew, home"><svg class="lockup" viewBox="0 0 596.1 90.12" aria-hidden="true" focusable="false">
+      <path class="ink" d="M16.86 90.12H67.46C76.77 90.12 84.32 82.57 84.32 73.26V22.66C84.32 13.35 76.77 5.8 67.46 5.8H54.98L46.8 36.57Q46.68 37 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L34.33 5.8H16.86C7.55 5.8 0 13.35 0 22.66V73.26C0 82.57 7.55 90.12 16.86 90.12Z"/>
+      <path fill="#C2259E" d="M29.45 68.62Q33.42 68.62 37.47 67.08Q34.46 64.38 32.75 60.77Q32.33 59.88 32.28 58.9Q32.26 58.61 32.28 58.32Q30.82 58.65 29.06 58.65Q27.47 58.65 26.05 58.21Q24.62 57.78 23.48 56.87Q22.33 55.96 21.5 54.61Q20.66 53.26 20.19 51.44H49.33Q49.72 45.98 48.41 41.55Q47.71 39.14 46.58 37.1Q46.51 37.23 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L40.97 30.8Q39.47 29.73 37.73 28.96Q33.81 27.22 28.9 27.22Q23.12 27.22 18.25 29.75Q13.38 32.28 10.45 36.88Q7.52 41.47 7.52 47.72Q7.52 54.37 10.33 59.04Q13.14 63.72 18.09 66.17Q23.04 68.62 29.45 68.62ZM20.11 43.84Q20.66 41.31 22.01 39.77Q23.36 38.22 25.26 37.51Q27.16 36.8 29.29 36.8Q31.43 36.8 33.21 37.55Q34.99 38.3 36.1 39.84Q37.21 41.39 37.45 43.84Z"/>
+      <path fill="#D4670A" d="M57.4 68.7Q62.78 68.7 67.18 67.2Q71.57 65.69 74.19 62.69Q76.8 59.68 76.8 55.16Q76.8 51.84 75.41 49.58Q74.03 47.33 71.02 45.9Q68.01 44.48 63.02 43.61L55.5 42.26Q52.97 41.86 52.06 41.19Q51.15 40.52 51.15 39.49Q51.15 38.14 52.57 37.27Q54 36.4 57.16 36.4Q60.09 36.4 61.99 37.43Q63.89 38.46 64.68 40.52L75.61 36.48Q73.24 31.33 68.21 29.28Q63.18 27.22 57.32 27.22Q52.75 27.22 48.96 28.43L46.8 36.57Q46.68 37 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L41.54 32.91Q41.37 33.09 41.21 33.27Q38.72 36.16 38.72 40.2Q38.72 43.29 40.34 45.66Q41.96 48.04 44.89 49.54Q46.88 50.56 49.34 51.22Q50.51 51.53 51.78 51.76L58.91 53.03Q62.23 53.58 63.3 54.37Q64.37 55.16 64.37 56.04Q64.37 57.78 62.23 58.61Q60.09 59.44 57.56 59.44Q54.08 59.44 51.46 58.17Q48.85 56.91 48.14 54.61L37.21 58.65Q38.72 61.82 41.57 64.07Q44.42 66.33 48.45 67.52Q52.49 68.7 57.4 68.7Z"/>
+      <path fill="#D93D57" d="M35.36 1.05H53.95L44.65 36Z"/>
+      <path class="ink" d="M123.6 76.6H141.9L148.3 41.8L154.9 76.6H173.1L185.2 27H168.9L161.8 60L156.1 27H140.6L134.8 60L127.7 27H111.6ZM534.5 76.6H552.8L559.2 41.8L565.8 76.6H584L596.1 27H579.8L572.7 60L567 27H551.5L545.7 60L538.6 27H522.5ZM415.1 76.6H431.6V64.9L436.7 59.5L448.9 76.6H468.4L447.6 47.9L467.1 27H447.6L431.6 45.1V5.8H415.1ZM330.3 77.8Q336.2 77.8 342.25 75.1Q348.3 72.4 352.4 66.5L339.5 61.7Q338.2 63.3 335.7 64.25Q333.2 65.2 329.8 65.2Q327.8 65.2 326 64.65Q324.2 64.1 322.75 62.95Q321.3 61.8 320.25 60.1Q319.2 58.4 318.6 56.1H355.4Q355.9 49.2 354.25 43.6Q352.6 38 349.15 33.95Q345.7 29.9 340.75 27.7Q335.8 25.5 329.6 25.5Q322.3 25.5 316.15 28.7Q310 31.9 306.3 37.7Q302.6 43.5 302.6 51.4Q302.6 59.8 306.15 65.7Q309.7 71.6 315.95 74.7Q322.2 77.8 330.3 77.8ZM495.4 77.8Q501.3 77.8 507.35 75.1Q513.4 72.4 517.5 66.5L504.6 61.7Q503.3 63.3 500.8 64.25Q498.3 65.2 494.9 65.2Q492.9 65.2 491.1 64.65Q489.3 64.1 487.85 62.95Q486.4 61.8 485.35 60.1Q484.3 58.4 483.7 56.1H520.5Q521 49.2 519.35 43.6Q517.7 38 514.25 33.95Q510.8 29.9 505.85 27.7Q500.9 25.5 494.7 25.5Q487.4 25.5 481.25 28.7Q475.1 31.9 471.4 37.7Q467.7 43.5 467.7 51.4Q467.7 59.8 471.25 65.7Q474.8 71.6 481.05 74.7Q487.3 77.8 495.4 77.8ZM384.2 77.9Q391 77.9 396.55 76Q402.1 74.1 405.4 70.3Q408.7 66.5 408.7 60.8Q408.7 56.6 406.95 53.75Q405.2 50.9 401.4 49.1Q397.6 47.3 391.3 46.2L381.8 44.5Q378.6 44 377.45 43.15Q376.3 42.3 376.3 41Q376.3 39.3 378.1 38.2Q379.9 37.1 383.9 37.1Q387.6 37.1 390 38.4Q392.4 39.7 393.4 42.3L407.2 37.2Q404.2 30.7 397.85 28.1Q391.5 25.5 384.1 25.5Q377.5 25.5 372.2 27.5Q366.9 29.5 363.75 33.15Q360.6 36.8 360.6 41.9Q360.6 45.8 362.65 48.8Q364.7 51.8 368.4 53.7Q372.1 55.6 377.1 56.5L386.1 58.1Q390.3 58.8 391.65 59.8Q393 60.8 393 61.9Q393 64.1 390.3 65.15Q387.6 66.2 384.4 66.2Q380 66.2 376.7 64.6Q373.4 63 372.5 60.1L358.7 65.2Q360.6 69.2 364.2 72.05Q367.8 74.9 372.9 76.4Q378 77.9 384.2 77.9ZM287.7 76.6H297.7V63.3H293.5Q289.8 63.3 288.35 62.25Q286.9 61.2 286.9 57.8V39.5H297.7V27H286.9V14.6H270.4V27H262.2V39.5H270.4V62.3Q270.4 68.3 272.05 71.35Q273.7 74.4 277.5 75.5Q281.3 76.6 287.7 76.6ZM191.8 76.6H208.3V53.3Q208.3 48.3 210.5 45.55Q212.7 42.8 216.5 41.95Q220.3 41.1 225.1 41.9V25.5Q221.4 25.2 217.9 26.15Q214.4 27.1 211.7 29.5Q209 31.9 207.6 36.1L204.9 27H191.8ZM239.5 76.6H256.1V27H230.9V39.4H239.5ZM246.9 19Q250.9 19 253.65 16.25Q256.4 13.5 256.4 9.5Q256.4 5.5 253.65 2.75Q250.9 0 246.9 0Q242.9 0 240.15 2.75Q237.4 5.5 237.4 9.5Q237.4 13.5 240.15 16.25Q242.9 19 246.9 19ZM318.5 46.5Q319.2 43.3 320.9 41.35Q322.6 39.4 325 38.5Q327.4 37.6 330.1 37.6Q332.8 37.6 335.05 38.55Q337.3 39.5 338.7 41.45Q340.1 43.4 340.4 46.5ZM483.6 46.5Q484.3 43.3 486 41.35Q487.7 39.4 490.1 38.5Q492.5 37.6 495.2 37.6Q497.9 37.6 500.15 38.55Q502.4 39.5 503.8 41.45Q505.2 43.4 505.5 46.5Z"/>
+    </svg></a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#safety">Safety</a></li>
+        <li class="keep"><a href="#install">Install</a></li>
+        <li><a href="#agents">AI agents</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li class="keep"><a href="https://github.com/writeskew/writeskew">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- 1. Hero. The two lanes start here: buyer A and buyer B, one time axis down the page. -->
+  <section class="sec hero" aria-labelledby="h-hero">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="start-converge" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V58C10 86 19 86 19 100"/><path class="lb" d="M30 0V58C30 86 21 86 21 100"/></svg>
+        <span class="lane-key a">A</span><span class="lane-key b">B</span>
+      </div>
+      <div class="body">
+        <div class="hero-head">
+        <div class="hero-title">
+          <p class="eyebrow">Open source · FastAPI, SQLAlchemy and PostgreSQL</p>
+          <!-- source: README.md "For v0.1" (stack); docs/adr/0001-license-apache-2.md (open source, Apache-2.0) -->
+          <h1 id="h-hero">Your tests send one request at a time. <span class="h1-turn">writeskew sends them together and shows what breaks.</span></h1>
+          <!-- source: docs/PRD.md "Summary", the one line -->
+        </div>
+        <div class="hero-copy">
+          <p class="lead">Some bugs only appear when two requests arrive at the same moment: the last book is sold twice, a coupon is used twice, or a retry charges a card twice. writeskew finds them for you. It proves each one against your real database, shows you the lines of code, and writes a test that fails until you fix it.</p>
+          <!-- source: docs/PRD.md "Summary" and "Problem" (the examples); README.md first paragraph (prove, point, test).
+               "finds them for you" = PRD goal 1, zero hand-written tests or scenarios. -->
+          <div class="actions">
+            <a class="btn btn-primary" href="#install">Install</a>
+            <a class="btn" href="https://github.com/writeskew/writeskew">View on GitHub</a>
+          </div>
+          <p class="status"><span class="dot" aria-hidden="true"></span>Pre-alpha. Version 0.1 is planned for 6 December 2026.</p>
+          <!-- source: README.md status note; docs/adr/0005-rebaseline-5-sprints.md (demo date) -->
+        </div>
+        </div>
+        <figure class="term" aria-labelledby="term-cap">
+          <div class="term-bar" aria-hidden="true"><span>~/racebench/apps/bookshop/planted · 16 Nov 2026</span><span class="exit">exit 1</span></div>
+          <pre class="term-out" tabindex="0" aria-label="Terminal output of writeskew scan"><code><span class="p">$</span> writeskew scan racebench/apps/bookshop/planted --bursts 10
+<span class="m">writeskew 0.0.1.dev0   planted   FastAPI, SQLAlchemy 2, PostgreSQL</span>
+<span class="m">Mapped 6 routes. 4 change data. 3 read, then write, the same table.</span>
+
+<span class="fail">FAIL</span> <b>WS-001 POST /checkout        </b>   limit overrun        <b>Reproduced 10 of 10 bursts</b>
+     books.stock = 1, 2 requests at once.
+     One at a time: 1 row in orders. At once: <b>2 rows</b>.
+     <span class="m">read </span>  app/checkout.py:23   <span class="m">SELECT books.id AS books_id, … FROM books WHERE books.id = …</span>
+     <span class="m">write</span>  app/checkout.py:37   <span class="m">UPDATE books SET stock=%(stock)s::INTEGER WHERE books.id = …</span>
+
+<span class="fail">FAIL</span> <b>WS-002 POST /signup          </b>   duplicate creation   <b>Reproduced 10 of 10 bursts</b>
+     20 requests at once.
+     One at a time: 51 rows in users. At once: <b>52 rows</b>.
+     <span class="m">read </span>  app/signup.py:21     <span class="m">SELECT id FROM users WHERE email = %(email)s</span>
+     <span class="m">write</span>  app/signup.py:25     <span class="m">INSERT INTO users (name, email) VALUES (%(name)s, %(email)s) …</span>
+
+<span class="fail">FAIL</span> <b>WS-003 POST /wallet/deposit  </b>   lost update          <b>Reproduced 9 of 10 bursts</b>
+     20 requests at once.
+     One at a time: wallets.balance.sum = 5020. At once: <b>5003</b>.
+     <span class="m">read </span>  app/wallet.py:22     <span class="m">SELECT balance FROM wallets WHERE user_id = %(uid)s</span>
+     <span class="m">write</span>  app/wallet.py:27     <span class="m">UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s</span>
+
+0 routes passed. Exit code 1.</code></pre>
+          <!-- source: a real scan of racebench/apps/bookshop/planted, run on 16 Nov 2026 at 16:49 IST with
+               `uv run writeskew scan racebench/apps/bookshop/planted --bursts 10` (Docker Desktop 29.7.2, Apple silicon,
+               10 CPUs). Exit code 1. Only the long SQL lines are cut with "…"; every other character is as printed. -->
+          <figcaption id="term-cap">A real scan of the bookshop app in our benchmark, which has three races planted in it. Long SQL lines are cut.</figcaption>
+          <!-- source: racebench/apps/bookshop/planted and the scan above (WS-001 to WS-003: limit overrun,
+               duplicate creation, lost update). -->
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- The lanes meet: both buyers have read stock = 1 and neither has saved. Full page width. -->
+  <div class="race-band" role="presentation">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="cross" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M19 0V100"/><path class="lb" d="M21 0V100"/></svg></div>
+      <p class="race-label"><span class="label">Race window</span> both have read <code>stock = 1</code>, neither has saved</p>
+    </div>
+  </div>
+
+  <!-- 2. The problem. The lanes overlap: two writes on one row, printed over each other. -->
+  <section class="sec" id="problem" aria-labelledby="h-problem">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="overlap" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M19 0V100"/><path class="lb" d="M21 0V100"/></svg></div>
+      <div class="body">
+        <div class="split">
+          <div>
+            <p class="kicker"><span class="no">02</span> The problem</p>
+            <h2 id="h-problem">Tested one at a time. Used all at once.</h2>
+            <!-- source: design/reference/problem-statement.html, the page title -->
+            <p>A test sends one request, waits for the reply, then sends the next. Real users don't wait their turn. When two requests read the same row before either one saves, both act on the old value. Every test passes, and the bad data reaches production.</p>
+            <!-- source: docs/PRD.md "Problem"; problem-statement "Why every test misses it" -->
+          </div>
+
+          <!-- The race window, drawn without JavaScript. S3-E-02 makes buyer B draggable. -->
+          <figure class="race" aria-labelledby="race-cap">
+            <div class="race-plot" role="img" aria-label="One book in stock. Buyer A reads stock 1 at 0 ms and saves at 40 ms. Buyer B reads stock 1 at 8 ms, inside the race window, and saves at 48 ms. Stock ends at 0, but there are 2 orders for 1 book.">
+              <div class="race-window" style="--from: 8; --to: 40"><span>race window</span></div>
+              <div class="row"><span class="who"><i class="key a"></i>Buyer A</span>
+                <div class="track"><span class="bar a" style="--from: 0; --to: 40"></span><span class="ev r" style="--at: 0">reads 1</span><span class="ev s" style="--at: 40">saves 0</span></div></div>
+              <div class="row"><span class="who"><i class="key b"></i>Buyer B</span>
+                <div class="track"><span class="bar b" style="--from: 8; --to: 48"></span><span class="ev r" style="--at: 8">reads 1</span><span class="ev s" style="--at: 48">saves 0</span></div></div>
+              <div class="row outcome"><span class="who">Stock</span>
+                <div class="track"><span class="stock-line" style="--at: 40"><b>1</b><b>0</b></span></div></div>
+              <div class="row outcome"><span class="who">Orders</span>
+                <div class="track"><span class="order" style="--at: 40">1</span><span class="order extra" style="--at: 48">2</span></div></div>
+              <div class="axis" aria-hidden="true"><span style="--at: 0">0 ms</span><span style="--at: 20">20</span><span style="--at: 40">40</span><span style="--at: 60">60</span></div>
+            </div>
+            <p class="verdict"><b>Oversold.</b> Buyer B arrives inside the race window. Both read 1 before either one saved. The stock column ends at 0, which looks right, but there are 2 orders for 1 book.</p>
+            <figcaption id="race-cap">One book is in stock. Buyer A and buyer B run the same checkout. The times are a simple model, not measurements of a real app.</figcaption>
+            <!-- source: problem-statement.html figure 1 and its caption. Design fixes from design/audit.md: buyers are
+                 lettered A, B; the window ends at the save; labels never cross the window border at 360 px. -->
+          </figure>
+        </div>
+
+        <div class="split split-low">
+          <div>
+            <h3>The code</h3>
+            <p class="small">This is the simplest way to write the handler, which is why it is so common.</p>
+<pre class="code" tabindex="0"><code><span class="d">@app.post</span>("/checkout")
+<span class="k">def</span> checkout(book_id: int, db: Session):
+    book = db.get(Book, book_id)        <span class="c read"># 1. read</span>
+    <span class="k">if</span> book.stock &lt; 1:                  <span class="c"># 2. check</span>
+        <span class="k">raise</span> HTTPException(409, "Sold out")
+    book.stock = book.stock - 1         <span class="c"># 3. write</span>
+    db.add(Order(book_id=book_id))
+    db.commit()                         <span class="c save">#    save</span></code></pre>
+            <!-- source: problem-statement.html "What happens inside the race window" -->
+            <p class="small">The fix is often one line. <strong>The hard part is knowing which line needs it.</strong></p>
+            <!-- source: problem-statement.html, same section -->
+          </div>
+          <div>
+            <h3>It is common, and it has been measured</h3>
+            <ol class="facts">
+              <li><b>13.6×</b> In 67 open-source Ruby on Rails apps, checks in code were 13.6 times more common than database transactions. <cite>Bailis et al., <a href="https://amplab.cs.berkeley.edu/wp-content/uploads/2015/06/feral-sigmod2015.pdf">Feral Concurrency Control</a>, SIGMOD 2015</cite></li>
+              <!-- source: PRD "Problem"; Bailis et al., Feral Concurrency Control, SIGMOD 2015 (PRD reference 1) -->
+              <li><b>~700</b> In a test with many requests at once, a uniqueness check in code still let about 700 duplicates through. <cite>Same study</cite></li>
+              <!-- source: same paper, via PRD "Problem" -->
+              <li><b>22</b> A study of 12 popular self-hosted shop platforms found 22 bugs of this kind. Those platforms run over 60% of the top 1 million online shops. <cite>Warszawski and Bailis, ACIDRain, SIGMOD 2017</cite></li>
+              <!-- source: PRD "Problem"; Warszawski and Bailis, ACIDRain, SIGMOD 2017 (PRD reference 2) -->
+              <li><b>15</b> In our own first test, one burst of 20 requests made 15 orders for 1 copy in stock. The stock column still said 0, so only the order count showed the bug. <cite>writeskew spike, 22 October 2026</cite></li>
+              <!-- source: spike/README.md "Results (22 Oct 2026)": worst burst seen, 15 orders from 1 copy;
+                   "Findings" 3: the stock column hides the bug. -->
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. How it works. The lanes still overlap, until the fix: then they part. -->
+  <section class="sec" id="how" aria-labelledby="h-how">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="overlap-split" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M19 0V80C19 96 10 94 10 100"/><path class="lb" d="M21 0V80C21 96 30 94 30 100"/></svg></div>
+      <div class="body">
+        <p class="kicker"><span class="no">03</span> How it works</p>
+        <h2 id="h-how">Six steps. No test to write first.</h2>
+        <!-- source: README.md "How it works" (6 steps); PRD principle 2, zero scenarios -->
+        <ol class="steps">
+          <li><h3>Map the app.</h3><p>Read the API schema and the database models. Run each route that changes data once, and record every SQL statement with the line of code that sent it.</p></li>
+          <li><h3>Pick targets.</h3><p>A route that reads a table and later writes the same table, with no row lock, no check inside the save and no unique rule.</p></li>
+          <li><h3>Put the data at its limit.</h3><p>Stock 1, a coupon unused, a balance equal to one withdrawal.</p></li>
+          <li><h3>One at a time, then all at once.</h3><p>Send the same requests one after another. Reset the database. Send them again in one burst, released within a fraction of a millisecond.</p></li>
+          <li><h3>Compare.</h3><p>A correct app gives a result that some one-at-a-time order could also give. Any other result is a bug, and the difference explains it.</p></li>
+          <li><h3>Prove, point, keep.</h3><p>Repeat the burst and count how often it breaks. Show the read and the write lines. Write a pytest test that fails now and passes after your fix.</p></li>
+        </ol>
+        <!-- source: README.md "How it works", reworded to the approved terms (explain/README.md). Step 4, "a fraction of
+             a millisecond": spike/README.md "How the burst works", release spread about 100-300 µs. Step 5: PRD
+             "Bug classes and evidence" and glossary "serial equivalence" (the word stays off the page). -->
+
+        <div class="evidence">
+          <h3>Evidence, never confidence</h3>
+          <p class="small">Every finding carries one of three words.</p>
+          <ul class="stamps">
+            <li><span class="stamp"><svg aria-hidden="true"><use href="#ev-reproduced"/></svg><span><span class="stamp-word">Reproduced</span><span class="stamp-means">The data broke in at least 2 bursts. Fails the build.</span></span></span></li>
+            <li><span class="stamp"><svg aria-hidden="true"><use href="#ev-suspected"/></svg><span><span class="stamp-word">Suspected</span><span class="stamp-means">The SQL looks risky, but no burst broke the data. Does not fail the build.</span></span></span></li>
+            <li class="fixed"><span class="stamp"><svg aria-hidden="true"><use href="#ev-fix-verified"/></svg><span><span class="stamp-word">Fix verified</span><span class="stamp-means">After your change, 50 bursts ran and none broke the data.</span></span></span></li>
+          </ul>
+          <!-- source: PRD "Bug classes and evidence", the evidence levels table; the stamps from the report design
+               (design/report-mock/, S2-E-01). -->
+          <p class="proof-line">On the bookshop app with three races planted, writeskew reproduced all three, in 10, 10 and 9 of 10 bursts. On its clean twin, where each one is fixed (a row lock, a unique rule, an update in one step), it found nothing.</p>
+          <!-- source: two real scans on 16 Nov 2026 with --bursts 10: planted (16:49 IST) WS-001 10 of 10, WS-002 10 of 10,
+               WS-003 9 of 10, exit 1; clean (16:51 IST) "0 read, then write, the same table", exit 0. The clean twin's
+               fixes, from diff -r of the two app/ folders: SELECT ... FOR UPDATE on the book, a unique index on
+               users.email, and UPDATE wallets SET balance = balance + :amount. -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Safety. From here the lanes run apart: one at a time again. -->
+  <section class="sec" id="safety" aria-labelledby="h-safety">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="apart" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V100"/><path class="lb" d="M30 0V100"/></svg></div>
+      <div class="body split">
+        <div>
+          <p class="kicker"><span class="no">04</span> Safety</p>
+          <h2 id="h-safety">It only runs in a sandbox on your machine.</h2>
+          <!-- source: PRD principle 3 "Safe by default"; PRD "Safety" -->
+          <p class="lead-sm">writeskew changes data on purpose, so it starts your app in a sandbox it controls, and it refuses everything else.</p>
+          <!-- source: PRD "Safety", first line -->
+        </div>
+        <ul class="rules">
+          <li><b>Its own network.</b> The app runs with Docker Compose on an internal network: no host ports, no privileged mode, no access to the Docker socket.</li>
+          <li><b>Your database only.</b> It refuses any database outside the sandbox. No flag turns this off.</li>
+          <li><b>Nothing goes out.</b> Outbound traffic is blocked, and <code>writeskew doctor</code> proves it by trying to reach the internet from inside.</li>
+          <li><b>Fake data.</b> Seed data is generated. writeskew never needs a copy of production.</li>
+          <li><b>No AI needed.</b> Finding and proving a bug is plain code. No LLM, no account, no telemetry.</li>
+        </ul>
+        <!-- source: PRD "Safety" bullets 1-4 and principle 4 "Deterministic core", principle 6 "Local and private";
+             README.md sandbox paragraph ("No LLM is needed, and nothing leaves your machine").
+             doctor exists: PR #122 (S1-B-05), merged. -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Install -->
+  <section class="sec" id="install" aria-labelledby="h-install">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="apart" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V100"/><path class="lb" d="M30 0V100"/></svg></div>
+      <div class="body">
+        <p class="kicker"><span class="no">05</span> Install</p>
+        <h2 id="h-install">Install</h2>
+        <!-- (until 6 Dec) -->
+        <p>Version 0.1 is not on PyPI yet. You can run it from source today on our benchmark app. You need Docker and <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+<pre class="code shell" tabindex="0" aria-label="Commands to run writeskew from source"><code><span class="p" aria-hidden="true">$ </span>git clone https://github.com/writeskew/writeskew
+<span class="p" aria-hidden="true">$ </span>cd writeskew &amp;&amp; make setup
+<span class="p" aria-hidden="true">$ </span>uv run writeskew scan racebench/apps/bookshop/planted</code></pre>
+        <!-- source: PR #121 Sprint 1 gate (this exact scan command); Makefile "setup" target; README.md status.
+             Check in S3-E-01 that these three lines still work on a clean machine before publishing.
+             The repository is private today: this block only works once it is public. -->
+        <!-- (from 6 Dec) swap in S5-E-02:
+             You need Python 3.11 or newer and Docker. Then:
+             pipx install writeskew        # or: uv tool install writeskew
+             writeskew scan .
+             source: PRD "Developer experience"; PRD "Non-functional requirements". -->
+        <p class="small">Version 0.1 supports FastAPI, SQLAlchemy 2 (sync and async) and PostgreSQL 14 or newer.</p>
+        <!-- source: README.md "For v0.1" -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. For AI coding agents -->
+  <section class="sec" id="agents" aria-labelledby="h-agents">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="apart" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V100"/><path class="lb" d="M30 0V100"/></svg></div>
+      <div class="body split">
+        <div>
+          <p class="kicker"><span class="no">06</span> AI agents <span class="badge">Planned for 0.1</span></p>
+          <!-- source: scrum task S4-D-01 (MCP server), not built yet -->
+          <h2 id="h-agents">Let your coding agent check its own handlers.</h2>
+          <p>Coding agents test one request at a time too. writeskew gives them an MCP server, so an agent can scan the routes it changed, read a finding, fix the code and check the fix, without you in the loop.</p>
+          <!-- source: PRD "Problem" (agents check one request at a time); PRD FR-26 (MCP server); PRD "Success metrics",
+               agent loop (a goal, not a result: say "can", never "does" until it is measured on RaceBench). -->
+        </div>
+        <table class="tools">
+          <caption class="visually-hidden">MCP tools</caption>
+          <thead><tr><th scope="col">Tool</th><th scope="col">What the agent gets</th></tr></thead>
+          <tbody>
+            <tr><td><code>writeskew_scan</code></td><td>Findings, with their evidence and a one-line summary</td></tr>
+            <tr><td><code>writeskew_get_finding</code></td><td>The timeline, the read and write lines, the difference and a fix</td></tr>
+            <tr><td><code>writeskew_verify</code></td><td>Fix verified, or still Reproduced with the new count</td></tr>
+          </tbody>
+        </table>
+        <!-- source: PRD "Developer experience", MCP tools table (writeskew_list_findings left out to keep it short) -->
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. FAQ -->
+  <section class="sec" id="faq" aria-labelledby="h-faq">
+    <div class="wrap lanes-grid">
+      <div class="rail" data-lanes="end" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V38"/><path class="lb" d="M30 0V74"/></svg><span class="lane-end a"></span><span class="lane-end b"></span></div>
+      <div class="body">
+        <p class="kicker"><span class="no">07</span> FAQ</p>
+        <h2 id="h-faq">Questions</h2>
+        <div class="faq">
+          <details><summary>Does it need an AI model or an account?</summary><p>No. Finding and proving bugs is plain code that runs on your machine.</p></details>
+          <!-- source: PRD principle 4, goal 6; README.md -->
+          <details><summary>Will it touch my production database?</summary><p>No. It starts your app in its own sandbox and refuses any database outside it.</p></details>
+          <!-- source: PRD "Safety" -->
+          <details><summary>Is it a load tester?</summary><p>No. A burst is about 20 requests, not thousands. It checks whether the result is correct, not how fast the server is.</p></details>
+          <!-- source: PRD principle 5 ("A burst is about 20 requests, not a load test"); PRD "Not in version 0.1" -->
+          <details><summary>Which bugs does it find?</summary><p>Four kinds: more is taken than there is (overselling), one thing is created twice, one save erases another, and a retried request that runs twice. One check finds all four: the result of the burst must match the result of one at a time.</p></details>
+          <!-- source: PRD "Bug classes and evidence"; plain names from src/writeskew/output/explain/README.md -->
+          <details><summary>Can it miss a bug?</summary><p>Yes. A race depends on timing, so writeskew repeats each burst and reports how often it broke, for example "10 of 10". It only says Reproduced when the data really broke.</p></details>
+          <!-- source: PRD "Bug classes and evidence" (evidence levels); PRD "Developer experience" note on timing;
+               spike/README.md Findings 1 (bigger bursts find the race less often on 2 vCPUs) -->
+          <details><summary>Why does the generated test sometimes pass on broken code?</summary><p>The test repeats the burst, but timing can still miss. Version 0.2 plans a replay that fails the same way every time.</p></details>
+          <!-- source: PRD "Developer experience" (generated test note); docs/ROADMAP.md v0.2 -->
+          <details><summary>How is it different from tools that send requests at the same moment?</summary><p>Those tools need you to pick the route and decide what "correct" means. writeskew picks the routes itself, and "correct" is what the same requests do one at a time.</p></details>
+          <!-- source: PRD "Competitive landscape" (the "who picks / who decides" columns) -->
+          <details><summary>Why the name?</summary><p>Write skew is the name of a database bug: two saves that each look fine on their own break a rule together.</p></details>
+          <!-- source: PRD glossary "Write skew" -->
+          <details><summary>What does it cost?</summary><p>Nothing. It is open source under the Apache-2.0 license.</p></details>
+          <!-- source: docs/adr/0001-license-apache-2.md; LICENSE -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <a class="home" href="./" aria-label="writeskew, home"><svg class="lockup" viewBox="0 0 596.1 90.12" aria-hidden="true" focusable="false">
+      <path class="ink" d="M16.86 90.12H67.46C76.77 90.12 84.32 82.57 84.32 73.26V22.66C84.32 13.35 76.77 5.8 67.46 5.8H54.98L46.8 36.57Q46.68 37 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L34.33 5.8H16.86C7.55 5.8 0 13.35 0 22.66V73.26C0 82.57 7.55 90.12 16.86 90.12Z"/>
+      <path fill="#C2259E" d="M29.45 68.62Q33.42 68.62 37.47 67.08Q34.46 64.38 32.75 60.77Q32.33 59.88 32.28 58.9Q32.26 58.61 32.28 58.32Q30.82 58.65 29.06 58.65Q27.47 58.65 26.05 58.21Q24.62 57.78 23.48 56.87Q22.33 55.96 21.5 54.61Q20.66 53.26 20.19 51.44H49.33Q49.72 45.98 48.41 41.55Q47.71 39.14 46.58 37.1Q46.51 37.23 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L40.97 30.8Q39.47 29.73 37.73 28.96Q33.81 27.22 28.9 27.22Q23.12 27.22 18.25 29.75Q13.38 32.28 10.45 36.88Q7.52 41.47 7.52 47.72Q7.52 54.37 10.33 59.04Q13.14 63.72 18.09 66.17Q23.04 68.62 29.45 68.62ZM20.11 43.84Q20.66 41.31 22.01 39.77Q23.36 38.22 25.26 37.51Q27.16 36.8 29.29 36.8Q31.43 36.8 33.21 37.55Q34.99 38.3 36.1 39.84Q37.21 41.39 37.45 43.84Z"/>
+      <path fill="#D4670A" d="M57.4 68.7Q62.78 68.7 67.18 67.2Q71.57 65.69 74.19 62.69Q76.8 59.68 76.8 55.16Q76.8 51.84 75.41 49.58Q74.03 47.33 71.02 45.9Q68.01 44.48 63.02 43.61L55.5 42.26Q52.97 41.86 52.06 41.19Q51.15 40.52 51.15 39.49Q51.15 38.14 52.57 37.27Q54 36.4 57.16 36.4Q60.09 36.4 61.99 37.43Q63.89 38.46 64.68 40.52L75.61 36.48Q73.24 31.33 68.21 29.28Q63.18 27.22 57.32 27.22Q52.75 27.22 48.96 28.43L46.8 36.57Q46.68 37 46.42 37.35Q46.15 37.7 45.77 37.92Q45.38 38.14 44.95 38.2Q44.51 38.26 44.08 38.15Q43.51 37.99 43.09 37.57Q42.66 37.15 42.51 36.57L41.54 32.91Q41.37 33.09 41.21 33.27Q38.72 36.16 38.72 40.2Q38.72 43.29 40.34 45.66Q41.96 48.04 44.89 49.54Q46.88 50.56 49.34 51.22Q50.51 51.53 51.78 51.76L58.91 53.03Q62.23 53.58 63.3 54.37Q64.37 55.16 64.37 56.04Q64.37 57.78 62.23 58.61Q60.09 59.44 57.56 59.44Q54.08 59.44 51.46 58.17Q48.85 56.91 48.14 54.61L37.21 58.65Q38.72 61.82 41.57 64.07Q44.42 66.33 48.45 67.52Q52.49 68.7 57.4 68.7Z"/>
+      <path fill="#D93D57" d="M35.36 1.05H53.95L44.65 36Z"/>
+      <path class="ink" d="M123.6 76.6H141.9L148.3 41.8L154.9 76.6H173.1L185.2 27H168.9L161.8 60L156.1 27H140.6L134.8 60L127.7 27H111.6ZM534.5 76.6H552.8L559.2 41.8L565.8 76.6H584L596.1 27H579.8L572.7 60L567 27H551.5L545.7 60L538.6 27H522.5ZM415.1 76.6H431.6V64.9L436.7 59.5L448.9 76.6H468.4L447.6 47.9L467.1 27H447.6L431.6 45.1V5.8H415.1ZM330.3 77.8Q336.2 77.8 342.25 75.1Q348.3 72.4 352.4 66.5L339.5 61.7Q338.2 63.3 335.7 64.25Q333.2 65.2 329.8 65.2Q327.8 65.2 326 64.65Q324.2 64.1 322.75 62.95Q321.3 61.8 320.25 60.1Q319.2 58.4 318.6 56.1H355.4Q355.9 49.2 354.25 43.6Q352.6 38 349.15 33.95Q345.7 29.9 340.75 27.7Q335.8 25.5 329.6 25.5Q322.3 25.5 316.15 28.7Q310 31.9 306.3 37.7Q302.6 43.5 302.6 51.4Q302.6 59.8 306.15 65.7Q309.7 71.6 315.95 74.7Q322.2 77.8 330.3 77.8ZM495.4 77.8Q501.3 77.8 507.35 75.1Q513.4 72.4 517.5 66.5L504.6 61.7Q503.3 63.3 500.8 64.25Q498.3 65.2 494.9 65.2Q492.9 65.2 491.1 64.65Q489.3 64.1 487.85 62.95Q486.4 61.8 485.35 60.1Q484.3 58.4 483.7 56.1H520.5Q521 49.2 519.35 43.6Q517.7 38 514.25 33.95Q510.8 29.9 505.85 27.7Q500.9 25.5 494.7 25.5Q487.4 25.5 481.25 28.7Q475.1 31.9 471.4 37.7Q467.7 43.5 467.7 51.4Q467.7 59.8 471.25 65.7Q474.8 71.6 481.05 74.7Q487.3 77.8 495.4 77.8ZM384.2 77.9Q391 77.9 396.55 76Q402.1 74.1 405.4 70.3Q408.7 66.5 408.7 60.8Q408.7 56.6 406.95 53.75Q405.2 50.9 401.4 49.1Q397.6 47.3 391.3 46.2L381.8 44.5Q378.6 44 377.45 43.15Q376.3 42.3 376.3 41Q376.3 39.3 378.1 38.2Q379.9 37.1 383.9 37.1Q387.6 37.1 390 38.4Q392.4 39.7 393.4 42.3L407.2 37.2Q404.2 30.7 397.85 28.1Q391.5 25.5 384.1 25.5Q377.5 25.5 372.2 27.5Q366.9 29.5 363.75 33.15Q360.6 36.8 360.6 41.9Q360.6 45.8 362.65 48.8Q364.7 51.8 368.4 53.7Q372.1 55.6 377.1 56.5L386.1 58.1Q390.3 58.8 391.65 59.8Q393 60.8 393 61.9Q393 64.1 390.3 65.15Q387.6 66.2 384.4 66.2Q380 66.2 376.7 64.6Q373.4 63 372.5 60.1L358.7 65.2Q360.6 69.2 364.2 72.05Q367.8 74.9 372.9 76.4Q378 77.9 384.2 77.9ZM287.7 76.6H297.7V63.3H293.5Q289.8 63.3 288.35 62.25Q286.9 61.2 286.9 57.8V39.5H297.7V27H286.9V14.6H270.4V27H262.2V39.5H270.4V62.3Q270.4 68.3 272.05 71.35Q273.7 74.4 277.5 75.5Q281.3 76.6 287.7 76.6ZM191.8 76.6H208.3V53.3Q208.3 48.3 210.5 45.55Q212.7 42.8 216.5 41.95Q220.3 41.1 225.1 41.9V25.5Q221.4 25.2 217.9 26.15Q214.4 27.1 211.7 29.5Q209 31.9 207.6 36.1L204.9 27H191.8ZM239.5 76.6H256.1V27H230.9V39.4H239.5ZM246.9 19Q250.9 19 253.65 16.25Q256.4 13.5 256.4 9.5Q256.4 5.5 253.65 2.75Q250.9 0 246.9 0Q242.9 0 240.15 2.75Q237.4 5.5 237.4 9.5Q237.4 13.5 240.15 16.25Q242.9 19 246.9 19ZM318.5 46.5Q319.2 43.3 320.9 41.35Q322.6 39.4 325 38.5Q327.4 37.6 330.1 37.6Q332.8 37.6 335.05 38.55Q337.3 39.5 338.7 41.45Q340.1 43.4 340.4 46.5ZM483.6 46.5Q484.3 43.3 486 41.35Q487.7 39.4 490.1 38.5Q492.5 37.6 495.2 37.6Q497.9 37.6 500.15 38.55Q502.4 39.5 503.8 41.45Q505.2 43.4 505.5 46.5Z"/>
+    </svg></a>
+    <ul class="foot-links">
+      <li><a href="https://github.com/writeskew/writeskew">GitHub</a></li>
+      <!-- Docs: from Sprint 4 (S4-E-01) -->
+      <li><a href="https://github.com/writeskew/writeskew/blob/main/SECURITY.md">Report a security problem privately</a></li>
+      <li><a href="https://github.com/writeskew/writeskew/blob/main/LICENSE">Apache-2.0 license</a></li>
+    </ul>
+    <p class="foot-note">Found a race in someone else's project? Please report it privately to the maintainers first.</p>
+    <!-- source: SECURITY.md and AGENTS.md "Never" (no public race bugs in others' projects) -->
+  </div>
+</footer>
+</body>
+</html>

@@ -46,6 +46,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-C-03: serial-equivalence `compare()` and the evidence loop in `writeskew.oracle` (`run_target()`: route warm-up, one-at-a-time baseline, bursts until the 2nd violation; `level()`: Reproduced from 2 violations). Burst defaults decided in ADR-0003 (Accepted): `[scan] burst_size` 20 → 2, `bursts = 10`, new `impact_size = 20` (contract change).
 - S1-D-01: `writeskew scan` runs the pipeline end to end (`writeskew.pipeline`: `scan()`, `scan_inside()`), split into a host half (up, hand-off, down) and a hidden `writeskew _inner` half in the driver container; the finding headline (`output/headline.py`); the real `SocketExecutor` and `PostgresOracle`; `normalize()` now connects through the sandbox guard.
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
+- S3-E-01: writeskew.dev landing page from the S2-E-04 wireframe (`site/index.html`, `site/styles.css`): the two-lane design, a real scan of the planted bookshop in the hero, a copy button on the install commands (`site/copy.js`), the self-hosted Atkinson Hyperlegible subset (`site/fonts/`) and checks for shared tokens and no external requests (`tests/test_site.py`). Lighthouse 99 to 100 on mobile and desktop.
 
 ### Fixed
 - docs(design): link the problem-statement page from docs/design/
