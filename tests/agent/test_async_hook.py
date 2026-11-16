@@ -127,6 +127,7 @@ async def lifespan(app: FastAPI):
         stmt = text("INSERT INTO products (id, title, stock) VALUES (1, 'keyboard', 5)")
         await conn.execute(stmt)
     yield
+    await engine.dispose()
 
 app = FastAPI(lifespan=lifespan)
 
@@ -226,6 +227,7 @@ def test_asyncpg_when_writeskew_test_pg_set(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Optional integration test with real asyncpg + PostgreSQL when WRITESKEW_TEST_PG is set."""
+    pytest.importorskip("asyncpg")
     dsn = os.environ["WRITESKEW_TEST_PG"]
     if dsn.startswith("postgresql://"):
         async_dsn = dsn.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -243,6 +245,7 @@ def test_asyncpg_when_writeskew_test_pg_set(
         engine = create_async_engine(async_dsn)
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1 AS val"))
+        await engine.dispose()
 
     asyncio.run(run_pg())
 
