@@ -16,3 +16,12 @@ Tasks added after the Jira switch carry their own Jira key (`jira:` in the sprin
 - No product task moves, and the demo date stays.
 - About 2 extra hours per member per week for three weeks.
 - 5 Dec is also the dress-rehearsal day (10:00): the course tasks that day start after it.
+
+## Update 2026-11-16: a fourth course day, Sunday 29 Nov
+Five Dec had four course tasks and the 10:00 dress rehearsal on the same day. Rafi moved two of the tasks.
+
+- `course_days` now also has **2026-11-29** (a Sunday).
+- **S5-A-05** (Tejas, consistency review) and **S5-E-05** (Javeria, CCA slides) move from 5 Dec to 29 Nov. They now come before the rehearsal. The review now comes before Rafi assembles the PDF.
+- **S5-D-05** (Rafi, PDF) and **S5-B-05** (Pawan, access check and viva prep) stay on 5 Dec, after the rehearsal.
+- Sprint 5 now starts on Sun 29 Nov (it was Mon 30 Nov). `scrum.py check` rejects a task that is dated before its sprint starts.
+- Rafi and Pawan have no course task on 29 Nov. The Sprint 4 review and retro (18:00, 45 min) is on the same day.

@@ -33,6 +33,14 @@ def test_plan_is_valid(plan) -> None:
     assert scrum.check(plan, ROOT) == []
 
 
+# Sun 29 Nov and Sat 5 Dec are course days for two members each (ADR-0009 update).
+# No other day may have a gap.
+PARTIAL_COURSE_DAYS = {
+    dt.date(2026, 11, 29): {"tejas", "javeria"},
+    dt.date(2026, 12, 5): {"rafi", "pawan"},
+}
+
+
 def test_every_member_has_work_every_workday(plan) -> None:
     for s in plan.sprints:
         if s.number == 0:
@@ -40,6 +48,8 @@ def test_every_member_has_work_every_workday(plan) -> None:
         d = s.start
         while d <= s.end:
             for m in plan.members.values():
+                if m.id not in PARTIAL_COURSE_DAYS.get(d, plan.members):
+                    continue
                 assert any(d in t.days() for t in s.tasks if t.owner == m.id), (m.id, d)
             d += dt.timedelta(1)
 
@@ -80,6 +90,33 @@ def test_course_day_is_a_workday(plan) -> None:
     v = scrum.today_view(plan, "tejas", dt.date(2026, 11, 21), "writeskew/writeskew")
     assert [t["id"] for t in v["today"]] == ["S3-A-05"] and v["workday"] is True
     assert v["today"][0]["pr_title"].endswith("[S3-A-05] SKEW-97")
+
+
+def _today_ids(plan, day: dt.date) -> dict[str, list[str]]:
+    return {
+        who: [t["id"] for t in scrum.today_view(plan, who, day, "writeskew/writeskew")["today"]]
+        for who in ("rafi", "tejas", "pawan", "javeria")
+    }
+
+
+def test_29_nov_is_a_course_day_for_two_members(plan) -> None:
+    day = dt.date(2026, 11, 29)
+    assert plan.is_workday(day)
+    assert _today_ids(plan, day) == {
+        "rafi": [],
+        "tejas": ["S5-A-05"],
+        "pawan": [],
+        "javeria": ["S5-E-05"],
+    }
+
+
+def test_5_dec_keeps_two_course_tasks_for_after_the_rehearsal(plan) -> None:
+    assert _today_ids(plan, dt.date(2026, 12, 5)) == {
+        "rafi": ["S5-D-05"],
+        "tejas": [],
+        "pawan": ["S5-B-05"],
+        "javeria": [],
+    }
 
 
 def test_branch_and_pr_title(plan) -> None:

@@ -1,6 +1,6 @@
 sprint: 5
 name: Measure, hunt, release
-start: 2026-11-30
+start: 2026-11-29
 end: 2026-12-05
 goal: v0.1.0 is measured on data we never tuned on, tested on real projects, released, and ready to demo.
 gate: >-
@@ -471,8 +471,8 @@ tasks:
     title: "Consistency review: requirements, DFDs and design agree"
     owner: tejas
     lane: A
-    start: 2026-12-05
-    due: 2026-12-05
+    start: 2026-11-29
+    due: 2026-11-29
     size: S
     type: docs
     jira: SKEW-105
@@ -484,7 +484,7 @@ tasks:
       ## Steps
       1. Every requirement in `02-requirements.md` maps to a DFD process or an architecture component.
       2. Names agree across the DFDs, the data dictionary, the sequence diagram and the architecture.
-      3. List what you fixed, and what you could not, in the PR. Do this after the 10:00 dress rehearsal.
+      3. List what you fixed, and what you could not, in the PR. Do this on Sun 29 Nov, after the 28 Nov documents are merged, so Rafi can use your fixes when he assembles the PDF on 5 Dec.
 
       ## Acceptance criteria
       - [ ] No name used differently in two diagrams
@@ -522,8 +522,8 @@ tasks:
     title: CCA presentation slides (every member speaks)
     owner: javeria
     lane: E
-    start: 2026-12-05
-    due: 2026-12-05
+    start: 2026-11-29
+    due: 2026-11-29
     size: M
     type: docs
     jira: SKEW-107
