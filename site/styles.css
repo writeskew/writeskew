@@ -251,6 +251,15 @@ h1 {
 
 /* ---------- 5. Install ---------- */
 #install .code { max-width: 52rem; font-size: var(--text-base); }
+.shell-frame { display: grid; max-width: 52rem; margin: var(--space-4) 0; }
+.shell-frame .code { margin: 0; }
+.copy {
+  justify-self: end; margin-bottom: var(--space-2);
+  min-height: 40px; padding: 0 var(--space-4);
+  font: var(--weight-bold) var(--text-sm) / 1 var(--font-sans); color: var(--ink);
+  background: var(--paper); border: var(--border-hair) solid var(--rule-strong); border-radius: var(--radius-2); cursor: pointer;
+}
+.copy:hover { border-color: var(--ink); }
 
 /* ---------- 6. Agents ---------- */
 .tools { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
@@ -298,6 +307,7 @@ h1 {
   .race-plot .row.outcome .track { min-height: 2.25rem; }
   .evidence { padding: var(--space-6) var(--space-4); }
   .race-label { font-size: var(--text-base); }
+  #install .code { font-size: var(--text-sm); }
   .tools thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .tools, .tools tbody, .tools tr, .tools td { display: block; }
   .tools tr { padding: var(--space-4) 0; border-bottom: var(--border-hair) solid var(--rule); }
