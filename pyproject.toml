@@ -51,6 +51,7 @@ dev = [
   "sqlalchemy>=2.0,<2.1",
   "fastapi>=0.110",
   "httpx>=0.27",  # FastAPI TestClient in agent and template tests
+  "aiosqlite>=0.20",  # S3-A-01: in-memory async sqlite tests for async hook
 ]
 
 [tool.hatch.build.targets.wheel]
