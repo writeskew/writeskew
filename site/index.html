@@ -88,24 +88,36 @@
         </div>
         </div>
         <figure class="term" aria-labelledby="term-cap">
-          <div class="term-bar" aria-hidden="true"><span>~/racebench/apps/bookshop/planted</span><span class="exit">exit 1</span></div>
+          <div class="term-bar" aria-hidden="true"><span>~/racebench/apps/bookshop/planted · 16 Nov 2026</span><span class="exit">exit 1</span></div>
           <pre class="term-out" tabindex="0" aria-label="Terminal output of writeskew scan"><code><span class="p">$</span> writeskew scan racebench/apps/bookshop/planted --bursts 10
 <span class="m">writeskew 0.0.1.dev0   planted   FastAPI, SQLAlchemy 2, PostgreSQL</span>
-<span class="m">Mapped 3 routes. 1 changes data. 1 reads, then writes, the same table.</span>
+<span class="m">Mapped 6 routes. 4 change data. 3 read, then write, the same table.</span>
 
-<span class="fail">FAIL</span> <b>WS-001 POST /checkout</b>   limit overrun   <b>Reproduced 10 of 10 bursts</b>
-     20 requests at once.
-     One at a time: 12 rows in orders. At once: <b>20 rows</b>.
+<span class="fail">FAIL</span> <b>WS-001 POST /checkout        </b>   limit overrun        <b>Reproduced 10 of 10 bursts</b>
+     books.stock = 1, 2 requests at once.
+     One at a time: 1 row in orders. At once: <b>2 rows</b>.
      <span class="m">read </span>  app/checkout.py:23   <span class="m">SELECT books.id AS books_id, … FROM books WHERE books.id = …</span>
      <span class="m">write</span>  app/checkout.py:37   <span class="m">UPDATE books SET stock=%(stock)s::INTEGER WHERE books.id = …</span>
 
+<span class="fail">FAIL</span> <b>WS-002 POST /signup          </b>   duplicate creation   <b>Reproduced 10 of 10 bursts</b>
+     20 requests at once.
+     One at a time: 51 rows in users. At once: <b>52 rows</b>.
+     <span class="m">read </span>  app/signup.py:21     <span class="m">SELECT id FROM users WHERE email = %(email)s</span>
+     <span class="m">write</span>  app/signup.py:25     <span class="m">INSERT INTO users (name, email) VALUES (%(name)s, %(email)s) …</span>
+
+<span class="fail">FAIL</span> <b>WS-003 POST /wallet/deposit  </b>   lost update          <b>Reproduced 9 of 10 bursts</b>
+     20 requests at once.
+     One at a time: wallets.balance.sum = 5020. At once: <b>5003</b>.
+     <span class="m">read </span>  app/wallet.py:22     <span class="m">SELECT balance FROM wallets WHERE user_id = %(uid)s</span>
+     <span class="m">write</span>  app/wallet.py:27     <span class="m">UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s</span>
+
 0 routes passed. Exit code 1.</code></pre>
-          <!-- source: PR #121 (S1-D-02), the Sprint 1 gate, run on 7 Nov 2026 with Docker Desktop on an Apple M5 Pro.
-               The header and the FAIL block are from the default run; "10 of 10" is from the same scan with --bursts 10.
-               The two SQL lines are cut with "…" to fit; nothing else is changed.
-               REPLACE before day 2 with a fresh real scan that prints the current headline. -->
-          <figcaption id="term-cap">A real scan of the bookshop app in our benchmark, which has one race planted in it. Long SQL lines are cut.</figcaption>
-          <!-- source: racebench/ (planted and clean twins) -->
+          <!-- source: a real scan of racebench/apps/bookshop/planted, run on 16 Nov 2026 at 16:49 IST with
+               `uv run writeskew scan racebench/apps/bookshop/planted --bursts 10` (Docker Desktop 29.7.2, Apple silicon,
+               10 CPUs). Exit code 1. Only the long SQL lines are cut with "…"; every other character is as printed. -->
+          <figcaption id="term-cap">A real scan of the bookshop app in our benchmark, which has three races planted in it. Long SQL lines are cut.</figcaption>
+          <!-- source: racebench/apps/bookshop/planted and the scan above (WS-001 to WS-003: limit overrun,
+               duplicate creation, lost update). -->
         </figure>
       </div>
     </div>
@@ -219,10 +231,11 @@
           </ul>
           <!-- source: PRD "Bug classes and evidence", the evidence levels table; the stamps from the report design
                (design/report-mock/, S2-E-01). -->
-          <p class="proof-line">On the app with the race planted, writeskew reproduced it in 10 of 10 bursts. On its clean twin, which takes a row lock, it found nothing.</p>
-          <!-- source: PR #121 Sprint 1 gate, 7 Nov 2026: planted "Reproduced 10 of 10 bursts" with --bursts 10;
-               clean "0 routes passed. Exit code 0" with 0 findings. Clean twin = one line differs, SELECT ... FOR UPDATE
-               (spike/README.md). -->
+          <p class="proof-line">On the bookshop app with three races planted, writeskew reproduced all three, in 10, 10 and 9 of 10 bursts. On its clean twin, where each one is fixed (a row lock, a unique rule, an update in one step), it found nothing.</p>
+          <!-- source: two real scans on 16 Nov 2026 with --bursts 10: planted (16:49 IST) WS-001 10 of 10, WS-002 10 of 10,
+               WS-003 9 of 10, exit 1; clean (16:51 IST) "0 read, then write, the same table", exit 0. The clean twin's
+               fixes, from diff -r of the two app/ folders: SELECT ... FOR UPDATE on the book, a unique index on
+               users.email, and UPDATE wallets SET balance = balance + :amount. -->
         </div>
       </div>
     </div>
