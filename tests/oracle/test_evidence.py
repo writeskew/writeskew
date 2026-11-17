@@ -12,6 +12,7 @@ from writeskew.core.config import ScanSection, load
 from writeskew.core.models import (
     EvidenceLevel,
     HttpRequest,
+    IdentityMode,
     NormalizedState,
     Rate,
     Run,
@@ -21,6 +22,7 @@ from writeskew.oracle.evidence import (
     IMPACT,
     BurstPolicy,
     detection_policy,
+    format_mode_rates,
     level,
     run_target,
 )
@@ -211,3 +213,21 @@ def test_bursts_set_in_the_config_runs_every_burst(tmp_path: Path) -> None:
 
 def test_the_warm_up_is_as_large_as_the_impact_burst() -> None:
     assert detection_policy(ScanSection(impact_size=30)).warm_up_copies == 30
+
+
+def test_detection_policy_can_skip_warm_up() -> None:
+    policy = detection_policy(ScanSection(), warm_up=False)
+    assert policy.warm_up_rounds == 0
+    assert policy.stop_at == 2
+
+
+def test_format_mode_rates_requires_multiple_modes() -> None:
+    assert format_mode_rates([]) == ""
+    assert format_mode_rates([(IdentityMode.SAME_USER, Rate(violations=2, bursts=2))]) == ""
+    note = format_mode_rates(
+        [
+            (IdentityMode.SAME_USER, Rate(violations=0, bursts=10)),
+            (IdentityMode.MANY_USERS, Rate(violations=2, bursts=2)),
+        ]
+    )
+    assert note == "Rates by identity mode: same-user 0 of 10 bursts, many-users 2 of 2 bursts."
