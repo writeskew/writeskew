@@ -314,3 +314,42 @@ def test_fetch_openapi_calls_base_url(monkeypatch: pytest.MonkeyPatch) -> None:
     doc = fetch_openapi("http://localhost:8000")
     assert doc == {"openapi": "3.1.0", "paths": {}}
     assert captured_urls == ["http://localhost:8000/openapi.json"]
+
+
+def test_openapi_idempotency_key_header_parameter() -> None:
+    """AC: OpenAPI declaring Idempotency-Key header sets Route.headers with ws-<uuid4>."""
+    spec = {
+        "openapi": "3.1.0",
+        "paths": {
+            "/payments": {
+                "post": {
+                    "operationId": "create_payment",
+                    "parameters": [
+                        {
+                            "name": "Idempotency-Key",
+                            "in": "header",
+                            "required": True,
+                            "schema": {"type": "string"},
+                        }
+                    ],
+                    "requestBody": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {"amount": {"type": "integer"}},
+                                }
+                            }
+                        }
+                    },
+                    "responses": {"200": {"description": "OK"}},
+                }
+            }
+        },
+    }
+    routes = routes_from_openapi(spec)
+    assert len(routes) == 1
+    route = routes[0]
+    assert route.path == "/payments"
+    assert "Idempotency-Key" in route.headers
+    assert route.headers["Idempotency-Key"].startswith("ws-")

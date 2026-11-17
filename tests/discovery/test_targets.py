@@ -505,3 +505,224 @@ def test_read_write_across_different_transactions_is_not_target() -> None:
     trace = RequestTrace(request_id="dry-0001", route="POST /op", status_code=200, events=events)
     targets = find_targets([trace], [route])
     assert len(targets) == 0
+
+
+def test_couponshop_payments_planted_retry_target_and_clean_twin_not_target() -> None:
+    """AC (S3-A-02): couponshop /payments -> retry target; clean twin -> not a target."""
+    route = Route(
+        method="POST",
+        path="/payments",
+        changes_data=True,
+        headers={"Idempotency-Key": "ws-1111-2222"},
+    )
+
+    # 1. Planted couponshop:
+    # - Catalog has NO unique constraint on key in idempotency_keys
+    # - Planted trace has SELECT by key, then INSERT into idempotency_keys (with stub call)
+    planted_catalog = Catalog(
+        tables={
+            "idempotency_keys": TableCatalog(
+                name="idempotency_keys",
+                primary_key=["id"],
+            ),
+        }
+    )
+    planted_events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT key, charge_id FROM idempotency_keys WHERE key = %(k)s",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=25, function="create_payment"),
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0001",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement="INSERT INTO idempotency_keys (key, charge_id) VALUES (%(k)s, %(cid)s)",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=38, function="create_payment"),
+            for_update=False,
+        ),
+    ]
+    planted_trace = RequestTrace(
+        request_id="dry-0001",
+        route="POST /payments",
+        status_code=200,
+        events=planted_events,
+        stub_calls=1,
+    )
+
+    planted_targets = find_targets([planted_trace], [route], catalog=planted_catalog)
+    assert len(planted_targets) == 1
+    t = planted_targets[0]
+    assert t.route.path == "/payments"
+    assert t.table == "idempotency_keys"
+    assert t.likely_class == BugClass.RETRY_DUPLICATION
+    assert t.checked_columns == ["idempotency_keys.key"]
+    assert t.read_site == CallSite(file="app/payments.py", line=25, function="create_payment")
+    assert t.write_site == CallSite(file="app/payments.py", line=38, function="create_payment")
+
+    # 2. Clean twin:
+    # - Catalog has unique constraint on key
+    # - Clean trace has INSERT ... ON CONFLICT (key) DO NOTHING, then UPDATE charge_id
+    clean_catalog = Catalog(
+        tables={
+            "idempotency_keys": TableCatalog(
+                name="idempotency_keys",
+                primary_key=["id"],
+                unique_indexes=[
+                    UniqueIndex(name="uq_idempotency_keys_key", columns=("key",), predicate=None)
+                ],
+            ),
+        }
+    )
+    clean_events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0002",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement=(
+                "INSERT INTO idempotency_keys (key) VALUES (%(k)s) ON CONFLICT (key) DO NOTHING"
+            ),
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=23, function="create_payment"),
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0002",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE idempotency_keys SET charge_id = %(cid)s WHERE key = %(k)s",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=39, function="create_payment"),
+            for_update=False,
+        ),
+    ]
+    clean_trace = RequestTrace(
+        request_id="dry-0002",
+        route="POST /payments",
+        status_code=200,
+        events=clean_events,
+        stub_calls=1,
+    )
+
+    clean_targets = find_targets([clean_trace], [route], catalog=clean_catalog)
+    assert len(clean_targets) == 0
+
+
+def test_retry_duplication_key_checked_then_never_stored() -> None:
+    """AC (S3-A-02): Idempotency key checked then never stored -> retry_duplication target."""
+    route = Route(
+        method="POST",
+        path="/orders/pay",
+        changes_data=True,
+        headers={"Idempotency-Key": "ws-key-1"},
+    )
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0003",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT key FROM idempotency_keys WHERE key = %(k)s",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/orders.py", line=15, function="pay_order"),
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0003",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement="INSERT INTO orders (id, amount) VALUES (%(id)s, %(amt)s)",
+            tables=["orders"],
+            call_site=CallSite(file="app/orders.py", line=30, function="pay_order"),
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-0003",
+        route="POST /orders/pay",
+        status_code=200,
+        events=events,
+        stub_calls=1,
+    )
+    targets = find_targets([trace], [route])
+    assert len(targets) == 1
+    assert targets[0].likely_class == BugClass.RETRY_DUPLICATION
+    assert targets[0].table == "orders"
+
+
+def test_retry_duplication_unique_constraint_on_key_is_protected() -> None:
+    """AC (S3-A-02): Key stored with unique constraint on key -> protected."""
+    route = Route(
+        method="POST",
+        path="/payments",
+        changes_data=True,
+        headers={"Idempotency-Key": "ws-key-2"},
+    )
+    catalog = Catalog(
+        tables={
+            "idempotency_keys": TableCatalog(
+                name="idempotency_keys",
+                primary_key=["id"],
+                unique_indexes=[
+                    UniqueIndex(name="uq_idempotency_keys_key", columns=("key",), predicate=None)
+                ],
+            ),
+        }
+    )
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-0004",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT key, charge_id FROM idempotency_keys WHERE key = %(k)s",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=25, function="create_payment"),
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-0004",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.INSERT,
+            statement="INSERT INTO idempotency_keys (key, charge_id) VALUES (%(k)s, %(cid)s)",
+            tables=["idempotency_keys"],
+            call_site=CallSite(file="app/payments.py", line=38, function="create_payment"),
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-0004",
+        route="POST /payments",
+        status_code=200,
+        events=events,
+        stub_calls=1,
+    )
+    targets = find_targets([trace], [route], catalog=catalog)
+    assert len(targets) == 0
