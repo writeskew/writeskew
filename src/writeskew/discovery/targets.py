@@ -144,6 +144,22 @@ def _extract_where_columns(statement: str, table: str) -> set[str]:
     return cols
 
 
+def _is_retry_candidate(
+    route: Route,
+    trace: RequestTrace,
+    table: str = "",
+    where_cols: Iterable[str] = (),
+) -> bool:
+    """Determine whether the route / trace represents a retry candidate (FR-16, S3-A-02)."""
+    if any(k.lower() == "idempotency-key" for k in route.headers):
+        return True
+    if getattr(trace, "stub_calls", 0) > 0:
+        return True
+    if "idempotency" in table.lower():
+        return True
+    return any("idempotency" in c.lower() for c in where_cols)
+
+
 def find_targets(
     traces: list[RequestTrace],
     routes: list[Route],
@@ -269,7 +285,11 @@ def find_targets(
                                     if tbl_cat.is_unique(where_cols, allow_superkey=True):
                                         continue
 
-                            likely_class = BugClass.DUPLICATE_CREATION
+                            if _is_retry_candidate(route, trace, table, where_cols):
+                                likely_class = BugClass.RETRY_DUPLICATION
+                            else:
+                                likely_class = BugClass.DUPLICATE_CREATION
+
                             checked_columns = [f"{table}.{c}" for c in sorted(where_cols)]
 
                             seen_targets.add(target_key)
@@ -286,5 +306,57 @@ def find_targets(
                                     risk=0,
                                 )
                             )
+
+                # Check for idempotency key checked (SELECT) but never stored
+                is_idempotency_read = (
+                    "idempotency" in read_ev.statement.lower()
+                    or any("idempotency" in t.lower() for t in read_ev.tables)
+                    or any(
+                        c in {"key", "idempotency_key"}
+                        for t in read_ev.tables
+                        for c in _extract_where_columns(read_ev.statement, t)
+                    )
+                )
+                if is_idempotency_read:
+                    has_insert_same_table = any(
+                        we.kind == SqlKind.INSERT and set(we.tables) & set(read_ev.tables)
+                        for we in events[i + 1 :]
+                    )
+                    if not has_insert_same_table:
+                        for write_ev in events[i + 1 :]:
+                            if write_ev.kind in (SqlKind.INSERT, SqlKind.UPDATE):
+                                if write_ev.tables:
+                                    target_table = write_ev.tables[0]
+                                elif read_ev.tables:
+                                    target_table = read_ev.tables[0]
+                                else:
+                                    target_table = "idempotency_keys"
+                                target_key = (route.key, target_table)
+                                if target_key not in seen_targets:
+                                    seen_targets.add(target_key)
+                                    where_cols = (
+                                        _extract_where_columns(read_ev.statement, read_ev.tables[0])
+                                        if read_ev.tables
+                                        else set()
+                                    )
+                                    checked_cols = (
+                                        [f"{read_ev.tables[0]}.{c}" for c in sorted(where_cols)]
+                                        if read_ev.tables
+                                        else []
+                                    )
+                                    targets.append(
+                                        Target(
+                                            route=route,
+                                            table=target_table,
+                                            likely_class=BugClass.RETRY_DUPLICATION,
+                                            read_sql=read_ev.statement,
+                                            write_sql=write_ev.statement,
+                                            read_site=read_ev.call_site,
+                                            write_site=write_ev.call_site,
+                                            checked_columns=checked_cols,
+                                            risk=0,
+                                        )
+                                    )
+                                    break
 
     return targets

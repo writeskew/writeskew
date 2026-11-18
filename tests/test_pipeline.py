@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from writeskew.cli import with_overrides
 from writeskew.core.config import Config, ScanSection
 from writeskew.core.models import (
     BugClass,
@@ -207,6 +208,7 @@ def run_scan(
         lambda app_dir, config: sandbox,
         executor,
         FakeOracle(),
+        **kwargs,
     )
 
 
@@ -541,3 +543,55 @@ def test_retry_target_sends_identical_idempotency_key_and_reports_stub_differenc
     assert finding.bug_class == BugClass.RETRY_DUPLICATION
     assert finding.level == EvidenceLevel.REPRODUCED
     assert finding.differences == [Difference(metric="stub.payments.calls", serial=1, burst=2)]
+
+
+def test_routes_filter_limits_targets_by_method_and_path_or_path_only() -> None:
+    routes = [
+        Route(method="GET", path="/books", changes_data=False),
+        Route(method="POST", path="/checkout", changes_data=True, example_body={"book_id": 7}),
+        Route(method="POST", path="/signup", changes_data=True, example_body={"email": "a@b.c"}),
+    ]
+    script = {(MANY, 2): [TWO_ORDERS, TWO_ORDERS]}
+    for selector in (["POST /checkout"], ["/checkout"]):
+        report = run_scan(
+            FakeExecutor(script, IMPACT),
+            discovery=FakeDiscovery(routes),
+            routes=selector,
+        )
+        assert [f.route for f in report.findings] == ["POST /checkout"]
+        assert (report.routes_total, report.routes_changing_data, report.targets) == (3, 2, 1)
+
+
+def test_unknown_route_selector_raises_and_stops_sandbox() -> None:
+    sandbox = FakeSandbox()
+    with pytest.raises(ValueError, match="unknown route 'POST /missing'"):
+        run_scan(FakeExecutor({}), sandbox, routes=["POST /missing"])
+    assert sandbox.calls == ["up", "down"]
+
+
+def test_n_and_bursts_overrides_flow_through_scan_without_early_stop() -> None:
+    config = with_overrides(Config(), burst_size=4, bursts=5)
+    script = {(SAME, 4): [TWO_ORDERS, OK_STATE, TWO_ORDERS, TWO_ORDERS, OK_STATE]}
+    executor = FakeExecutor(script, {(SAME, 20): WORST})
+    report = run_scan(executor, config=config)
+
+    finding = report.findings[0]
+    assert finding.n == 4
+    assert finding.rate.violations == 3 and finding.rate.bursts == 5
+    assert executor.calls.count("burst same-user x4") == 5
+
+
+def test_per_mode_rates_note_and_single_warm_up_across_identity_modes() -> None:
+    executor = FakeExecutor(OVERSELL, IMPACT)
+    multi = run_scan(executor)
+    assert (
+        "Rates by identity mode: same-user 0 of 10 bursts, many-users 2 of 2 bursts."
+        in multi.findings[0].explanation
+    )
+    # Warm-up (x20) runs 3 times for the first mode and is skipped on the second mode;
+    # impact adds 1 more burst x20, so total burst x20 calls across the target is 4.
+    assert executor.calls.count("burst same-user x20") == 3
+    assert executor.calls.count("burst many-users x20") == 1
+
+    single = run_scan(FakeExecutor({(SAME, 2): [TWO_ORDERS, TWO_ORDERS]}, {(SAME, 20): WORST}))
+    assert "Rates by identity mode:" not in single.findings[0].explanation

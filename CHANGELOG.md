@@ -8,6 +8,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S3-B-02: RaceBench app 2: async couponshop with coupon limit overrun, payment retry duplication with payment stub, and points lost update in a service module, clean twin, bugs.yaml, and burst check (racebench/apps/couponshop/).
+- S3-A-02: Retry targets — idempotency keys and third-party calls: Route.headers and RequestTrace.stub_calls contract addition, Idempotency-Key parameter extraction in OpenAPI, header propagation and stub counting in dry run, and retry duplication target detection with unique constraint / ON CONFLICT protections (src/writeskew/core/models.py, src/writeskew/discovery/, tests/discovery/).
+- S3-C-02: `--route` limits scan targets, `--n` and `--bursts` overrides work end to end, detection skips redundant warm-up bursts on the second identity mode, and multi-mode findings record per-mode rates in `Finding.explanation` (src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py, src/writeskew/cli.py).
 - S3-A-01: Async engines and async handlers in the SQL hook: support for AsyncEngine, asyncpg positional parameters ($1), greenlet/asyncio call-site tracking, and do_orm_execute contextvar propagation (src/writeskew/agent/hook.py, tests/agent/test_async_hook.py).
 - S3-C-01: Normalization adds `stub.<service>.calls` from `sandbox.stub_calls()` to `NormalizedState`, and retry targets send the same `Idempotency-Key` header on every copy (`src/writeskew/oracle/`, `pipeline.py`).
 - S3-B-01: In-sandbox third-party HTTPS stubs for Stripe, Razorpay, SendGrid, Twilio with dynamic name-constrained CA, call counting, and restore reset (src/writeskew/sandbox/).
