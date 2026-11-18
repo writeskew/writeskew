@@ -1,0 +1,4 @@
+[app]
+compose = "docker-compose.yml"
+service = "api"
+workers = 1

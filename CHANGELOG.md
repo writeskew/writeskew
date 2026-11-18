@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-B-03: Real concurrency measurement via in-app hook request start/end trace lines, sweep line interval overlap, burst measurement in doctor with candidate route discovery, and workers demotion to informational (src/writeskew/agent/hook.py, src/writeskew/sandbox/doctor.py).
 - S3-B-02: RaceBench app 2: async couponshop with coupon limit overrun, payment retry duplication with payment stub, and points lost update in a service module, clean twin, bugs.yaml, and burst check (racebench/apps/couponshop/).
 - S3-A-02: Retry targets — idempotency keys and third-party calls: Route.headers and RequestTrace.stub_calls contract addition, Idempotency-Key parameter extraction in OpenAPI, header propagation and stub counting in dry run, and retry duplication target detection with unique constraint / ON CONFLICT protections (src/writeskew/core/models.py, src/writeskew/discovery/, tests/discovery/).
 - S3-C-02: `--route` limits scan targets, `--n` and `--bursts` overrides work end to end, detection skips redundant warm-up bursts on the second identity mode, and multi-mode findings record per-mode rates in `Finding.explanation` (src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py, src/writeskew/cli.py).
