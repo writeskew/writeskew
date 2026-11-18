@@ -52,6 +52,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-D-01: `writeskew scan` runs the pipeline end to end (`writeskew.pipeline`: `scan()`, `scan_inside()`), split into a host half (up, hand-off, down) and a hidden `writeskew _inner` half in the driver container; the finding headline (`output/headline.py`); the real `SocketExecutor` and `PostgresOracle`; `normalize()` now connects through the sandbox guard.
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 - S3-E-01: writeskew.dev landing page from the S2-E-04 wireframe (`site/index.html`, `site/styles.css`): the two-lane design, a real scan of the planted bookshop in the hero, a copy button on the install commands (`site/copy.js`), the self-hosted Atkinson Hyperlegible subset (`site/fonts/`) and checks for shared tokens and no external requests (`tests/test_site.py`). Lighthouse 99 to 100 on mobile and desktop.
+- S3-E-02: the landing page's two figures in `site/sim.js`: drag buyer B in the race window (mouse, touch, keys, `aria-valuetext`), and ten buyers, one book, with the model tuned to our real bursts (27% of buyers get an order) and the 10 real bursts beside it; reduced motion shows the end state with a Play button.
 
 ### Fixed
 - docs(design): link the problem-statement page from docs/design/
