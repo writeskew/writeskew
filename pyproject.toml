@@ -40,6 +40,9 @@ mcp = []
 [project.scripts]
 writeskew = "writeskew.cli:app"
 
+[project.entry-points.pytest11]
+writeskew = "writeskew.pytest_plugin"
+
 [project.urls]
 Homepage = "https://github.com/writeskew/writeskew"
 Issues = "https://github.com/writeskew/writeskew/issues"
