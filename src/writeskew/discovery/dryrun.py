@@ -212,6 +212,8 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
         headers = {"X-Writeskew-Request": request_id}
         if auth_headers:
             headers.update(auth_headers)
+        if route.headers:
+            headers.update(route.headers)
 
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -224,6 +226,13 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
         for param, val in route.path_params.items():
             full_path = full_path.replace(f"{{{param}}}", str(val))
 
+        stub_before: dict[str, int] = {}
+        if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
+            try:
+                stub_before = sandbox.stub_calls() or {}
+            except Exception:
+                stub_before = {}
+
         # Send HTTP request via stdlib http.client
         # Connection errors (host unreachable, connection refused) raise;
         # only real HTTP responses are recorded as status_code.
@@ -235,6 +244,19 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
             resp.read()
         finally:
             conn.close()
+
+        diff_stubs = 0
+        if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
+            try:
+                stub_after = sandbox.stub_calls() or {}
+                diff_stubs = sum(stub_after.values()) - sum(stub_before.values())
+                if diff_stubs < 0:
+                    diff_stubs = sum(stub_after.values())
+            except Exception:
+                diff_stubs = 0
+
+        if diff_stubs > 0 and not any(k.lower() == "idempotency-key" for k in route.headers):
+            route.headers["Idempotency-Key"] = f"ws-{uuid.uuid4()}"
 
         # Read trace files from sandbox.trace_dir
         # Wrap each line individually so one bad line doesn't drop the rest.
@@ -269,6 +291,7 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
                 status_code=status_code,
                 events=events,
                 skip_reason=skip_reason,
+                stub_calls=max(0, diff_stubs),
             )
         )
 

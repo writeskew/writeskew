@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+import uuid
 from typing import Any
 
 from writeskew.core.models import Route
@@ -130,11 +131,17 @@ def routes_from_openapi(spec: dict[str, Any]) -> list[Route]:
             op_params = op.get("parameters", [])
             all_params = list(path_level_params) + list(op_params)
 
-            # Path params
+            # Path params & headers
             path_params: dict[str, Any] = {}
+            headers: dict[str, str] = {}
             for p in all_params:
-                if isinstance(p, dict) and p.get("in") == "path" and "name" in p:
-                    path_params[p["name"]] = p.get("schema", {})
+                if isinstance(p, dict):
+                    p_in = p.get("in")
+                    p_name = str(p.get("name", ""))
+                    if p_in == "path" and p_name:
+                        path_params[p_name] = p.get("schema", {})
+                    elif p_in == "header" and p_name.lower() == "idempotency-key":
+                        headers[p_name] = f"ws-{uuid.uuid4()}"
 
             # Authentication requirement
             needs_auth = False
@@ -186,6 +193,7 @@ def routes_from_openapi(spec: dict[str, Any]) -> list[Route]:
                     request_schema=request_schema,
                     example_body=example_body,
                     path_params=path_params,
+                    headers=headers,
                     needs_auth=needs_auth,
                 )
             )

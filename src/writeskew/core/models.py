@@ -48,6 +48,10 @@ class Route(_Model):
         default=None, description="A valid body for the dry run (FR-3)"
     )
     path_params: dict[str, Any] = Field(default_factory=dict)
+    headers: dict[str, str] = Field(
+        default_factory=dict,
+        description="Headers to send with requests, e.g. Idempotency-Key (FR-3)",
+    )
     needs_auth: bool = False
     skip_reason: str | None = Field(
         default=None, description="Why this route was skipped in dry run (internal)"
@@ -107,6 +111,9 @@ class RequestTrace(_Model):
     events: list[SqlEvent]
     skip_reason: str | None = Field(
         default=None, description="Why this route was skipped in dry run (internal)"
+    )
+    stub_calls: int = Field(
+        default=0, description="Total third-party stub calls during this request (FR-16, S3-A-02)"
     )
 
 
