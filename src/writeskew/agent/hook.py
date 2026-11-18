@@ -15,6 +15,7 @@ import re
 import sys
 import threading
 import time
+import weakref
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,17 @@ _current_request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar
 _current_orm_call_site: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
     "writeskew_orm_call_site", default=None
 )
+
+# ContextVar for active flushing session (S3-A-03)
+_current_flushing_session: contextvars.ContextVar[Any | None] = contextvars.ContextVar(
+    "writeskew_flushing_session", default=None
+)
+
+# WeakKeyDictionary for attribute set sites: instance -> {attr_name: call_site} (S3-A-03)
+_attr_sites: weakref.WeakKeyDictionary[Any, dict[str, dict[str, Any]]] = weakref.WeakKeyDictionary()
+
+# WeakKeyDictionary for session.add() sites: instance -> call_site (S3-A-03)
+_add_sites: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
 
 # Lock for thread-safe writing to the trace file
 _trace_lock = threading.Lock()
@@ -301,6 +313,57 @@ def _on_do_orm_execute(orm_execute_state: Any) -> None:
         pass
 
 
+def _on_attribute_set(target: Any, value: Any, oldvalue: Any, initiator: Any) -> None:
+    """Record application frame when a mapped attribute is modified (FR-20, S3-A-03)."""
+    try:
+        app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
+        app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
+        site = _find_call_site(app_root)
+        if site is not None:
+            key = getattr(initiator, "key", None)
+            if key is not None:
+                if target not in _attr_sites:
+                    _attr_sites[target] = {}
+                _attr_sites[target][key] = site
+    except Exception:
+        pass
+
+
+def _on_before_attach(session: Any, instance: Any) -> None:
+    """Record application frame when session.add(instance) is called (S3-A-03)."""
+    try:
+        app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
+        app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
+        site = _find_call_site(app_root)
+        if site is not None:
+            _add_sites[instance] = site
+    except Exception:
+        pass
+
+
+def _on_mapper_configured(mapper: Any, class_: Any) -> None:
+    """Attach set listeners on all column attributes of mapped classes (S3-A-03)."""
+    try:
+        from sqlalchemy import event
+
+        for prop in getattr(mapper, "column_attrs", []):
+            attr = getattr(class_, prop.key, None)
+            if attr is not None and not event.contains(attr, "set", _on_attribute_set):
+                event.listen(attr, "set", _on_attribute_set)
+    except Exception:
+        pass
+
+
+def _on_before_flush(session: Any, flush_context: Any, instances: Any) -> None:
+    """Track the currently flushing session (S3-A-03)."""
+    _current_flushing_session.set(session)
+
+
+def _on_after_flush(session: Any, flush_context: Any) -> None:
+    """Clear the currently flushing session (S3-A-03)."""
+    _current_flushing_session.set(None)
+
+
 def _before_cursor_execute(
     conn: Any,
     cursor: Any,
@@ -326,7 +389,66 @@ def _before_cursor_execute(
 
         app_root_str = os.environ.get("WRITESKEW_APP_ROOT")
         app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
-        call_site = _find_call_site(app_root)
+        call_site = None
+
+        flushing_sess = _current_flushing_session.get()
+        if flushing_sess is not None:
+            table = tables[0] if tables else ""
+            if kind == "update":
+                matching_objs = [
+                    obj
+                    for obj in getattr(flushing_sess, "dirty", ())
+                    if getattr(getattr(obj, "__table__", None), "name", "").lower() == table.lower()
+                ]
+                target_obj = None
+                if len(matching_objs) == 1:
+                    target_obj = matching_objs[0]
+                elif len(matching_objs) > 1:
+                    param_vals = set()
+                    if hasattr(context, "compiled_parameters") and context.compiled_parameters:
+                        for pdict in context.compiled_parameters:
+                            if isinstance(pdict, dict):
+                                param_vals.update(pdict.values())
+                    for obj in matching_objs:
+                        try:
+                            from sqlalchemy import inspect
+
+                            state = inspect(obj)
+                            if state.identity and any(val in param_vals for val in state.identity):
+                                target_obj = obj
+                                break
+                        except Exception:
+                            pass
+                    if target_obj is None:
+                        target_obj = matching_objs[0]
+
+                if target_obj is not None:
+                    try:
+                        from sqlalchemy import inspect
+
+                        state = inspect(target_obj)
+                        obj_sites = _attr_sites.get(target_obj, {})
+                        for a in state.attrs:
+                            if a.history.has_changes() and a.key in obj_sites:
+                                call_site = obj_sites[a.key]
+                                break
+                    except Exception:
+                        pass
+
+            elif kind == "insert":
+                matching_objs = [
+                    obj
+                    for obj in getattr(flushing_sess, "new", ())
+                    if getattr(getattr(obj, "__table__", None), "name", "").lower() == table.lower()
+                ]
+                for obj in matching_objs:
+                    site = _add_sites.get(obj)
+                    if site is not None:
+                        call_site = site
+                        break
+
+        if call_site is None:
+            call_site = _find_call_site(app_root)
 
         event_data = {
             "ts_ns": ts_ns,
@@ -453,10 +575,21 @@ def install() -> None:
 
     try:
         from sqlalchemy import event
-        from sqlalchemy.orm import Session
+        from sqlalchemy.orm import Mapper, Session, configure_mappers
 
         if not event.contains(Session, "do_orm_execute", _on_do_orm_execute):
             event.listen(Session, "do_orm_execute", _on_do_orm_execute)
+        if not event.contains(Mapper, "mapper_configured", _on_mapper_configured):
+            event.listen(Mapper, "mapper_configured", _on_mapper_configured)
+        if not event.contains(Session, "before_attach", _on_before_attach):
+            event.listen(Session, "before_attach", _on_before_attach)
+        if not event.contains(Session, "before_flush", _on_before_flush):
+            event.listen(Session, "before_flush", _on_before_flush)
+        if not event.contains(Session, "after_flush", _on_after_flush):
+            event.listen(Session, "after_flush", _on_after_flush)
+
+        with contextlib.suppress(Exception):
+            configure_mappers()
     except (ImportError, AttributeError):
         pass
 
@@ -482,14 +615,25 @@ def uninstall() -> None:
 
     try:
         from sqlalchemy import event
-        from sqlalchemy.orm import Session
+        from sqlalchemy.orm import Mapper, Session
 
         if event.contains(Session, "do_orm_execute", _on_do_orm_execute):
             event.remove(Session, "do_orm_execute", _on_do_orm_execute)
+        if event.contains(Mapper, "mapper_configured", _on_mapper_configured):
+            event.remove(Mapper, "mapper_configured", _on_mapper_configured)
+        if event.contains(Session, "before_attach", _on_before_attach):
+            event.remove(Session, "before_attach", _on_before_attach)
+        if event.contains(Session, "before_flush", _on_before_flush):
+            event.remove(Session, "before_flush", _on_before_flush)
+        if event.contains(Session, "after_flush", _on_after_flush):
+            event.remove(Session, "after_flush", _on_after_flush)
     except Exception:
         pass
 
     _current_orm_call_site.set(None)
+    _current_flushing_session.set(None)
+    _attr_sites.clear()
+    _add_sites.clear()
 
     if _orig_starlette_call is not None:
         try:

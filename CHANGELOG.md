@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-A-03: Point flushed ORM write sites to attribute mutation lines and add() calls (day 1 of 2) (src/writeskew/agent/hook.py, tests/agent/).
 - S3-D-01: Public test helpers (`one_at_a_time`, `burst`, `same_result`) in `writeskew.testing`, the `pytest11` session sandbox plugin (`writeskew.pytest_plugin`), and the pytest regression test generator (`writeskew.output.testgen`) (FR-24).
 - S3-B-03: Real concurrency measurement via in-app hook request start/end trace lines, sweep line interval overlap, burst measurement in doctor with candidate route discovery, and workers demotion to informational (src/writeskew/agent/hook.py, src/writeskew/sandbox/doctor.py).
 - S3-B-02: RaceBench app 2: async couponshop with coupon limit overrun, payment retry duplication with payment stub, and points lost update in a service module, clean twin, bugs.yaml, and burst check (racebench/apps/couponshop/).

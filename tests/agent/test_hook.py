@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 from writeskew.agent import hook
 from writeskew.core.models import SqlEvent, SqlKind
@@ -346,6 +347,7 @@ def test_subprocess_sitecustomize_auto_import(tmp_path: Path) -> None:
     script.write_text(
         """
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 engine = create_engine("sqlite:///:memory:")
 with engine.connect() as conn:
@@ -418,3 +420,191 @@ def test_on_begin_handles_exception(
 
     captured = capsys.readouterr()
     assert "writeskew hook error on begin: simulated id failure" in captured.err
+
+
+def test_bookshop_checkout_write_site_line_29(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC (S3-A-03): Bookshop write site app/checkout.py:29; signup insert points at add()."""
+    import sys
+
+    trace_dir = tmp_path / "traces"
+    app_root = Path("racebench/apps/bookshop/planted").resolve()
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(app_root))
+    monkeypatch.setenv("WRITESKEW_REQUEST_ID", "req-checkout-1")
+    hook.install()
+
+    # Import bookshop app modules
+    sys_path_orig = list(sys.path)
+    try:
+        sys.path.insert(0, str(app_root))
+        for mod in list(sys.modules.keys()):
+            if mod == "app" or mod.startswith("app."):
+                del sys.modules[mod]
+
+        from app.checkout import CheckoutIn, checkout
+        from app.db import Base
+        from app.models import Book, User
+
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+        SessionLocal = sessionmaker(bind=engine)
+        db = SessionLocal()
+
+        book = Book(id=1, title="Concurrency in Python", price_paise=1000, stock=10)
+        db.add(book)
+        user = User(id=1, name="Alice", email="alice@example.com")
+        db.add(user)
+        db.commit()
+
+        # Run checkout
+        checkout(body=CheckoutIn(book_id=1, qty=1), user_id=1, db=db)
+
+        pid = os.getpid()
+        trace_file = trace_dir / f"{pid}.jsonl"
+        assert trace_file.exists()
+
+        lines = [
+            json.loads(line)
+            for line in trace_file.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        events = [SqlEvent.model_validate(line) for line in lines]
+
+        # Find the UPDATE on books
+        update_events = [e for e in events if e.kind == SqlKind.UPDATE and "books" in e.tables]
+        assert len(update_events) == 1
+        upd = update_events[0]
+        assert upd.call_site is not None
+        assert upd.call_site.file == "app/checkout.py"
+        assert upd.call_site.line == 29
+        assert upd.call_site.function == "checkout"
+
+        # Find the INSERT on orders (flushed at commit, points to add() at line 36)
+        insert_orders = [e for e in events if e.kind == SqlKind.INSERT and "orders" in e.tables]
+        assert len(insert_orders) == 1
+        ins = insert_orders[0]
+        assert ins.call_site is not None
+        assert ins.call_site.file == "app/checkout.py"
+        assert ins.call_site.line == 36
+        assert ins.call_site.function == "checkout"
+    finally:
+        sys.path = sys_path_orig
+        for mod in list(sys.modules.keys()):
+            if mod == "app" or mod.startswith("app."):
+                del sys.modules[mod]
+
+
+def test_core_statements_keep_execute_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC (S3-A-03): Core (non-ORM) statements keep their execute line."""
+    trace_dir = tmp_path / "traces"
+    app_root = tmp_path / "app"
+    app_root.mkdir(parents=True)
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(app_root))
+    hook.install()
+
+    code = """
+from sqlalchemy import text
+
+def run_core_query(engine):
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 100"))  # line 7
+        conn.execute(text("UPDATE items SET stock = 5 WHERE id = 1"))  # line 8
+        conn.commit()  # line 9
+"""
+    svc_file = app_root / "svc.py"
+    svc_file.write_text(code.strip() + "\n", encoding="utf-8")
+
+    import sys
+
+    sys.path.insert(0, str(app_root))
+    try:
+        import svc  # type: ignore
+
+        engine = create_engine("sqlite:///:memory:")
+        with engine.begin() as conn:
+            conn.execute(text("CREATE TABLE items (id INT, stock INT)"))
+            conn.execute(text("INSERT INTO items VALUES (1, 10)"))
+
+        svc.run_core_query(engine)
+
+        pid = os.getpid()
+        trace_file = trace_dir / f"{pid}.jsonl"
+        lines = [
+            json.loads(line)
+            for line in trace_file.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        events = [SqlEvent.model_validate(line) for line in lines]
+        updates = [e for e in events if e.kind == SqlKind.UPDATE and "items" in e.tables]
+        assert len(updates) == 1
+        assert updates[0].call_site is not None
+        assert updates[0].call_site.file == "svc.py"
+        assert updates[0].call_site.line == 6  # execute line, not commit line 7
+    finally:
+        sys.path.pop(0)
+        if "svc" in sys.modules:
+            del sys.modules["svc"]
+
+
+def test_orm_signup_add_points_at_add_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC (S3-A-03): Signup insert via session.add() points at its add() line."""
+    trace_dir = tmp_path / "traces"
+    app_root = tmp_path / "app"
+    app_root.mkdir(parents=True)
+    monkeypatch.setenv("WRITESKEW_TRACE_DIR", str(trace_dir))
+    monkeypatch.setenv("WRITESKEW_APP_ROOT", str(app_root))
+    hook.install()
+
+    code = """
+from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+Base = declarative_base()
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String)
+
+def register_user(db, email):
+    user = User(email=email)
+    db.add(user)  # line 15
+    db.commit()   # line 16
+    return user
+"""
+    svc_file = app_root / "auth.py"
+    svc_file.write_text(code.strip() + "\n", encoding="utf-8")
+
+    import sys
+
+    sys.path.insert(0, str(app_root))
+    try:
+        import auth  # type: ignore
+
+        engine = create_engine("sqlite:///:memory:")
+        auth.Base.metadata.create_all(engine)
+        SessionLocal = sessionmaker(bind=engine)
+        db = SessionLocal()
+
+        auth.register_user(db, "bob@example.com")
+
+        pid = os.getpid()
+        trace_file = trace_dir / f"{pid}.jsonl"
+        lines = [
+            json.loads(line)
+            for line in trace_file.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        events = [SqlEvent.model_validate(line) for line in lines]
+        inserts = [e for e in events if e.kind == SqlKind.INSERT and "users" in e.tables]
+        assert len(inserts) == 1
+        assert inserts[0].call_site is not None
+        assert inserts[0].call_site.file == "auth.py"
+        assert inserts[0].call_site.line == 13  # line of db.add(user)
+    finally:
+        sys.path.pop(0)
+        if "auth" in sys.modules:
+            del sys.modules["auth"]
