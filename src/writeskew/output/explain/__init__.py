@@ -86,6 +86,20 @@ def placeholders(finding: Finding) -> dict[str, str]:
             values["metric_table"] = parts[0]
             if len(parts) == 3 and parts[2] in {"sum", "dupes"}:
                 values["metric_column"] = parts[1]
+        if "metric_column" not in values:
+            read_sql = finding.read_sql or ""
+            for other in finding.differences:
+                other_parts = other.metric.split(".")
+                if (
+                    len(other_parts) == 3
+                    and other_parts[0] not in _NOT_TABLES
+                    and other_parts[2] in {"sum", "dupes"}
+                ):
+                    if "metric_table" not in values:
+                        values["metric_table"] = other_parts[0]
+                    if "metric_column" not in values or (read_sql and other_parts[1] in read_sql):
+                        values["metric_table"] = other_parts[0]
+                        values["metric_column"] = other_parts[1]
     return {key: str(value) for key, value in values.items()}
 
 

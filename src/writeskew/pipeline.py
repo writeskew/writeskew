@@ -253,11 +253,14 @@ def _check(
 
     worst_burst_idx = 1
     worst_run = None
-    for idx, r in enumerate(shown.runs, start=1):
-        if r.kind == RunKind.BURST and r.state == shown.worst:
-            worst_burst_idx = idx
-            worst_run = r
-            break
+    burst_idx = 0
+    for r in shown.runs:
+        if r.kind == RunKind.BURST:
+            burst_idx += 1
+            if r.state == shown.worst:
+                worst_burst_idx = burst_idx
+                worst_run = r
+                break
 
     timeline = build_timeline(
         trace_dir=sandbox.trace_dir,

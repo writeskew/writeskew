@@ -144,3 +144,24 @@ def test_lists_print_as_comma_separated_values() -> None:
 def test_templates_ship_inside_the_package() -> None:
     names = {p.name for p in Path(explain.__file__).parent.glob("*.md")}
     assert {f"{c.value}.md" for c in BugClass} <= names
+
+
+def test_duplicate_creation_finds_column_when_count_diff_is_first() -> None:
+    finding = WS001.model_copy(
+        update={
+            "id": "WS-002",
+            "route": "POST /signup",
+            "bug_class": BugClass.DUPLICATE_CREATION,
+            "boundary": [],
+            "read_sql": "SELECT id FROM users WHERE email = %(email)s",
+            "write_sql": "INSERT INTO users (name, email) VALUES (%(name)s, %(email)s)",
+            "differences": [
+                Difference(metric="users.count", serial=51, burst=53),
+                Difference(metric="users.name.dupes", serial=0, burst=2),
+                Difference(metric="users.email.dupes", serial=0, burst=2),
+            ],
+        }
+    )
+    text = explain.explanation(finding)
+    assert "`users.count` ends at 53, not 51" in text
+    assert "`users.email`" in explain.render(finding)["fix"]
