@@ -1,0 +1,25 @@
+# The app's own Compose file, written the way a normal FastAPI repo would have it.
+# writeskew never edits this file; it layers sandbox/compose.writeskew.yml on top.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: couponshop
+      POSTGRES_PASSWORD: couponshop
+      POSTGRES_DB: couponshop
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U couponshop -d couponshop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://couponshop:couponshop@db:5432/couponshop
+      WEB_CONCURRENCY: "4"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
