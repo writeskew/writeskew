@@ -51,6 +51,23 @@ uv run python racebench/apps/bookshop/burst_check.py planted
 uv run python racebench/apps/bookshop/burst_check.py clean
 ```
 
+## Couponshop (`apps/couponshop`)
+
+A fully async FastAPI + SQLAlchemy 2 (`asyncpg`) app featuring different code shapes and the retry duplication bug class. No auth required.
+
+- `POST /coupons/redeem`: **limit overrun**. Reads `coupons.used` boolean flag. Planted twin reads without locking, creates a redemption row, and updates `used = true` in separate statements. Clean twin performs an atomic conditional update (`UPDATE coupons SET used = true WHERE code = :c AND used = false`) and only creates a redemption if 1 row was changed.
+- `POST /payments`: **retry duplication**. Takes an `Idempotency-Key` header. Planted twin checks if the key exists via `SELECT`; if absent, it calls the payment provider stub (`https://api.stripe.com/v1/charges` via `httpx.AsyncClient`), then inserts the key. Clean twin inserts the key first with `INSERT ... ON CONFLICT (key) DO NOTHING`; only the winning request proceeds to charge the provider stub, preventing retry duplication.
+- `POST /points/add`: **lost update**. Route contains no SQL and delegates to service layer (`app/services/points.py`). Planted twin reads `accounts.points`, computes the sum in Python, and updates `points = new`. Clean twin uses an atomic SQL expression (`UPDATE accounts SET points = points + :p WHERE id = 1 RETURNING points`).
+
+### Running the burst check
+
+Prove that planted bugs reproduce and clean twins stay clean with `burst_check.py`:
+
+```bash
+uv run python racebench/apps/couponshop/burst_check.py planted
+uv run python racebench/apps/couponshop/burst_check.py clean
+```
+
 ## The held-out set
 
 The held-out apps live in a **private** repo (`writeskew/racebench-heldout`), written by Pawan only (S2-B-04, S4-B-03). Tejas and Rafi tune detection, so they must not open it before the S5 measurement (S5-B-01). Rafi is an org owner and can technically see it: don't.

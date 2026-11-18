@@ -30,7 +30,7 @@ Rules (product decisions, S1-D-01):
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
@@ -52,7 +52,14 @@ from writeskew.core.models import (
     SeedPlan,
     Target,
 )
-from writeskew.oracle.evidence import IMPACT, TargetResult, detection_policy, level, run_target
+from writeskew.oracle.evidence import (
+    IMPACT,
+    TargetResult,
+    detection_policy,
+    format_mode_rates,
+    level,
+    run_target,
+)
 from writeskew.oracle.timeline import build_timeline
 from writeskew.output.explain import explanation
 from writeskew.output.headline import headline
@@ -80,12 +87,16 @@ def scan(
     sandbox_factory: SandboxFactory,
     executor: Executor,
     oracle: Oracle,
+    *,
+    routes: Sequence[str] = (),
 ) -> ScanReport:
     """The whole scan in one process: start the sandbox, scan, and always stop it."""
     sandbox = sandbox_factory(app_dir, config)
     try:
         sandbox.up()
-        return scan_inside(sandbox, config, discovery, executor, oracle, app=app_info(app_dir))
+        return scan_inside(
+            sandbox, config, discovery, executor, oracle, app=app_info(app_dir), routes=routes
+        )
     finally:
         sandbox.down()
 
@@ -98,28 +109,34 @@ def scan_inside(
     oracle: Oracle,
     *,
     app: AppInfo,
+    routes: Sequence[str] = (),
 ) -> ScanReport:
     """Every step that needs the running app. The caller starts and stops the sandbox."""
     check_config(config)
     started_at = datetime.now(UTC)
     clock = time.monotonic()
-    routes = discovery.routes(sandbox)
+    all_routes = discovery.routes(sandbox)
+    selected_routes = _select_routes(all_routes, routes) if routes else all_routes
     sandbox.snapshot()  # the app's own data, so that the dry run's writes can be undone
-    traces = discovery.dry_run(sandbox, routes)
+    traces = discovery.dry_run(sandbox, selected_routes)
     sandbox.restore()
-    targets = discovery.targets(traces, routes)
+    targets = discovery.targets(traces, selected_routes)
+    if routes:
+        allowed_keys = {r.key for r in selected_routes}
+        targets = [t for t in targets if t.route.key in allowed_keys]
 
-    position = {route.key: i for i, route in enumerate(routes)}
+    position = {route.key: i for i, route in enumerate(all_routes)}
     trace_of = {trace.route: trace for trace in traces}
     findings: list[Finding] = []
     passed: list[str] = []
     nondeterministic: list[str] = []
     skipped: dict[str, str] = {}
-    for r in routes:
+    selected_keys = {r.key for r in selected_routes}
+    for r in selected_routes:
         if getattr(r, "skip_reason", None):
             skipped[r.key] = r.skip_reason
     for t in traces:
-        if t.route not in skipped:
+        if t.route in selected_keys and t.route not in skipped:
             reason = getattr(t, "skip_reason", None)
             if not reason and t.status_code >= 400:
                 from writeskew.discovery.dryrun import skip_reason_for_status
@@ -153,14 +170,30 @@ def scan_inside(
         app=app,
         started_at=started_at,
         duration_s=round(time.monotonic() - clock, 3),
-        routes_total=len(routes),
-        routes_changing_data=sum(1 for route in routes if route.changes_data),
+        routes_total=len(all_routes),
+        routes_changing_data=sum(1 for route in all_routes if route.changes_data),
         targets=len(targets),
         findings=findings,
         passed=passed,
         nondeterministic=nondeterministic,
         skipped=skipped,
     )
+
+
+def _select_routes(all_routes: Sequence[Route], specs: Sequence[str]) -> list[Route]:
+    """Match `--route` selectors (either `'METHOD /path'` or `'/path'`) against mapped routes."""
+    matched: set[str] = set()
+    for raw in specs:
+        cleaned = " ".join(raw.strip().split())
+        if " " in cleaned:
+            hits = [r for r in all_routes if r.key.upper() == cleaned.upper()]
+        else:
+            hits = [r for r in all_routes if r.path == cleaned]
+        if not hits:
+            available = ", ".join(r.key for r in all_routes)
+            raise ValueError(f"unknown route {raw!r}; available routes: {available}")
+        matched.update(r.key for r in hits)
+    return [r for r in all_routes if r.key in matched]
 
 
 class Verdict(Enum):
@@ -190,7 +223,9 @@ def _check(
         copies = _copies(
             sandbox, target.route, scan_config.burst_size, mode, bug_class=target.likely_class
         )
-        result = run_target(sandbox, executor, copies, detection_policy(scan_config))
+        result = run_target(
+            sandbox, executor, copies, detection_policy(scan_config, warm_up=not tried)
+        )
         sandbox.restore()  # back to the seeded data, so that the next seed starts clean
         if result.nondeterministic:
             return Verdict.NONDETERMINISTIC
@@ -251,10 +286,14 @@ def _check(
         timeline=timeline,
         headline=headline(plan.boundaries, shown.runs[-1].n, differences),
     )
+    mode_note = format_mode_rates([(m, r.rate) for m, _, r in tried])
     try:
-        return finding.model_copy(update={"explanation": explanation(finding)})
+        text = explanation(finding)
     except ValueError:
-        return finding
+        text = ""
+    if mode_note:
+        text = f"{text} {mode_note}".strip()
+    return finding.model_copy(update={"explanation": text}) if text else finding
 
 
 def _seed(

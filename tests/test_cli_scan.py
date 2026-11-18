@@ -105,14 +105,23 @@ def test_scan_without_a_compose_file_says_so_and_starts_nothing(tmp_path: Path) 
     assert "docker-compose.yml" in result.output
 
 
-@pytest.mark.parametrize(("flag", "task"), [("--route", "S3-C-02"), ("--changed", "S4-A-90")])
+@pytest.mark.parametrize(("flag", "task"), [("--changed", "S4-A-90")])
 def test_scan_flags_that_are_not_built_name_their_task(
     tmp_path: Path, flag: str, task: str
 ) -> None:
-    args = ["scan", str(tmp_path), flag] + (["POST /checkout"] if flag == "--route" else [])
-    result = runner.invoke(app, args)
+    result = runner.invoke(app, ["scan", str(tmp_path), flag])
     assert result.exit_code == NOT_BUILT
     assert task in result.output
+
+
+def test_scan_route_option_is_written_to_scan_input_and_exits_with_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", lambda d, c: HostSandbox(d))
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path)), "--route", "POST /checkout"])
+    assert result.exit_code == 1
+    handed = ScanInput.model_validate_json((tmp_path / ".writeskew" / SCAN_INPUT).read_text())
+    assert handed.routes == ["POST /checkout"]
 
 
 def test_a_burst_of_one_copy_is_refused() -> None:

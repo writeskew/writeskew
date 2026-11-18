@@ -29,6 +29,7 @@ from writeskew.core.models import (
     Difference,
     EvidenceLevel,
     HttpRequest,
+    IdentityMode,
     NormalizedState,
     Rate,
     Run,
@@ -60,14 +61,23 @@ class TargetResult(NamedTuple):
     nondeterministic: bool = False  # the serial runs differed, so no burst was sent
 
 
-def detection_policy(scan: ScanSection) -> BurstPolicy:
+def detection_policy(scan: ScanSection, *, warm_up: bool = True) -> BurstPolicy:
     """The ADR-0003 detection policy for a `[scan]` section."""
     full_rate = "bursts" in scan.model_fields_set
     return BurstPolicy(
         max_bursts=scan.bursts,
         stop_at=None if full_rate else REPRODUCED_AT,
+        warm_up_rounds=3 if warm_up else 0,
         warm_up_copies=scan.impact_size,
     )
+
+
+def format_mode_rates(rates: Sequence[tuple[IdentityMode, Rate]]) -> str:
+    """Per-mode detection rates note when more than one identity mode was tried (S3-C-02)."""
+    if len(rates) < 2:
+        return ""
+    parts = ", ".join(f"{mode.value} {rate}" for mode, rate in rates)
+    return f"Rates by identity mode: {parts}."
 
 
 def run_target(

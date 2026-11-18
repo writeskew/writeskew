@@ -1,0 +1,3 @@
+.writeskew/
+__pycache__/
+*.pyc
