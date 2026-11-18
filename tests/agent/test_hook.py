@@ -191,8 +191,8 @@ def create_app(engine):
         ev = SqlEvent.model_validate(raw)
         events.append(ev)
 
-    # Find events by request_id
-    sync_events = [e for e in events if e.request_id == "req-sync-100"]
+    # Find events by request_id (filter out non-SQL lifecycle markers like -- request start/end)
+    sync_events = [e for e in events if e.request_id == "req-sync-100" and e.kind != SqlKind.OTHER]
     assert len(sync_events) == 2
     assert sync_events[0].kind == SqlKind.SELECT
     assert sync_events[1].kind == SqlKind.UPDATE
@@ -203,7 +203,9 @@ def create_app(engine):
         assert "sqlalchemy" not in ev.call_site.file
         assert "hook" not in ev.call_site.file
 
-    async_events = [e for e in events if e.request_id == "req-async-200"]
+    async_events = [
+        e for e in events if e.request_id == "req-async-200" and e.kind != SqlKind.OTHER
+    ]
     assert len(async_events) == 2
     assert async_events[0].kind == SqlKind.SELECT
     assert async_events[1].kind == SqlKind.UPDATE
