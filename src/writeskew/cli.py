@@ -10,6 +10,7 @@ import os
 import sys
 import tomllib
 import webbrowser
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
@@ -37,6 +38,7 @@ SCAN_INPUT = "scan-input.json"  # host -> driver: the config and the app's name
 class ScanInput(BaseModel):
     config: Config
     app: AppInfo
+    routes: list[str] = []
 
 
 class InnerScanError(RuntimeError):
@@ -102,8 +104,6 @@ def scan(
     bursts: int | None = typer.Option(None, "--bursts", help="Bursts per target"),
 ) -> None:
     """Find, prove and report race bugs."""
-    if route:
-        _todo("scan --route", "S3-C-02")
     if changed:
         _todo("scan --changed", "S4-A-90")
     app_dir = path.resolve()
@@ -120,7 +120,7 @@ def scan(
     from writeskew.sandbox import DockerSandbox
 
     try:
-        report = scan_on_host(app_dir, config, DockerSandbox(app_dir, config))
+        report = scan_on_host(app_dir, config, DockerSandbox(app_dir, config), routes=route)
     except InnerScanError as err:
         typer.secho(f"writeskew scan: {err}", fg="red", err=True)
         raise typer.Exit(err.exit_code) from None
@@ -143,7 +143,13 @@ def with_overrides(config: Config, *, burst_size: int | None, bursts: int | None
     return config.model_copy(update={"scan": scan_section})
 
 
-def scan_on_host(app_dir: Path, config: Config, sandbox: DockerSandbox) -> ScanReport:
+def scan_on_host(
+    app_dir: Path,
+    config: Config,
+    sandbox: DockerSandbox,
+    *,
+    routes: Sequence[str] = (),
+) -> ScanReport:
     """The host half: up, hand off, run `writeskew _inner` in the driver, read, always down."""
     from writeskew.sandbox.driver import write_handoff
 
@@ -151,7 +157,8 @@ def scan_on_host(app_dir: Path, config: Config, sandbox: DockerSandbox) -> ScanR
     try:
         sandbox.up()
         write_handoff(sandbox)
-        handed = ScanInput(config=config, app=app_info(app_dir))
+        extra = {"routes": list(routes)} if routes else {}
+        handed = ScanInput(config=config, app=app_info(app_dir), **extra)
         # Only the fields that were set: in the driver, an unset `bursts` must stay unset,
         # or detection would run every burst instead of stopping (ADR-0003).
         text = handed.model_dump_json(indent=2, exclude_unset=True)
@@ -192,6 +199,7 @@ def inner(
             SocketExecutor(oracle.normalize),
             oracle,
             app=handed.app,
+            routes=handed.routes,
         )
     json_report.write(report, out)
 
