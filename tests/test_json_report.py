@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from writeskew.core.models import AppInfo, ScanReport
-from writeskew.output.json_report import FINDINGS_FILE, read, write
+from writeskew.output.json_report import FINDINGS_FILE, SCHEMA_FILE, read, render_schema, write
 
 FIXTURE = Path(__file__).parent / "fixtures" / "scan_report_bookshop.json"
 REPORT = ScanReport.model_validate_json(FIXTURE.read_text(encoding="utf-8"))
@@ -26,3 +27,11 @@ def test_the_file_is_utf8_whatever_the_host_locale(tmp_path: Path) -> None:
     report = REPORT.model_copy(update={"app": AppInfo(name="bücher", stack="FastAPI")})
     raw = write(report, tmp_path).read_bytes()
     assert ScanReport.model_validate_json(raw.decode("utf-8")).app.name == "bücher"
+
+
+def test_published_schema_matches_scan_report_model_json_schema() -> None:
+    schema_path = Path(__file__).resolve().parents[1] / "docs" / SCHEMA_FILE
+    assert schema_path.exists(), f"Missing {schema_path}; run write_schema()"
+    text = schema_path.read_text(encoding="utf-8")
+    assert text == render_schema()
+    assert json.loads(text) == ScanReport.model_json_schema()

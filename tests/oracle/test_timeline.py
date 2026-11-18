@@ -296,3 +296,334 @@ def test_monotonic_clock_explanation_in_docstring() -> None:
     """Verify that timeline module explains cross-process monotonic clock comparability."""
     doc = timeline.__doc__ or ""
     assert "CLOCK_MONOTONIC" in doc or "monotonic clock" in doc.lower()
+
+
+def test_build_timeline_isolates_latest_request_execution_and_ignores_lifecycle_markers() -> None:
+    """When b1-c0/b1-c1 repeat across targets, only the latest target's burst is plotted."""
+    prior_events = [
+        SqlEvent(
+            ts_ns=1_000_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="-- request start",
+        ),
+        SqlEvent(
+            ts_ns=1_000_100_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM old_table",
+            tables=["old_table"],
+        ),
+        SqlEvent(
+            ts_ns=1_000_500_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+        SqlEvent(
+            ts_ns=1_000_600_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="-- request end",
+        ),
+        SqlEvent(
+            ts_ns=1_000_200_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM old_table",
+            tables=["old_table"],
+        ),
+        SqlEvent(
+            ts_ns=1_000_700_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+    ]
+    latest_events = [
+        SqlEvent(
+            ts_ns=2_000_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.OTHER,
+            statement="-- request start",
+        ),
+        SqlEvent(
+            ts_ns=2_000_100_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=2_000_300_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=2,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=2_001_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = 0",
+            tables=["books"],
+            call_site=WRITE_SITE,
+        ),
+        SqlEvent(
+            ts_ns=2_001_200_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=2,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = 0",
+            tables=["books"],
+            call_site=WRITE_SITE,
+        ),
+        SqlEvent(
+            ts_ns=2_001_500_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+        SqlEvent(
+            ts_ns=2_001_600_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.OTHER,
+            statement="-- request end",
+        ),
+        SqlEvent(
+            ts_ns=2_001_700_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=2,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+    ]
+
+    tl = build_timeline(
+        worst_burst_id=1,
+        statuses=[201, 201],
+        target=CHECKOUT_TARGET,
+        boundary=BOOK_BOUNDARY,
+        events=[*prior_events, *latest_events],
+    )
+    assert len(tl) == 8
+    assert tl[0].t_ms == 0.0
+    assert [e.action for e in tl] == [
+        "read",
+        "read",
+        "write",
+        "write",
+        "commit",
+        "commit",
+        "response",
+        "response",
+    ]
+    assert tl[4].t_ms == 1.4
+    assert tl[5].t_ms == 1.6
+    assert all(ev.detail != "-- request end" for ev in tl)
+
+
+def test_build_timeline_steps_back_to_detection_wave_when_impact_wave_has_one_writer() -> None:
+    """When a later impact burst misses (only 1 writer), use the earlier detection wave."""
+    detection_events = [
+        SqlEvent(
+            ts_ns=1_000_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="-- request start",
+        ),
+        SqlEvent(
+            ts_ns=1_000_100_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_000_200_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_001_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = 0",
+            tables=["books"],
+            call_site=WRITE_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_001_200_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = 0",
+            tables=["books"],
+            call_site=WRITE_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_001_500_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+        SqlEvent(
+            ts_ns=1_001_700_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+    ]
+    # Later missed impact wave (+300 ms): c0/c1 returned 409 (no write), only c15 wrote.
+    impact_events = [
+        SqlEvent(
+            ts_ns=1_300_000_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.OTHER,
+            statement="-- request start",
+        ),
+        SqlEvent(
+            ts_ns=1_300_100_000,
+            pid=1,
+            request_id="b1-c0",
+            connection_id=1,
+            txn_seq=2,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_300_150_000,
+            pid=2,
+            request_id="b1-c1",
+            connection_id=2,
+            txn_seq=2,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_300_500_000,
+            pid=3,
+            request_id="b1-c15",
+            connection_id=3,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books",
+            tables=["books"],
+            call_site=READ_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_301_000_000,
+            pid=3,
+            request_id="b1-c15",
+            connection_id=3,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = 0",
+            tables=["books"],
+            call_site=WRITE_SITE,
+        ),
+        SqlEvent(
+            ts_ns=1_301_300_000,
+            pid=3,
+            request_id="b1-c15",
+            connection_id=3,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="COMMIT",
+        ),
+    ]
+
+    tl = build_timeline(
+        worst_burst_id=1,
+        statuses=[201, 201],
+        target=CHECKOUT_TARGET,
+        boundary=BOOK_BOUNDARY,
+        events=[*detection_events, *impact_events],
+    )
+    assert [e.action for e in tl] == [
+        "read",
+        "read",
+        "write",
+        "write",
+        "commit",
+        "commit",
+        "response",
+        "response",
+    ]
+    assert tl[0].t_ms == 0.0
+    assert tl[1].t_ms == 0.1
+    assert tl[4].t_ms == 1.4
+    assert tl[5].t_ms == 1.6

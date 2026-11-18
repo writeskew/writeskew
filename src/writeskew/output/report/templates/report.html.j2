@@ -160,10 +160,23 @@
       </figure>
 {%- endmacro -%}
 {%- macro fixes(f) -%}
-  {%- set col = (f.boundary[0].set|list|first) if f.boundary and f.boundary[0].set else 'value' -%}
-  {%- set parts = f.differences[0].metric.split('.') if f.differences else [] -%}
-  {%- set metric_table = parts[0] if parts|length > 1 and parts[0] not in ['response', 'stub'] else 'the table' -%}
-  {%- set metric_column = parts[1] if parts|length == 3 and parts[0] not in ['response', 'stub'] else 'the column' -%}
+  {%- set mns = namespace(table='the table', column='the column', write_col=none) -%}
+  {%- for d in f.differences -%}
+    {%- set p = d.metric.split('.') -%}
+    {%- if p|length > 1 and p[0] not in ['response', 'stub'] -%}
+      {%- if mns.table == 'the table' -%}{%- set mns.table = p[0] -%}{%- endif -%}
+      {%- if p|length == 3 and (mns.column == 'the column' or (f.read_sql and p[1] in f.read_sql)) -%}
+        {%- set mns.table = p[0] -%}
+        {%- set mns.column = p[1] -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- set metric_table = mns.table -%}
+  {%- set metric_column = mns.column -%}
+  {%- if f.write_sql and ' SET ' in f.write_sql -%}
+    {%- set mns.write_col = f.write_sql.split(' SET ', 1)[1].split('=', 1)[0].strip().split('.')[-1] -%}
+  {%- endif -%}
+  {%- set col = (f.boundary[0].set|list|first) if f.boundary and f.boundary[0].set else (mns.write_col or (metric_column if metric_column != 'the column' else 'value')) -%}
   {%- if f.bug_class == 'limit_overrun' %}
             <li>
               <p><strong>Lock the row when you read it.</strong> Add <code>FOR UPDATE</code> to the read{% if f.read_site %} at line {{ f.read_site.line }}{% endif %}. The next buyer then waits until the first one saves, and reads the new {{ col }}.</p>
@@ -176,6 +189,8 @@
               <p><strong>Or check the {{ col }} in the save itself.</strong> Change the save{% if f.write_site %} at line {{ f.write_site.line }}{% endif %} so it only lowers {{ col }} that is still there. If no row changed, the book is sold out.</p>
               {%- if f.write_sql and ' WHERE ' in f.write_sql and f.boundary %}
               <pre>UPDATE {{ f.boundary[0].table }} SET {{ col }} = {{ col }} - 1 WHERE {{ f.write_sql.split(' WHERE ', 1)[1] }} AND {{ col }} &gt;= 1</pre>
+              {%- elif f.write_sql and ' WHERE ' in f.write_sql and ' SET ' in f.write_sql %}
+              <pre>UPDATE {{ f.write_sql.split()[1] }} SET {{ col }} = true WHERE {{ f.write_sql.split(' WHERE ', 1)[1] }} AND {{ col }} = false</pre>
               {%- endif %}
               <p class="note">Then check <code>result.rowcount</code>: 0 means sold out.</p>
             </li>
@@ -190,7 +205,11 @@
             <li><p><strong>Save the idempotency key first.</strong> An idempotency key is an ID the client sends with a request, the same on every retry. Save it in a table with a unique constraint before any other work, so the second copy fails to save the key.</p><p class="note">Saving the key after the work does not help. Both copies finish the work before either one saves the key.</p></li>
   {%- endif -%}
 {%- endmacro -%}
-{%- set reproduced = report.findings|selectattr('level', 'eq', 'reproduced')|list|length -%}
+{%- set reproduced_findings = report.findings|selectattr('level', 'eq', 'reproduced')|list -%}
+{%- set suspected_findings = report.findings|selectattr('level', 'eq', 'suspected')|list -%}
+{%- set other_findings = report.findings|rejectattr('level', 'in', ['reproduced', 'suspected'])|list -%}
+{%- set ordered_findings = reproduced_findings + suspected_findings + other_findings -%}
+{%- set reproduced = reproduced_findings|length -%}
 {%- set races = reproduced ~ ' race' ~ ('' if reproduced == 1 else 's') ~ ' reproduced' -%}
 <!doctype html>
 <html lang="en">
@@ -1012,8 +1031,8 @@ footer {
     <path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="var(--on-solid)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
 </svg>
-{% if report.findings -%}
-<a class="skip" href="#{{ report.findings[0].id|lower }}">Skip to the finding</a>
+{% if ordered_findings -%}
+<a class="skip" href="#{{ ordered_findings[0].id|lower }}">Skip to the finding</a>
 {% endif -%}
 <div class="page">
 
@@ -1086,7 +1105,7 @@ footer {
           <tr><th scope="col">Finding</th><th scope="col">Route</th><th scope="col">What broke</th><th scope="col">Evidence</th><th scope="col">Where</th></tr>
         </thead>
         <tbody>
-          {%- for f in report.findings %}
+          {%- for f in ordered_findings %}
           <tr>
             <td data-th="Finding"><a href="#{{ f.id|lower }}">{{ f.id }}</a></td>
             <td data-th="Route" class="route">{{ f.route }}</td>
@@ -1102,9 +1121,21 @@ footer {
       {%- endif %}
     </section>
 
-    {%- for f in report.findings %}
+    {%- for f in ordered_findings %}
     {%- set prefix = f.id|lower %}
-    {%- set col = (f.boundary[0].set|list|first) if f.boundary and f.boundary[0].set else none %}
+    {%- set cns = namespace(col=(f.boundary[0].set|list|first) if f.boundary and f.boundary[0].set else none) %}
+    {%- if not cns.col and f.write_sql and ' SET ' in f.write_sql %}
+      {%- set cns.col = f.write_sql.split(' SET ', 1)[1].split('=', 1)[0].strip().split('.')[-1] %}
+    {%- endif %}
+    {%- if not cns.col %}
+      {%- for d in f.differences %}
+        {%- set dp = d.metric.split('.') %}
+        {%- if dp|length == 3 and dp[0] not in ['response', 'stub'] and (not cns.col or (f.read_sql and dp[1] in f.read_sql)) %}
+          {%- set cns.col = dp[1] %}
+        {%- endif %}
+      {%- endfor %}
+    {%- endif %}
+    {%- set col = cns.col %}
 
     <!-- 3. One finding: the case file -->
     <article class="finding" id="{{ prefix }}" aria-labelledby="{{ prefix }}-headline">
@@ -1266,8 +1297,8 @@ footer {
             <dl>
               {%- for b in f.boundary %}
               <div>
-                <dt>Limit</dt>
-                <dd>Row <code>{{ b.table }}</code> with <code>{% for key, value in b.where.items() %}{{ key }} = {{ value }}{{ ', ' if not loop.last }}{% endfor %}</code> set to <code>{% for key, value in b.set.items() %}{{ key }} = {{ value }}{{ ', ' if not loop.last }}{% endfor %}</code>. <span class="muted">{{ b.reason }}</span></dd>
+                <dt>{{ 'Limit' if b.set else 'Row' }}</dt>
+                <dd>Row <code>{{ b.table }}</code> with <code>{% for key, value in b.where.items() %}{{ key }} = {{ value }}{{ ', ' if not loop.last }}{% endfor %}</code>{% if b.set %} set to <code>{% for key, value in b.set.items() %}{{ key }} = {{ value }}{{ ', ' if not loop.last }}{% endfor %}</code>{% endif %}. <span class="muted">{{ b.reason }}</span></dd>
               </div>
               {%- endfor %}
               <div>
@@ -1331,6 +1362,15 @@ footer {
         {%- endif %}
         <p>A route that differs between two one-at-a-time runs (random values, clocks) is listed here and checked with fixed rules only.</p>
       </section>
+      {%- if report.skipped %}
+      <section class="other" aria-labelledby="h-skipped">
+        <h2 id="h-skipped">Skipped <span class="count">{{ report.skipped|length }}</span></h2>
+        {%- for route_key, reason in report.skipped.items() %}
+        <p class="empty"><span class="mono">{{ route_key }}</span>: {{ reason }}</p>
+        {%- endfor %}
+        <p>A route that could not be run in the dry run (missing auth, invalid input, or server error) is listed here with the reason.</p>
+      </section>
+      {%- endif %}
     </div>
     <section class="block key" aria-labelledby="h-key">
       <div class="block-head"><h2 id="h-key">What the evidence words mean</h2></div>

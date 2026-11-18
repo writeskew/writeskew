@@ -1,0 +1,493 @@
+{
+  "$defs": {
+    "AppInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "stack": {
+          "description": "e.g. 'FastAPI, SQLAlchemy 2, PostgreSQL 16'",
+          "title": "Stack",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "stack"
+      ],
+      "title": "AppInfo",
+      "type": "object"
+    },
+    "Boundary": {
+      "additionalProperties": false,
+      "description": "Put one checked value at its limit before every run (FR-10).",
+      "properties": {
+        "table": {
+          "title": "Table",
+          "type": "string"
+        },
+        "where": {
+          "additionalProperties": true,
+          "description": "Primary key columns, e.g. {'id': 7}",
+          "title": "Where",
+          "type": "object"
+        },
+        "set": {
+          "additionalProperties": true,
+          "description": "Columns to set, e.g. {'stock': 1}",
+          "title": "Set",
+          "type": "object"
+        },
+        "reason": {
+          "default": "",
+          "description": "Why this value, for the report",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table",
+        "where",
+        "set"
+      ],
+      "title": "Boundary",
+      "type": "object"
+    },
+    "BugClass": {
+      "enum": [
+        "limit_overrun",
+        "duplicate_creation",
+        "lost_update",
+        "retry_duplication"
+      ],
+      "title": "BugClass",
+      "type": "string"
+    },
+    "CallSite": {
+      "additionalProperties": false,
+      "description": "The nearest application stack frame for a SQL statement (FR-20).",
+      "properties": {
+        "file": {
+          "description": "Path relative to the app root, e.g. app/checkout.py",
+          "title": "File",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "function": {
+          "title": "Function",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "function"
+      ],
+      "title": "CallSite",
+      "type": "object"
+    },
+    "Difference": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "serial": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Serial"
+        },
+        "burst": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Burst"
+        }
+      },
+      "required": [
+        "metric",
+        "serial",
+        "burst"
+      ],
+      "title": "Difference",
+      "type": "object"
+    },
+    "EvidenceLevel": {
+      "enum": [
+        "reproduced",
+        "fix_verified",
+        "suspected"
+      ],
+      "title": "EvidenceLevel",
+      "type": "string"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "WS-001, WS-002, ...",
+          "pattern": "^WS-\\d{3,}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "route": {
+          "description": "Route.key",
+          "title": "Route",
+          "type": "string"
+        },
+        "bug_class": {
+          "$ref": "#/$defs/BugClass"
+        },
+        "level": {
+          "$ref": "#/$defs/EvidenceLevel"
+        },
+        "rate": {
+          "$ref": "#/$defs/Rate"
+        },
+        "n": {
+          "description": "Copies per burst",
+          "title": "N",
+          "type": "integer"
+        },
+        "smallest_n": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "FR-19 shrink result (stretch)",
+          "title": "Smallest N"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityMode"
+        },
+        "boundary": {
+          "items": {
+            "$ref": "#/$defs/Boundary"
+          },
+          "title": "Boundary",
+          "type": "array"
+        },
+        "serial": {
+          "$ref": "#/$defs/NormalizedState"
+        },
+        "worst_burst": {
+          "$ref": "#/$defs/NormalizedState"
+        },
+        "differences": {
+          "items": {
+            "$ref": "#/$defs/Difference"
+          },
+          "title": "Differences",
+          "type": "array"
+        },
+        "read_sql": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Read Sql"
+        },
+        "write_sql": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Write Sql"
+        },
+        "read_site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallSite"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "write_site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallSite"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/TimelineEvent"
+          },
+          "title": "Timeline",
+          "type": "array"
+        },
+        "headline": {
+          "description": "One line: '1 copy in stock, 20 buyers at once.'",
+          "title": "Headline",
+          "type": "string"
+        },
+        "explanation": {
+          "default": "",
+          "description": "FR-21 plain-language text (lane E copy)",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "test_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Generated pytest file (FR-24)",
+          "title": "Test Path"
+        }
+      },
+      "required": [
+        "id",
+        "route",
+        "bug_class",
+        "level",
+        "rate",
+        "n",
+        "identity",
+        "serial",
+        "worst_burst",
+        "differences",
+        "headline"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "IdentityMode": {
+      "enum": [
+        "same-user",
+        "many-users"
+      ],
+      "title": "IdentityMode",
+      "type": "string"
+    },
+    "NormalizedState": {
+      "additionalProperties": false,
+      "description": "The result of a run after normalization (FR-16).\n\nFlat metric names, so the compare list in generated tests reads naturally:\n  \"<table>.count\"            row count\n  \"<table>.<column>.sum\"     sum of a numeric column\n  \"<table>.<column>.dupes\"   number of duplicate values in a column\n  \"response.codes\"           sorted set of HTTP status codes\n  \"stub.<name>.calls\"        calls to a stubbed third party (FR-16, retry class)\nNot included on purpose: which request won, generated IDs, timestamps, row order.",
+      "properties": {
+        "metrics": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "title": "Metrics",
+          "type": "object"
+        }
+      },
+      "required": [
+        "metrics"
+      ],
+      "title": "NormalizedState",
+      "type": "object"
+    },
+    "Rate": {
+      "additionalProperties": false,
+      "properties": {
+        "violations": {
+          "title": "Violations",
+          "type": "integer"
+        },
+        "bursts": {
+          "title": "Bursts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "violations",
+        "bursts"
+      ],
+      "title": "Rate",
+      "type": "object"
+    },
+    "TimelineEvent": {
+      "additionalProperties": false,
+      "description": "One step of the plain-language timeline (FR-21). Shown by the report UI.",
+      "properties": {
+        "t_ms": {
+          "description": "Milliseconds from the first event of the burst",
+          "title": "T Ms",
+          "type": "number"
+        },
+        "request": {
+          "description": "0-based copy index; the UI labels it buyer A, B, ...",
+          "title": "Request",
+          "type": "integer"
+        },
+        "action": {
+          "description": "read | write | commit | response",
+          "title": "Action",
+          "type": "string"
+        },
+        "detail": {
+          "description": "e.g. 'reads stock = 1' or '201 Created'",
+          "title": "Detail",
+          "type": "string"
+        },
+        "call_site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallSite"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "t_ms",
+        "request",
+        "action",
+        "detail"
+      ],
+      "title": "TimelineEvent",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "default": "0.1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "tool_version": {
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "app": {
+      "$ref": "#/$defs/AppInfo"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "duration_s": {
+      "title": "Duration S",
+      "type": "number"
+    },
+    "routes_total": {
+      "title": "Routes Total",
+      "type": "integer"
+    },
+    "routes_changing_data": {
+      "title": "Routes Changing Data",
+      "type": "integer"
+    },
+    "targets": {
+      "title": "Targets",
+      "type": "integer"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "passed": {
+      "description": "Route keys with no finding",
+      "items": {
+        "type": "string"
+      },
+      "title": "Passed",
+      "type": "array"
+    },
+    "nondeterministic": {
+      "description": "FR-14",
+      "items": {
+        "type": "string"
+      },
+      "title": "Nondeterministic",
+      "type": "array"
+    },
+    "skipped": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Route keys mapped to skip reason",
+      "title": "Skipped",
+      "type": "object"
+    }
+  },
+  "required": [
+    "tool_version",
+    "app",
+    "started_at",
+    "duration_s",
+    "routes_total",
+    "routes_changing_data",
+    "targets"
+  ],
+  "title": "ScanReport",
+  "type": "object"
+}
