@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: blockingapp
+      POSTGRES_PASSWORD: blockingapp_secret
+      POSTGRES_DB: blockingapp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blockingapp -d blockingapp"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://blockingapp:blockingapp_secret@db:5432/blockingapp
+      WEB_CONCURRENCY: 1
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
