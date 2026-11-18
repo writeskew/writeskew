@@ -481,7 +481,20 @@ def _extract_request_id(scope: dict[str, Any]) -> str | None:
 
 
 def _wrap_starlette() -> None:
-    """Wrap Starlette.__call__ to propagate request ID via contextvars."""
+    """Wrap Starlette.__call__ to propagate request ID and trace request start/end (S3-B-03).
+
+    Contract note:
+      Emits two trace lines per HTTP request when an X-Writeskew-Request header is present:
+      - kind: "other", statement: "-- request start" before awaiting the handler.
+      - kind: "other", statement: "-- request end" in the finally block after handler completion.
+      Both use the request's ID and time.monotonic_ns(), enabling cross-process concurrency
+      measurement without altering handler execution or responses.
+
+    Limitation:
+      Only Starlette and FastAPI applications are covered by this wrapper. For other ASGI
+      or WSGI frameworks, request start/end lines are not emitted, and doctor concurrency
+      checks report NOT_PROVEN (never PASS).
+    """
     global _orig_starlette_call
     try:
         from starlette.applications import Starlette
@@ -496,9 +509,43 @@ def _wrap_starlette() -> None:
     async def _wrapped_call(self: Any, scope: Any, receive: Any, send: Any) -> None:
         req_id = _extract_request_id(scope)
         token = _current_request_id.set(req_id)
+        if req_id is not None:
+            with contextlib.suppress(Exception):
+                _write_trace_line(
+                    {
+                        "ts_ns": time.monotonic_ns(),
+                        "pid": os.getpid(),
+                        "request_id": req_id,
+                        "connection_id": 0,
+                        "txn_seq": 0,
+                        "kind": "other",
+                        "statement": "-- request start",
+                        "parameters": None,
+                        "tables": [],
+                        "for_update": False,
+                        "call_site": None,
+                    }
+                )
         try:
             await _orig_starlette_call(self, scope, receive, send)
         finally:
+            if req_id is not None:
+                with contextlib.suppress(Exception):
+                    _write_trace_line(
+                        {
+                            "ts_ns": time.monotonic_ns(),
+                            "pid": os.getpid(),
+                            "request_id": req_id,
+                            "connection_id": 0,
+                            "txn_seq": 0,
+                            "kind": "other",
+                            "statement": "-- request end",
+                            "parameters": None,
+                            "tables": [],
+                            "for_update": False,
+                            "call_site": None,
+                        }
+                    )
             _current_request_id.reset(token)
 
     Starlette.__call__ = _wrapped_call

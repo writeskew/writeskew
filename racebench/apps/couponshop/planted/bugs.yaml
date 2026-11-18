@@ -1,0 +1,13 @@
+bugs:
+  - route: "POST /coupons/redeem"
+    class: "limit_overrun"
+    read: "app/coupons.py:24"
+    write: "app/coupons.py:36"
+  - route: "POST /payments"
+    class: "retry_duplication"
+    read: "app/payments.py:25"
+    write: "app/payments.py:38"
+  - route: "POST /points/add"
+    class: "lost_update"
+    read: "app/services/points.py:10"
+    write: "app/services/points.py:16"

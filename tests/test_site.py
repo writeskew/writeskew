@@ -74,3 +74,19 @@ def test_page_structure() -> None:
 def test_name_is_lower_case() -> None:
     text = re.sub(r"<[^>]+>", " ", (SITE / "index.html").read_text())
     assert not re.search(r"\b(WriteSkew|Writeskew|WRITESKEW)\b", text)
+
+
+def test_real_bursts_on_the_page_are_the_measured_ones() -> None:
+    # S3-E-02: "no exaggeration". The strip under figure 2 must be the captured bursts.
+    import json
+
+    data = json.loads((ROOT / "design" / "brand" / "gen" / "data" / "race.json").read_text())
+    html = (SITE / "index.html").read_text()
+    label = re.search(r'aria-label="Orders in each of 10 real bursts: ([0-9, ]+)"', html)
+    assert label, "the real-burst strip is missing"
+    shown = [int(n) for n in label[1].split(", ")]
+    assert shown == data["orders_per_burst"]
+    columns = re.findall(
+        r'<span class="cells">((?:<i></i>)*)</span><span class="n">(\d+)</span>', html
+    )
+    assert [(c.count("<i></i>"), int(n)) for c, n in columns] == [(n, n) for n in shown]

@@ -181,8 +181,10 @@ async def orm_async_route():
     ]
     events = [SqlEvent.model_validate(json.loads(line)) for line in lines]
 
-    # Verify req-async-raw-1 events
-    raw_events = [e for e in events if e.request_id == "req-async-raw-1"]
+    # Verify req-async-raw-1 events (filter out non-SQL lifecycle markers like -- request start/end)
+    raw_events = [
+        e for e in events if e.request_id == "req-async-raw-1" and e.kind != SqlKind.OTHER
+    ]
     assert len(raw_events) == 2
     assert raw_events[0].kind == SqlKind.SELECT
     assert raw_events[1].kind == SqlKind.UPDATE

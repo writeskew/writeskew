@@ -525,6 +525,86 @@ def test_bookshop_boundary_plan_returns_stock_1_for_book_3() -> None:
     assert "stock 12 -> 11" in b.reason
 
 
+def test_dry_run_sends_route_headers_and_records_stub_calls(tmp_path: Path) -> None:
+    """AC: dry_run sends Route.headers (Idempotency-Key) and records trace.stub_calls."""
+    trace_dir = tmp_path / "traces"
+    trace_dir.mkdir()
+
+    received_headers: dict[str, str] = {}
+
+    class HeaderHandler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            content_len = int(self.headers.get("Content-Length", 0))
+            self.rfile.read(content_len)
+            received_headers["Idempotency-Key"] = self.headers.get("Idempotency-Key", "")
+            received_headers["X-Writeskew-Request"] = self.headers.get("X-Writeskew-Request", "")
+
+            req_id = self.headers.get("X-Writeskew-Request")
+            trace_line = {
+                "ts_ns": time.monotonic_ns(),
+                "pid": os.getpid(),
+                "request_id": req_id,
+                "connection_id": 1,
+                "txn_seq": 1,
+                "kind": "insert",
+                "statement": "INSERT INTO payments VALUES (1)",
+                "parameters": None,
+                "tables": ["payments"],
+                "for_update": False,
+                "call_site": {"file": "app/payments.py", "line": 20, "function": "pay"},
+            }
+            trace_file = trace_dir / f"trace_{req_id}.jsonl"
+            trace_file.write_text(json.dumps(trace_line) + "\n", encoding="utf-8")
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"status": "ok"}')
+
+        def log_message(self, *args: Any) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), HeaderHandler)
+    port = server.server_port
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+
+    try:
+        sandbox = FakeSandbox(port=port, trace_dir=trace_dir)
+        call_count = [0]
+
+        def stub_calls_mock() -> dict[str, int]:
+            return {"stripe": call_count[0]}
+
+        sandbox.stub_calls = stub_calls_mock  # type: ignore[attr-defined]
+
+        orig_do_post = HeaderHandler.do_POST
+
+        def post_with_stub(handler_self: Any) -> None:
+            call_count[0] += 1
+            orig_do_post(handler_self)
+
+        HeaderHandler.do_POST = post_with_stub  # type: ignore[assignment]
+
+        route = Route(
+            method="POST",
+            path="/payments",
+            changes_data=True,
+            headers={"Idempotency-Key": "ws-custom-key-123"},
+            request_schema={"type": "object", "properties": {"amount": {"type": "integer"}}},
+        )
+
+        traces = dry_run(sandbox, [route])
+        assert len(traces) == 1
+        trace = traces[0]
+        assert trace.status_code == 200
+        assert trace.stub_calls == 1
+        assert received_headers.get("Idempotency-Key") == "ws-custom-key-123"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 @pytest.mark.docker
 def test_bookshop_integration_post_checkout_status_201_and_4_events() -> None:
     """AC: On the real bookshop (integration, Thursday), POST /checkout gets status 201

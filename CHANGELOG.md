@@ -8,6 +8,11 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S3-A-03: Point flushed ORM write sites to attribute mutation lines and add() calls (day 1 of 2) (src/writeskew/agent/hook.py, tests/agent/).
+- S3-D-01: Public test helpers (`one_at_a_time`, `burst`, `same_result`) in `writeskew.testing`, the `pytest11` session sandbox plugin (`writeskew.pytest_plugin`), and the pytest regression test generator (`writeskew.output.testgen`) (FR-24).
+- S3-B-03: Real concurrency measurement via in-app hook request start/end trace lines, sweep line interval overlap, burst measurement in doctor with candidate route discovery, and workers demotion to informational (src/writeskew/agent/hook.py, src/writeskew/sandbox/doctor.py).
+- S3-B-02: RaceBench app 2: async couponshop with coupon limit overrun, payment retry duplication with payment stub, and points lost update in a service module, clean twin, bugs.yaml, and burst check (racebench/apps/couponshop/).
+- S3-A-02: Retry targets — idempotency keys and third-party calls: Route.headers and RequestTrace.stub_calls contract addition, Idempotency-Key parameter extraction in OpenAPI, header propagation and stub counting in dry run, and retry duplication target detection with unique constraint / ON CONFLICT protections (src/writeskew/core/models.py, src/writeskew/discovery/, tests/discovery/).
+- S3-C-02: `--route` limits scan targets, `--n` and `--bursts` overrides work end to end, detection skips redundant warm-up bursts on the second identity mode, and multi-mode findings record per-mode rates in `Finding.explanation` (src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py, src/writeskew/cli.py).
 - S3-A-01: Async engines and async handlers in the SQL hook: support for AsyncEngine, asyncpg positional parameters ($1), greenlet/asyncio call-site tracking, and do_orm_execute contextvar propagation (src/writeskew/agent/hook.py, tests/agent/test_async_hook.py).
 - S3-C-01: Normalization adds `stub.<service>.calls` from `sandbox.stub_calls()` to `NormalizedState`, and retry targets send the same `Idempotency-Key` header on every copy (`src/writeskew/oracle/`, `pipeline.py`).
 - S3-B-01: In-sandbox third-party HTTPS stubs for Stripe, Razorpay, SendGrid, Twilio with dynamic name-constrained CA, call counting, and restore reset (src/writeskew/sandbox/).
@@ -49,6 +54,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S1-D-01: `writeskew scan` runs the pipeline end to end (`writeskew.pipeline`: `scan()`, `scan_inside()`), split into a host half (up, hand-off, down) and a hidden `writeskew _inner` half in the driver container; the finding headline (`output/headline.py`); the real `SocketExecutor` and `PostgresOracle`; `normalize()` now connects through the sandbox guard.
 - S1-E-01: design tokens for light and dark (`design/tokens.css`, Overprint direction), a WCAG contrast check for every token pair (`design/contrast.py`), and colour, type, font and name rules in `design/brand.md`.
 - S3-E-01: writeskew.dev landing page from the S2-E-04 wireframe (`site/index.html`, `site/styles.css`): the two-lane design, a real scan of the planted bookshop in the hero, a copy button on the install commands (`site/copy.js`), the self-hosted Atkinson Hyperlegible subset (`site/fonts/`) and checks for shared tokens and no external requests (`tests/test_site.py`). Lighthouse 99 to 100 on mobile and desktop.
+- S3-E-02: the landing page's two figures in `site/sim.js`: drag buyer B in the race window (mouse, touch, keys, `aria-valuetext`), and ten buyers, one book, with the model tuned to our real bursts (27% of buyers get an order) and the 10 real bursts beside it; reduced motion shows the end state with a Play button.
 
 ### Fixed
 - docs(design): link the problem-statement page from docs/design/
