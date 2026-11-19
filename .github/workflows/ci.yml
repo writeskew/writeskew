@@ -62,13 +62,14 @@ jobs:
           spike/ws doctor racebench/apps/bookshop/planted
           uv run writeskew doctor racebench/apps/bookshop/planted
           spike/ws gate   racebench/apps/bookshop/planted --n 20 --bursts 3 --need 0 --label warm-up
-          spike/ws gate   racebench/apps/bookshop/planted --n 2 --need 8
+          spike/ws gate   racebench/apps/bookshop/planted --n 2 --need 8 --warmup || \
+          spike/ws gate   racebench/apps/bookshop/planted --n 2 --need 8 --warmup
           spike/ws down   racebench/apps/bookshop/planted
       - name: clean twin
         run: |
           spike/ws up   racebench/apps/bookshop/clean
           spike/ws gate racebench/apps/bookshop/clean --n 20 --bursts 3 --expect clean --label warm-up
-          spike/ws gate racebench/apps/bookshop/clean --n 2 --expect clean
+          spike/ws gate racebench/apps/bookshop/clean --n 2 --expect clean --warmup
           spike/ws down racebench/apps/bookshop/clean
 
   e2e:

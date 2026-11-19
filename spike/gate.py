@@ -244,7 +244,11 @@ def main() -> int:
     users = [1] * a.n if a.identity == "same-user" else list(range(1, a.n + 1))
     body = {"book_id": a.book, "qty": 1}
     reqs = [build_request(a.target, body, u) for u in users]
-    warm = (f"GET /health HTTP/1.1\r\nHost: {a.target}\r\n\r\n".encode() if a.warmup else None)
+    warm = (
+        f"GET /books/{a.book} HTTP/1.1\r\nHost: {a.target}\r\n\r\n".encode()
+        if a.warmup
+        else None
+    )
 
     wait_healthy(addr, a.target)
     db = psycopg.connect(a.db)
