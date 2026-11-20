@@ -1,0 +1,25 @@
+# The app's own Compose file, written the way a normal FastAPI repo would have it.
+# writeskew never edits this file; it layers sandbox/compose.writeskew.yml on top.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://ledger:ledger@db:5432/ledger
+      WEB_CONCURRENCY: "4"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
