@@ -1,0 +1,151 @@
+<mxfile host="app.diagrams.net" modified="2026-11-20T17:30:00.000Z" agent="writeskew" version="24.7.17" type="device">
+  <diagram id="writeskew-process-model" name="Scrum Process Model">
+    <mxGraphModel dx="1600" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="Figure 3.1 — writeskew Scrum Process Model (v0.1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="900" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Contracts-First Parallel Lanes (ADR-0004) · Weekly Binary Gates (ADR-0005) · Course-Doc Days (ADR-0009) · Fixed Demo: 6 December 2026" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Band 1 Container: Sprints & Binary Gates -->
+        <mxCell id="band1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="1520" height="236" as="geometry"/>
+        </mxCell>
+        <mxCell id="band1-hdr" value="1. TIME-BOXED SPRINTS &amp; WEEKLY BINARY GATES (19 OCT – 6 DEC 2026)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="60" y="106" width="700" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Sprint boxes -->
+        <mxCell id="sp-spike" value="&lt;b&gt;Week 1 Spike&lt;/b&gt;&lt;br&gt;19–25 Oct&lt;br&gt;&lt;font color='#57524A'&gt;Prove N=2 burst&lt;br&gt;&amp;amp; sandbox egress&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="146" width="155" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-0" value="&lt;b&gt;Sprint 0 · Kickoff&lt;/b&gt;&lt;br&gt;1 Nov · SM: Rafi&lt;br&gt;&lt;font color='#57524A'&gt;Contracts v0.1&lt;br&gt;&amp;amp; 3-machine spike&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="238" y="146" width="160" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-1" value="&lt;b&gt;Sprint 1 · Vertical Slice&lt;/b&gt;&lt;br&gt;2–6 Nov · SM: Tejas&lt;br&gt;&lt;font color='#57524A'&gt;End-to-end bookshop&lt;br&gt;WS-001 + clean 0&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="422" y="146" width="170" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-2" value="&lt;b&gt;Sprint 2 · +2 Classes&lt;/b&gt;&lt;br&gt;9–13 Nov · SM: Pawan&lt;br&gt;&lt;font color='#57524A'&gt;Dupes + lost update&lt;br&gt;+ FR-14 + HTML v0&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="616" y="146" width="170" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-3" value="&lt;b&gt;Sprint 3 · Retries &amp;amp; Async&lt;/b&gt;&lt;br&gt;16–21 Nov · SM: Javeria&lt;br&gt;&lt;font color='#57524A'&gt;Stubs + async + pytest&lt;br&gt;gen + report v1 + site&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=2;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="810" y="146" width="175" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-4" value="&lt;b&gt;Sprint 4 · Verify &amp;amp; MCP&lt;/b&gt;&lt;br&gt;23–28 Nov · SM: Rafi&lt;br&gt;&lt;font color='#57524A'&gt;verify 0/50 + MCP loop&lt;br&gt;+ ledger + measure.py&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1009" y="146" width="175" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-5" value="&lt;b&gt;Sprint 5 · Hunt &amp;amp; Ship&lt;/b&gt;&lt;br&gt;29 Nov–5 Dec · SM: Tejas&lt;br&gt;&lt;font color='#57524A'&gt;Held-out + 6 public apps&lt;br&gt;+ Freeze 3 Dec + PyPI&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1208" y="146" width="175" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="sp-demo" value="&lt;b&gt;Demo Day&lt;/b&gt;&lt;br&gt;Sun 6 Dec 2026&lt;br&gt;&lt;font color='#08716B'&gt;&lt;b&gt;v0.1.0 Live + Viva&lt;/b&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=2;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1406" y="146" width="134" height="106" as="geometry"/>
+        </mxCell>
+
+        <!-- Sprint arrows -->
+        <mxCell id="arr-0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-spike" target="sp-0">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-0" target="sp-1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-1" target="sp-2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-2" target="sp-3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-3" target="sp-4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-4" target="sp-5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="sp-5" target="sp-demo">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Binary Gate policy strip -->
+        <mxCell id="gate-rule" value="Binary Gate Rule (ADR-0005): Each Sunday review runs the sprint gate command on RaceBench. PASS advances; FAIL means next sprint finishes the gate first and moves lowest-priority items to Stretch Pool (P1: FR-5, FR-6, FR-15, FR-19, FR-27). Fixed 6 Dec demo never slips." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=1.2;fontColor=#1A1D21;fontSize=12;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="270" width="1480" height="44" as="geometry"/>
+        </mxCell>
+
+        <!-- Band 2 Container: 5 Contracts-First Parallel Lanes -->
+        <mxCell id="band2" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="352" width="1520" height="316" as="geometry"/>
+        </mxCell>
+        <mxCell id="band2-hdr" value="2. FIVE CONTRACTS-FIRST PARALLEL LANES (ADR-0004)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="60" y="362" width="600" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="contracts-spine" value="&lt;b&gt;Shared Seam Contracts (v0.1 Frozen at Sprint 0)&lt;/b&gt; — src/writeskew/core/models.py · interfaces.py · config.py · tests/fixtures/ (JSON &amp; JSONL)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="60" y="394" width="1480" height="42" as="geometry"/>
+        </mxCell>
+
+        <!-- 5 Lanes -->
+        <mxCell id="lane-a" value="&lt;b&gt;Lane A · Discovery&lt;/b&gt;&lt;br&gt;Tejas (@theo-73) · Reviewer: Rafi&lt;br&gt;&lt;hr&gt;src/writeskew/discovery/, agent/&lt;br&gt;OpenAPI, SQL hook, pg_catalog,&lt;br&gt;targets, dry run, attribution&lt;br&gt;&lt;i&gt;Outputs: Route, SqlEvent, Target&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="456" width="280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-b" value="&lt;b&gt;Lane B · Sandbox, CI &amp;amp; RaceBench&lt;/b&gt;&lt;br&gt;Pawan (@Pawanrudupa) · Reviewer: Tejas&lt;br&gt;&lt;hr&gt;sandbox/, racebench/, .github/&lt;br&gt;Docker override, guard, snapshots,&lt;br&gt;stubs, seeding, doctor, held-out&lt;br&gt;&lt;i&gt;Outputs: Sandbox, SeedPlan, HttpRequest&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="456" width="280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-c" value="&lt;b&gt;Lane C · Execution &amp;amp; Oracle&lt;/b&gt;&lt;br&gt;Rafi (@Mustaqeem-Rafi) · Reviewer: Tejas&lt;br&gt;&lt;hr&gt;execution/, oracle/&lt;br&gt;Last-byte sync bursts, serial runs,&lt;br&gt;normalization, evidence, timeline&lt;br&gt;&lt;i&gt;Outputs: Run, Difference, Finding&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="456" width="280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-d" value="&lt;b&gt;Lane D · Output &amp;amp; Agents&lt;/b&gt;&lt;br&gt;Rafi (@Mustaqeem-Rafi) · Reviewer: Pawan&lt;br&gt;&lt;hr&gt;output/, mcp/, cli.py, testing.py&lt;br&gt;CLI scan/show/verify, JSON schema,&lt;br&gt;pytest generator, MCP server, skill&lt;br&gt;&lt;i&gt;Outputs: ScanReport, pytest, MCP&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="960" y="456" width="280" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane-e" value="&lt;b&gt;Lane E · Experience&lt;/b&gt;&lt;br&gt;Javeria (@Javeria-taj) · Rev: Pawan/Rafi&lt;br&gt;&lt;hr&gt;design/, site/, templates/, explain/&lt;br&gt;Overprint tokens, timeline UI,&lt;br&gt;report template, site, docs, slides&lt;br&gt;&lt;i&gt;Outputs: tokens.css, report.html.j2&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="456" width="280" height="190" as="geometry"/>
+        </mxCell>
+
+        <!-- Band 3 Container: Weekly Cadence & Ceremonies -->
+        <mxCell id="band3" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="688" width="1520" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="band3-hdr" value="3. WEEKLY SPRINT CADENCE, CEREMONIES &amp; SINGLE-SOURCE-OF-TRUTH WORKFLOW" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="60" y="698" width="760" height="24" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="cer-mon" value="&lt;b&gt;Mon 20:00 (20 min)&lt;/b&gt;&lt;br&gt;Planning Check&lt;br&gt;&lt;font color='#57524A'&gt;Confirm lane tasks&lt;br&gt;&amp;amp; dependencies&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="734" width="265" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="cer-daily" value="&lt;b&gt;Mon–Fri (~2 h/day · 21:00 IST)&lt;/b&gt;&lt;br&gt;Daily Build, Review &amp;amp; Standup&lt;br&gt;&lt;font color='#57524A'&gt;Review peer PR first · make check ·&lt;br&gt;Squash PR (Closes #N + SKEW-N)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="355" y="734" width="305" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="cer-thu" value="&lt;b&gt;Thu 20:00 (60 min)&lt;/b&gt;&lt;br&gt;Live RaceBench Integration&lt;br&gt;&lt;font color='#57524A'&gt;Wire lanes together against real&lt;br&gt;Docker apps &amp;amp; fix seams&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="690" y="734" width="270" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="cer-sat" value="&lt;b&gt;Course-Doc Days (ADR-0009)&lt;/b&gt;&lt;br&gt;21 Nov · 28 Nov · 29 Nov · 5 Dec&lt;br&gt;&lt;font color='#57524A'&gt;12 CCA docs tasks in course/ ·&lt;br&gt;5 Dec 10:00 Dress Rehearsal (2 h)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="734" width="265" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="cer-sun" value="&lt;b&gt;Sun 18:00 (45 min)&lt;/b&gt;&lt;br&gt;Gate Review, Retro &amp;amp; Next Sprint&lt;br&gt;&lt;font color='#08716B'&gt;Binary PASS/FAIL demo · Rotate SM ·&lt;br&gt;Plan upcoming week&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="734" width="255" height="96" as="geometry"/>
+        </mxCell>
+
+        <!-- Ceremony arrows -->
+        <mxCell id="c-arr1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="cer-mon" target="cer-daily">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-arr2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="cer-daily" target="cer-thu">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-arr3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="cer-thu" target="cer-sat">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="c-arr4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;" edge="1" parent="1" source="cer-sat" target="cer-sun">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Toolchain strip -->
+        <mxCell id="toolchain" value="Single Source of Truth (ADR-0002 / ADR-0008):   Plan: scrum/sprints/*.yaml  →  Sync: scripts/scrum.py  →  State &amp; CI: GitHub Issues / PRs  →  Board &amp; Burndown: Jira (SKEW)  |  Notes: Notion" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.2;fontColor=#1A1D21;fontSize=12;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="858" width="1480" height="62" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
