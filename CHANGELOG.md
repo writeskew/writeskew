@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-A-04: Fewer false targets — Suspected quality pass: protections for advisory locks, SKIP LOCKED, earlier parent row locks, and disjoint row equality conditions (src/writeskew/discovery/targets.py, tests/discovery/).
 - S4-B-01: RaceBench app 3: sync ledger with repository pattern, raw text() SQL, dependency row loading, background-free transfer between two accounts, Stripe and SendGrid retry duplication, clean twin, bugs.yaml, and burst check (racebench/apps/ledger/).
 - S3-D-02: HTML report v1 evidence sections, real RaceBench timelines, and published JSON schema (FR-23).
 - S3-A-03: Point flushed ORM write sites to attribute mutation lines and add() calls (day 1 of 2) (src/writeskew/agent/hook.py, tests/agent/).

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 from collections.abc import Iterable
+from typing import Any
 
 from writeskew.core.models import (
     BugClass,
@@ -18,6 +20,7 @@ from writeskew.discovery.catalog import Catalog
 _RE_FOR_UPDATE = re.compile(
     r"\bFOR\s+(?:UPDATE|NO\s+KEY\s+UPDATE|SHARE|KEY\s+SHARE)\b", re.IGNORECASE
 )
+_RE_EXCLUSIVE_FOR_UPDATE = re.compile(r"\bFOR\s+(?:UPDATE|NO\s+KEY\s+UPDATE)\b", re.IGNORECASE)
 _RE_SET_CLAUSE = re.compile(
     r"\bSET\s+(.*?)(?:\s+WHERE\b|\s+RETURNING\b|$)", re.IGNORECASE | re.DOTALL
 )
@@ -28,6 +31,13 @@ _RE_WHERE_CLAUSE = re.compile(
 _RE_ON_CONFLICT = re.compile(r"\bON\s+CONFLICT\b", re.IGNORECASE)
 _RE_SERIALIZABLE = re.compile(
     r"\b(?:ISOLATION\s+LEVEL\s+SERIALIZABLE|SET\s+TRANSACTION\s+ISOLATION\s+LEVEL\s+SERIALIZABLE)\b",
+    re.IGNORECASE,
+)
+_RE_ADVISORY_LOCK = re.compile(r"\bpg_(?:try_)?advisory_(?:xact_)?lock\b", re.IGNORECASE)
+_RE_SKIP_LOCKED = re.compile(r"\bSKIP\s+LOCKED\b", re.IGNORECASE)
+_RE_EQUALITY = re.compile(
+    r"(?:([a-zA-Z_]\w*)\.)?([a-zA-Z_]\w*)\s*=\s*"
+    r"(:[a-zA-Z_]\w*|%\([a-zA-Z_]\w*\)s|\$\d+|\d+(?:\.\d+)?|'[^']*'|\"[^\"]*\"|\btrue\b|\bfalse\b)",
     re.IGNORECASE,
 )
 _RE_SELECT_LIST = re.compile(r"^\s*SELECT\s+(.*?)\s+\bFROM\b", re.IGNORECASE | re.DOTALL)
@@ -144,6 +154,107 @@ def _extract_where_columns(statement: str, table: str) -> set[str]:
     return cols
 
 
+def _extract_equality_filters(
+    statement: str,
+    table: str,
+    parameters: dict[str, Any] | list[Any] | None = None,
+) -> dict[str, Any]:
+    """Extract column equality values from the WHERE clause of a statement for a table."""
+    match = _RE_WHERE_CLAUSE.search(statement)
+    if not match:
+        return {}
+
+    clause = match.group(1)
+    # Bail out if clause contains OR or NOT, as boolean logic can invalidate disjointness
+    if re.search(r"\b(?:OR|NOT)\b", clause, re.IGNORECASE):
+        return {}
+
+    filters: dict[str, Any] = {}
+
+    for m in _RE_EQUALITY.finditer(clause):
+        tbl_prefix, col, rhs = m.group(1), m.group(2).lower(), m.group(3).strip()
+        if tbl_prefix:
+            if tbl_prefix.lower() != table.lower():
+                continue
+        elif col in _SQL_KEYWORDS:
+            continue
+
+        val: Any = None
+        if rhs.startswith(":"):
+            param_key = rhs[1:]
+            if isinstance(parameters, dict) and param_key in parameters:
+                val = parameters[param_key]
+        elif rhs.startswith("%(") and rhs.endswith(")s"):
+            param_key = rhs[2:-2]
+            if isinstance(parameters, dict) and param_key in parameters:
+                val = parameters[param_key]
+        elif rhs.startswith("$") and rhs[1:].isdigit():
+            idx = int(rhs[1:]) - 1
+            if isinstance(parameters, (list, tuple)) and 0 <= idx < len(parameters):
+                val = parameters[idx]
+        elif rhs.startswith(("'", '"')) and rhs.endswith(("'", '"')):
+            val = rhs[1:-1]
+        elif rhs.lower() == "true":
+            val = True
+        elif rhs.lower() == "false":
+            val = False
+        elif rhs.isdigit():
+            val = int(rhs)
+        else:
+            with contextlib.suppress(ValueError):
+                val = float(rhs)
+
+        if val is not None:
+            if col in filters and filters[col] != val:
+                return {}
+            filters[col] = val
+
+    return filters
+
+
+def _are_disjoint_rows(
+    read_ev: SqlEvent,
+    write_ev: SqlEvent,
+    table: str,
+) -> bool:
+    """Check if read_ev and write_ev filter on different keys/predicates for table."""
+    read_filters = _extract_equality_filters(read_ev.statement, table, read_ev.parameters)
+    write_filters = _extract_equality_filters(write_ev.statement, table, write_ev.parameters)
+
+    common_cols = set(read_filters.keys()) & set(write_filters.keys())
+    for col in common_cols:
+        r_val = read_filters[col]
+        w_val = write_filters[col]
+        if r_val is not None and w_val is not None and r_val != w_val:
+            return True
+    return False
+
+
+def _is_protected_by_earlier_exclusive_lock(
+    events: list[SqlEvent],
+    read_index: int,
+    table: str,
+    catalog: Catalog | None = None,
+) -> bool:
+    """Check if an earlier statement in transaction took an exclusive lock on table/parent."""
+    parent_tables: set[str] = set()
+    if catalog is not None:
+        tbl_cat = catalog.table(table)
+        if tbl_cat is not None:
+            parent_tables = {fk.target_table.lower() for fk in tbl_cat.foreign_keys}
+
+    for k in range(read_index):
+        ev = events[k]
+        if not _RE_EXCLUSIVE_FOR_UPDATE.search(ev.statement):
+            continue
+        if _RE_SKIP_LOCKED.search(ev.statement):
+            continue
+        locked_tables = {t.lower() for t in ev.tables}
+        if table.lower() in locked_tables or bool(locked_tables & parent_tables):
+            return True
+    return False
+
+
 def _is_retry_candidate(
     route: Route,
     trace: RequestTrace,
@@ -195,6 +306,10 @@ def find_targets(
                 if read_ev.for_update or _RE_FOR_UPDATE.search(read_ev.statement):
                     continue
 
+                # Protection 7: Advisory lock acquired before read serializes executions
+                if any(_RE_ADVISORY_LOCK.search(events[k].statement) for k in range(i)):
+                    continue
+
                 for write_ev in events[i + 1 :]:
                     if write_ev.kind == SqlKind.UPDATE:
                         # Find common tables
@@ -202,6 +317,10 @@ def find_targets(
                         for table in common_tables:
                             target_key = (route.key, table)
                             if target_key in seen_targets:
+                                continue
+
+                            # Protection 9: Earlier exclusive lock on table or parent table
+                            if _is_protected_by_earlier_exclusive_lock(events, i, table, catalog):
                                 continue
 
                             # Parse SET assignments
@@ -217,6 +336,14 @@ def find_targets(
 
                             # Protection 3: Conditional update (e.g. WHERE stock >= :qty)
                             if _is_conditional_update(write_ev.statement, updated_cols):
+                                continue
+
+                            # Protection 10: Read and write filter on different keys (disjoint rows)
+                            if _are_disjoint_rows(read_ev, write_ev, table):
+                                continue
+
+                            # Protection 8: SKIP LOCKED on write prevents concurrent updates
+                            if _RE_SKIP_LOCKED.search(write_ev.statement):
                                 continue
 
                             # Checked columns: columns in UPDATE SET that SELECT also returned
@@ -262,6 +389,10 @@ def find_targets(
                         for table in common_tables:
                             target_key = (route.key, table)
                             if target_key in seen_targets:
+                                continue
+
+                            # Protection 9: Earlier exclusive lock on table or parent table
+                            if _is_protected_by_earlier_exclusive_lock(events, i, table, catalog):
                                 continue
 
                             # Protection 4: INSERT ... ON CONFLICT
