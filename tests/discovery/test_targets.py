@@ -27,7 +27,7 @@ from writeskew.core.models import (
     SqlKind,
 )
 from writeskew.discovery import SqlDiscovery, find_targets
-from writeskew.discovery.catalog import Catalog, TableCatalog, UniqueIndex
+from writeskew.discovery.catalog import Catalog, ForeignKey, TableCatalog, UniqueIndex
 
 
 def load_fixture_trace(fixture_name: str, route_key: str = "POST /checkout") -> RequestTrace:
@@ -794,10 +794,58 @@ def test_protection_advisory_lock(lock_statement: str, is_protected: bool) -> No
         assert len(targets) == 1
 
 
+def test_protection_advisory_lock_after_read_not_protected() -> None:
+    """AC (S3-A-04): Advisory lock taken after read (lock-too-late) does not protect."""
+    route = Route(method="POST", path="/transfers", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-adv-late",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT balance FROM accounts WHERE id = %(id)s",
+            tables=["accounts"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=1500,
+            pid=1,
+            request_id="dry-adv-late",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.OTHER,
+            statement="SELECT pg_advisory_xact_lock(%(id)s)",
+            tables=[],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-adv-late",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE accounts SET balance = %(bal)s WHERE id = %(id)s",
+            tables=["accounts"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-adv-late",
+        route="POST /transfers",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    assert len(targets) == 1, "Lock taken after read is racy and must produce a target"
+
+
 @pytest.mark.parametrize(
     ("select_statement", "is_protected"),
     [
-        ("SELECT id FROM queue WHERE status = 'pending' FOR UPDATE SKIP LOCKED LIMIT 1", True),
+        ("SELECT id FROM queue WHERE status = 'pending' LIMIT 1 FOR UPDATE SKIP LOCKED", True),
         ("SELECT id FROM queue WHERE status = 'pending' FOR SHARE SKIP LOCKED", True),
         ("SELECT id FROM queue WHERE status = 'pending'", False),
     ],
@@ -842,8 +890,76 @@ def test_protection_skip_locked(select_statement: str, is_protected: bool) -> No
         assert len(targets) == 1
 
 
+@pytest.mark.parametrize(
+    ("update_statement", "is_protected"),
+    [
+        (
+            "UPDATE queue SET status = 'running' WHERE id IN "
+            "(SELECT id FROM queue WHERE status = 'pending' LIMIT 1 FOR UPDATE SKIP LOCKED)",
+            True,
+        ),
+        ("UPDATE queue SET status = 'running' WHERE id = 1", False),
+    ],
+)
+def test_protection_skip_locked_write(update_statement: str, is_protected: bool) -> None:
+    """AC (S3-A-04): Protection 8: SKIP LOCKED in write statement prevents concurrency."""
+    route = Route(method="POST", path="/tasks/claim", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-skip-w",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT id FROM queue WHERE status = 'pending'",
+            tables=["queue"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-skip-w",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement=update_statement,
+            tables=["queue"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-skip-w",
+        route="POST /tasks/claim",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+
+
 def test_protection_earlier_parent_lock() -> None:
-    """AC (S3-A-04): Protection 9: An earlier row lock on a parent table serializes entity tree."""
+    """AC (S3-A-04): Protection 9: Lock on parent table with FK serializes child writes."""
+    catalog = Catalog(
+        tables={
+            "orders": TableCatalog(name="orders", primary_key=["id"]),
+            "items": TableCatalog(
+                name="items",
+                primary_key=["id"],
+                foreign_keys=[
+                    ForeignKey(
+                        name="fk_items_order",
+                        columns=("order_id",),
+                        target_table="orders",
+                        target_columns=("id",),
+                    )
+                ],
+            ),
+        }
+    )
     route = Route(method="POST", path="/orders/items", changes_data=True)
     events = [
         SqlEvent(
@@ -886,8 +1002,127 @@ def test_protection_earlier_parent_lock() -> None:
         status_code=200,
         events=events,
     )
-    targets = find_targets([trace], [route])
+    targets = find_targets([trace], [route], catalog=catalog)
     assert len(targets) == 0, "Earlier FOR UPDATE on parent table orders must protect child items"
+
+
+def test_protection_earlier_parent_lock_unrelated_table_not_protected() -> None:
+    """AC (S3-A-04): Locking an unrelated table (e.g. users) must not suppress races on books."""
+    catalog = Catalog(
+        tables={
+            "users": TableCatalog(name="users", primary_key=["id"]),
+            "books": TableCatalog(name="books", primary_key=["id"]),
+        }
+    )
+    route = Route(method="POST", path="/checkout", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=500,
+            pid=1,
+            request_id="dry-unrel",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT * FROM users WHERE id = :me FOR UPDATE",
+            tables=["users"],
+            for_update=True,
+        ),
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-unrel",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT stock FROM books WHERE id = :book_id",
+            tables=["books"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-unrel",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE books SET stock = :new_stock WHERE id = :book_id",
+            tables=["books"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-unrel",
+        route="POST /checkout",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route], catalog=catalog)
+    assert len(targets) == 1, "Unrelated table lock must not suppress target on books"
+
+
+def test_protection_earlier_parent_lock_for_share_not_protected() -> None:
+    """AC (S3-A-04): Non-exclusive FOR SHARE on parent does not serialize child writes."""
+    catalog = Catalog(
+        tables={
+            "orders": TableCatalog(name="orders", primary_key=["id"]),
+            "items": TableCatalog(
+                name="items",
+                primary_key=["id"],
+                foreign_keys=[
+                    ForeignKey(
+                        name="fk_items_order",
+                        columns=("order_id",),
+                        target_table="orders",
+                        target_columns=("id",),
+                    )
+                ],
+            ),
+        }
+    )
+    route = Route(method="POST", path="/orders/items", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=500,
+            pid=1,
+            request_id="dry-share",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT * FROM orders WHERE id = :order_id FOR SHARE",
+            tables=["orders"],
+            for_update=True,
+        ),
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-share",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT count(*) FROM items WHERE order_id = :order_id",
+            tables=["items"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-share",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE items SET status = 'confirmed' WHERE order_id = :order_id",
+            tables=["items"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-share",
+        route="POST /orders/items",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route], catalog=catalog)
+    assert len(targets) == 1, "FOR SHARE on parent must not suppress target on items"
 
 
 @pytest.mark.parametrize(
@@ -937,3 +1172,77 @@ def test_protection_different_row_update(read_id: int, write_id: int, is_protect
         assert len(targets) == 0
     else:
         assert len(targets) == 1
+
+
+def test_protection_different_row_with_or_not_disjoint() -> None:
+    """AC (S3-A-04): WHERE clause with OR cannot be assumed disjoint."""
+    route = Route(method="POST", path="/accounts/adjust", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-or",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT balance FROM accounts WHERE id = 1 OR id = 2",
+            tables=["accounts"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-or",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE accounts SET balance = :new_bal WHERE id = 1",
+            tables=["accounts"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-or",
+        route="POST /accounts/adjust",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    assert len(targets) == 1, "WHERE with OR cannot be treated as disjoint"
+
+
+def test_protection_different_row_with_not_not_disjoint() -> None:
+    """AC (S3-A-04): WHERE clause with NOT cannot be assumed disjoint."""
+    route = Route(method="POST", path="/accounts/adjust", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-not",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT balance FROM accounts WHERE NOT id = 2",
+            tables=["accounts"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-not",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE accounts SET balance = :new_bal WHERE id = 1",
+            tables=["accounts"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-not",
+        route="POST /accounts/adjust",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    assert len(targets) == 1, "WHERE with NOT cannot be treated as disjoint"
