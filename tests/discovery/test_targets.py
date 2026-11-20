@@ -726,3 +726,214 @@ def test_retry_duplication_unique_constraint_on_key_is_protected() -> None:
     )
     targets = find_targets([trace], [route], catalog=catalog)
     assert len(targets) == 0
+
+
+@pytest.mark.parametrize(
+    ("lock_statement", "is_protected"),
+    [
+        ("SELECT pg_advisory_xact_lock(12345)", True),
+        ("SELECT pg_advisory_lock(%(key)s)", True),
+        ("SELECT pg_try_advisory_xact_lock(1)", True),
+        ("", False),
+    ],
+)
+def test_protection_advisory_lock(lock_statement: str, is_protected: bool) -> None:
+    """AC (S3-A-04): Protection 7: Transaction advisory lock serializes executions."""
+    route = Route(method="POST", path="/transfers", changes_data=True)
+    events: list[SqlEvent] = []
+    if lock_statement:
+        events.append(
+            SqlEvent(
+                ts_ns=500,
+                pid=1,
+                request_id="dry-adv",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.OTHER,
+                statement=lock_statement,
+                tables=[],
+                for_update=False,
+            )
+        )
+    events.extend(
+        [
+            SqlEvent(
+                ts_ns=1000,
+                pid=1,
+                request_id="dry-adv",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.SELECT,
+                statement="SELECT balance FROM accounts WHERE id = %(id)s",
+                tables=["accounts"],
+                for_update=False,
+            ),
+            SqlEvent(
+                ts_ns=2000,
+                pid=1,
+                request_id="dry-adv",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.UPDATE,
+                statement="UPDATE accounts SET balance = %(bal)s WHERE id = %(id)s",
+                tables=["accounts"],
+                for_update=False,
+            ),
+        ]
+    )
+    trace = RequestTrace(
+        request_id="dry-adv",
+        route="POST /transfers",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+
+
+@pytest.mark.parametrize(
+    ("select_statement", "is_protected"),
+    [
+        ("SELECT id FROM queue WHERE status = 'pending' FOR UPDATE SKIP LOCKED LIMIT 1", True),
+        ("SELECT id FROM queue WHERE status = 'pending' FOR SHARE SKIP LOCKED", True),
+        ("SELECT id FROM queue WHERE status = 'pending'", False),
+    ],
+)
+def test_protection_skip_locked(select_statement: str, is_protected: bool) -> None:
+    """AC (S3-A-04): Protection 8: Row locking with SKIP LOCKED prevents concurrency on same row."""
+    route = Route(method="POST", path="/tasks/claim", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-skip",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement=select_statement,
+            tables=["queue"],
+            for_update="FOR UPDATE" in select_statement,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-skip",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE queue SET status = 'running' WHERE id = 1",
+            tables=["queue"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-skip",
+        route="POST /tasks/claim",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1
+
+
+def test_protection_earlier_parent_lock() -> None:
+    """AC (S3-A-04): Protection 9: An earlier row lock on a parent table serializes entity tree."""
+    route = Route(method="POST", path="/orders/items", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=500,
+            pid=1,
+            request_id="dry-parent",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT * FROM orders WHERE id = :order_id FOR UPDATE",
+            tables=["orders"],
+            for_update=True,
+        ),
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-parent",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT count(*) FROM items WHERE order_id = :order_id",
+            tables=["items"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-parent",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE items SET status = 'confirmed' WHERE order_id = :order_id",
+            tables=["items"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-parent",
+        route="POST /orders/items",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    assert len(targets) == 0, "Earlier FOR UPDATE on parent table orders must protect child items"
+
+
+@pytest.mark.parametrize(
+    ("read_id", "write_id", "is_protected"),
+    [
+        (1, 2, True),  # Different rows (id 1 vs id 2)
+        (1, 1, False),  # Same row (id 1 vs id 1)
+    ],
+)
+def test_protection_different_row_update(read_id: int, write_id: int, is_protected: bool) -> None:
+    """AC (S3-A-04): Protection 10: Read and write filter on different keys/predicates."""
+    route = Route(method="POST", path="/users/status", changes_data=True)
+    events = [
+        SqlEvent(
+            ts_ns=1000,
+            pid=1,
+            request_id="dry-diff",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.SELECT,
+            statement="SELECT id, role FROM users WHERE users.id = :auth_id",
+            parameters={"auth_id": read_id},
+            tables=["users"],
+            for_update=False,
+        ),
+        SqlEvent(
+            ts_ns=2000,
+            pid=1,
+            request_id="dry-diff",
+            connection_id=1,
+            txn_seq=1,
+            kind=SqlKind.UPDATE,
+            statement="UPDATE users SET active = false WHERE id = :target_id",
+            parameters={"target_id": write_id},
+            tables=["users"],
+            for_update=False,
+        ),
+    ]
+    trace = RequestTrace(
+        request_id="dry-diff",
+        route="POST /users/status",
+        status_code=200,
+        events=events,
+    )
+    targets = find_targets([trace], [route])
+    if is_protected:
+        assert len(targets) == 0
+    else:
+        assert len(targets) == 1

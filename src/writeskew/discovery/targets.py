@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 from collections.abc import Iterable
+from typing import Any
 
 from writeskew.core.models import (
     BugClass,
@@ -28,6 +30,12 @@ _RE_WHERE_CLAUSE = re.compile(
 _RE_ON_CONFLICT = re.compile(r"\bON\s+CONFLICT\b", re.IGNORECASE)
 _RE_SERIALIZABLE = re.compile(
     r"\b(?:ISOLATION\s+LEVEL\s+SERIALIZABLE|SET\s+TRANSACTION\s+ISOLATION\s+LEVEL\s+SERIALIZABLE)\b",
+    re.IGNORECASE,
+)
+_RE_ADVISORY_LOCK = re.compile(r"\bpg_(?:try_)?advisory_(?:xact_)?lock\b", re.IGNORECASE)
+_RE_SKIP_LOCKED = re.compile(r"\bSKIP\s+LOCKED\b", re.IGNORECASE)
+_RE_EQUALITY = re.compile(
+    r"(?:([a-zA-Z_]\w*)\.)?([a-zA-Z_]\w*)\s*=\s*(:[a-zA-Z_]\w*|%\([a-zA-Z_]\w*\)s|\$\d+|\?|\d+|'[^']*'|\"[^\"]*\")",
     re.IGNORECASE,
 )
 _RE_SELECT_LIST = re.compile(r"^\s*SELECT\s+(.*?)\s+\bFROM\b", re.IGNORECASE | re.DOTALL)
@@ -144,6 +152,76 @@ def _extract_where_columns(statement: str, table: str) -> set[str]:
     return cols
 
 
+def _extract_equality_filters(
+    statement: str,
+    table: str,
+    parameters: dict[str, Any] | list[Any] | None = None,
+) -> dict[str, Any]:
+    """Extract column equality values from the WHERE clause of a statement for a table."""
+    match = _RE_WHERE_CLAUSE.search(statement)
+    if not match:
+        return {}
+
+    clause = match.group(1)
+    filters: dict[str, Any] = {}
+
+    for m in _RE_EQUALITY.finditer(clause):
+        tbl_prefix, col, rhs = m.group(1), m.group(2).lower(), m.group(3).strip()
+        if tbl_prefix:
+            if tbl_prefix.lower() != table.lower():
+                continue
+        elif col in _SQL_KEYWORDS:
+            continue
+
+        val: Any = None
+        if rhs.startswith(":"):
+            param_key = rhs[1:]
+            if isinstance(parameters, dict) and param_key in parameters:
+                val = parameters[param_key]
+        elif rhs.startswith("%(") and rhs.endswith(")s"):
+            param_key = rhs[2:-2]
+            if isinstance(parameters, dict) and param_key in parameters:
+                val = parameters[param_key]
+        elif rhs.startswith("$") and rhs[1:].isdigit():
+            idx = int(rhs[1:]) - 1
+            if isinstance(parameters, (list, tuple)) and 0 <= idx < len(parameters):
+                val = parameters[idx]
+        elif rhs.startswith(("'", '"')) and rhs.endswith(("'", '"')):
+            val = rhs[1:-1]
+        elif rhs.isdigit():
+            val = int(rhs)
+        elif rhs.lower() == "true":
+            val = True
+        elif rhs.lower() == "false":
+            val = False
+        else:
+            with contextlib.suppress(ValueError):
+                val = float(rhs)
+
+        if val is not None:
+            filters[col] = val
+
+    return filters
+
+
+def _are_disjoint_rows(
+    read_ev: SqlEvent,
+    write_ev: SqlEvent,
+    table: str,
+) -> bool:
+    """Check if read_ev and write_ev filter on different keys/predicates for table."""
+    read_filters = _extract_equality_filters(read_ev.statement, table, read_ev.parameters)
+    write_filters = _extract_equality_filters(write_ev.statement, table, write_ev.parameters)
+
+    common_cols = set(read_filters.keys()) & set(write_filters.keys())
+    for col in common_cols:
+        r_val = read_filters[col]
+        w_val = write_filters[col]
+        if r_val is not None and w_val is not None and r_val != w_val:
+            return True
+    return False
+
+
 def _is_retry_candidate(
     route: Route,
     trace: RequestTrace,
@@ -187,12 +265,27 @@ def find_targets(
             if any(_RE_SERIALIZABLE.search(ev.statement) for ev in events):
                 continue
 
+            # Protection 7: Transaction advisory lock (pg_advisory_xact_lock) serializes executions
+            if any(_RE_ADVISORY_LOCK.search(ev.statement) for ev in events):
+                continue
+
             for i, read_ev in enumerate(events):
                 if read_ev.kind != SqlKind.SELECT:
                     continue
 
                 # Protection 1: Row locking on the read
                 if read_ev.for_update or _RE_FOR_UPDATE.search(read_ev.statement):
+                    continue
+
+                # Protection 8: Row locking with SKIP LOCKED prevents concurrency on the same row
+                if _RE_SKIP_LOCKED.search(read_ev.statement):
+                    continue
+
+                # Protection 9: Earlier parent lock (FOR UPDATE) serializes transaction
+                if any(
+                    (events[k].for_update or bool(_RE_FOR_UPDATE.search(events[k].statement)))
+                    for k in range(i)
+                ):
                     continue
 
                 for write_ev in events[i + 1 :]:
@@ -217,6 +310,14 @@ def find_targets(
 
                             # Protection 3: Conditional update (e.g. WHERE stock >= :qty)
                             if _is_conditional_update(write_ev.statement, updated_cols):
+                                continue
+
+                            # Protection 10: Read and write filter on different keys (disjoint rows)
+                            if _are_disjoint_rows(read_ev, write_ev, table):
+                                continue
+
+                            # Protection 8: SKIP LOCKED on write prevents concurrent updates
+                            if _RE_SKIP_LOCKED.search(write_ev.statement):
                                 continue
 
                             # Checked columns: columns in UPDATE SET that SELECT also returned
@@ -284,6 +385,19 @@ def find_targets(
                                         where_cols = actual_cols
                                     if tbl_cat.is_unique(where_cols, allow_superkey=True):
                                         continue
+
+                            # Protection 10: Read checks a different key than write inserts
+                            if isinstance(write_ev.parameters, dict):
+                                read_filters = _extract_equality_filters(
+                                    read_ev.statement, table, read_ev.parameters
+                                )
+                                if any(
+                                    col in read_filters
+                                    and col in write_ev.parameters
+                                    and read_filters[col] != write_ev.parameters[col]
+                                    for col in where_cols
+                                ):
+                                    continue
 
                             if _is_retry_candidate(route, trace, table, where_cols):
                                 likely_class = BugClass.RETRY_DUPLICATION
