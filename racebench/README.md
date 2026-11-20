@@ -9,9 +9,19 @@ Each app has a **planted** version with known race bugs and a **clean** twin. Th
 | `apps/bookshop` | FastAPI, SQLAlchemy 2 (sync), PostgreSQL | `POST /checkout` limit overrun | done (week 1 spike) |
 | `apps/bookshop` | | `POST /signup` duplicate creation, `POST /wallet/deposit` lost update | S2-B-01 |
 | `apps/couponshop` | FastAPI, SQLAlchemy 2 **async** | coupon limit overrun, payment retry duplication, lost update | S3-B-02 |
-| `apps/ledger` | FastAPI, SQLAlchemy 2 (sync), repository pattern | one of each class, different code shapes | S4-B-01 |
+| `apps/ledger` | FastAPI, SQLAlchemy 2 (sync), repository pattern | 6 bugs across all 4 classes, different code shapes | S4-B-01 |
 
 `bugs.yaml` in each app lists every planted bug: route, class, read line, write line. `racebench/measure.py` (S4-B-02) compares a scan with it.
+
+### Bug classes across public RaceBench
+
+| Class | Bookshop | Couponshop | Ledger | Total |
+|---|---|---|---|---|
+| `limit_overrun` | 1 (`POST /checkout`) | 1 (`POST /coupons/redeem`) | 1 (`POST /withdrawals`) | **3** |
+| `duplicate_creation` | 1 (`POST /signup`) | 0 | 2 (`POST /accounts`, `POST /invoices`) | **3** |
+| `lost_update` | 1 (`POST /wallet/deposit`) | 1 (`POST /points/add`) | 1 (`POST /transfers`) | **3** |
+| `retry_duplication` | 0 | 1 (`POST /payments`) | 2 (`POST /payouts`, `POST /notifications`) | **3** |
+| **Total** | **3** | **3** | **6** | **12** |
 
 ## Bookshop (`apps/bookshop`)
 
@@ -66,6 +76,26 @@ Prove that planted bugs reproduce and clean twins stay clean with `burst_check.p
 ```bash
 uv run python racebench/apps/couponshop/burst_check.py planted
 uv run python racebench/apps/couponshop/burst_check.py clean
+```
+
+## Ledger (`apps/ledger`)
+
+A synchronous FastAPI + SQLAlchemy 2 (`psycopg`) app featuring 6 planted bugs covering all 4 bug classes and diverse real-world architectural patterns (repository class, raw `text()` SQL, dependency row loading, background-free account transfer, and third-party stubs). No auth required.
+
+- `POST /withdrawals`: **limit overrun**. FastAPI dependency (`get_account_for_withdrawal`) loads the account row and the route updates the balance using computed values without locking. Clean twin locks the row with `SELECT ... FOR UPDATE` in the dependency.
+- `POST /accounts`: **duplicate creation**. Uses repository class pattern (`AccountRepository.find_by_account_number()` then `create()`). Planted twin lacks a database unique constraint on `accounts.account_number`; clean twin enforces uniqueness and catches `IntegrityError` -> 409.
+- `POST /invoices`: **duplicate creation**. Uses raw `text()` SQL queries inside the route. Planted twin checks if the reference exists and inserts without a unique constraint; clean twin enforces a unique index on `invoices.reference` and handles conflicts -> 409.
+- `POST /transfers`: **lost update**. Transfers funds between two accounts using `session.execute(update(...))` with Python-computed balances on two distinct rows simultaneously. Planted twin overwrites concurrent transfers; clean twin locks both rows in sorted ID order (`with_for_update().order_by(Account.id)`).
+- `POST /payouts`: **retry duplication**. Takes an `Idempotency-Key` header and calls the Stripe provider stub (`https://api.stripe.com/v1/charges`). Planted twin checks key existence, calls the stub, then inserts the key (2 stub charges); clean twin inserts the key first under a unique constraint and only calls the provider if inserted (1 stub charge).
+- `POST /notifications`: **retry duplication**. Takes an `Idempotency-Key` header and calls the SendGrid email provider stub (`https://api.sendgrid.com/v3/mail/send`). Planted twin checks then calls the stub (2 stub emails); clean twin inserts the key first under a unique constraint (1 stub email).
+
+### Running the burst check
+
+Prove that planted bugs reproduce and clean twins stay clean with `burst_check.py`:
+
+```bash
+uv run python racebench/apps/ledger/burst_check.py planted
+uv run python racebench/apps/ledger/burst_check.py clean
 ```
 
 ## The held-out set
