@@ -1,0 +1,232 @@
+<mxfile host="app.diagrams.net" modified="2026-11-21T11:15:00.000Z" agent="writeskew" version="24.7.17" type="device">
+  <diagram id="writeskew-dfd-level-1" name="DFD Level 1 — Scan Pipeline Architecture">
+    <mxGraphModel dx="1600" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1080" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="Figure 5.2 — writeskew DFD Level 1: Scan Pipeline Architecture (v0.1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1050" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Decomposition of Process 0 into Five Pipeline Subsystems (Lanes A–E), Four Data Stores, and Seam Contracts (ADR-0004)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 1.0: Discover Race Targets (Lane A) -->
+        <mxCell id="proc-1" value="&lt;b style='font-size: 15px;'&gt;1.0&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 15px;'&gt;Discover Race Targets&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #C2259E;'&gt;&lt;b&gt;Lane A (Tejas) · FR-1 to FR-5&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Map routes from &lt;i&gt;/openapi.json&lt;/i&gt;&lt;br&gt;• Introspect database constraints&lt;br&gt;• Dry-run probe with valid inputs&lt;br&gt;• Apply 10 protection rules&lt;br&gt;• Classify bug class &amp;amp; columns&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="140" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 2.0: Sandbox & Boundary Seeding (Lane B) -->
+        <mxCell id="proc-2" value="&lt;b style='font-size: 15px;'&gt;2.0&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 15px;'&gt;Sandbox &amp;amp; Boundary Seeding&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D4670A;'&gt;&lt;b&gt;Lane B (Pawan) · FR-7 to FR-11&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Compose override &amp;amp; internal network&lt;br&gt;• Read current DB values for target&lt;br&gt;• Plan &amp;amp; execute &lt;i&gt;SeedPlan&lt;/i&gt;&lt;br&gt;• Take baseline snapshot (&lt;i&gt;ws_snap_*&lt;/i&gt;)&lt;br&gt;• Generate N request copies &amp;amp; auth&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="380" y="140" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 3.0: Execute Concurrency Tests (Lane C) -->
+        <mxCell id="proc-3" value="&lt;b style='font-size: 15px;'&gt;3.0&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 15px;'&gt;Execute Concurrency Tests&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D93D57;'&gt;&lt;b&gt;Lane C (Rafi) · FR-12 to FR-15&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Serial run: N sequential requests&lt;br&gt;• Nondeterminism baseline check&lt;br&gt;• Restore snapshot between runs&lt;br&gt;• Burst run: last-byte sync sockets&lt;br&gt;• Driver container next to app&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="700" y="140" width="260" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 4.0: Oracle Evaluation & Evidence (Lane C) -->
+        <mxCell id="proc-4" value="&lt;b style='font-size: 15px;'&gt;4.0&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 15px;'&gt;Oracle &amp;amp; Evidence Engine&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #08716B;'&gt;&lt;b&gt;Lane C (Rafi) · FR-16 to FR-21&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Query post-run DB &amp;amp; stub states&lt;br&gt;• Normalize state: row counts &amp;amp; sums&lt;br&gt;• Compare serial vs. burst differences&lt;br&gt;• Detection policy: stop at 2 violations&lt;br&gt;• Extract worst-burst timeline events&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="140" width="270" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 5.0: Output, Reporting & Test Generation (Lane D & E) -->
+        <mxCell id="proc-5" value="&lt;b style='font-size: 15px;'&gt;5.0&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 15px;'&gt;Output, Reporting &amp;amp; Test Generation&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #57524A;'&gt;&lt;b&gt;Lane D (Rafi) &amp;amp; Lane E (Javeria) · FR-22 to FR-26&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• Assemble &lt;i&gt;ScanReport&lt;/i&gt; with verified findings &amp;amp; skipped routes&lt;br&gt;• Render single-file offline HTML report (&lt;i&gt;report.html.j2&lt;/i&gt; + Overprint tokens)&lt;br&gt;• Print two-column CLI summary &amp;amp; exit code (1 = Reproduced, 0 = Clean)&lt;br&gt;• Generate executable &lt;i&gt;pytest&lt;/i&gt; regression test reproducing the race&lt;br&gt;• Expose JSON-RPC MCP server tools for AI agents (&lt;i&gt;writeskew mcp&lt;/i&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="660" width="480" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- Data Stores -->
+        <!-- D1: SQL Trace Store -->
+        <mxCell id="ds-d1" value="&lt;b&gt;D1&lt;/b&gt; | SQL Trace Store&lt;br&gt;&lt;font color='#57524A'&gt;/writeskew/trace/*.jsonl (SqlEvent)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="380" width="260" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D2: Database Snapshot Store -->
+        <mxCell id="ds-d2" value="&lt;b&gt;D2&lt;/b&gt; | Database Snapshot Store&lt;br&gt;&lt;font color='#57524A'&gt;PostgreSQL ws_snap_&amp;lt;table&amp;gt; tables&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="380" width="260" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D3: Findings & Scan Report Store -->
+        <mxCell id="ds-d3" value="&lt;b&gt;D3&lt;/b&gt; | Findings &amp;amp; Report Store&lt;br&gt;&lt;font color='#57524A'&gt;.writeskew/report.json (ScanReport)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="380" width="270" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- D4: Configuration Store -->
+        <mxCell id="ds-d4" value="&lt;b&gt;D4&lt;/b&gt; | Configuration Store&lt;br&gt;&lt;font color='#57524A'&gt;writeskew.toml / CLI arguments (Config)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="520" width="260" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entities -->
+        <mxCell id="ext-dev" value="&lt;b&gt;Developer / QA&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="700" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ext-mcp" value="&lt;b&gt;AI Agent (MCP)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="800" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ext-app" value="&lt;b&gt;App Under Test&lt;/b&gt;&lt;br&gt;&lt;font color='#57524A'&gt;(Sandbox API)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="140" width="160" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ext-db" value="&lt;b&gt;Sandbox Database&lt;/b&gt;&lt;br&gt;&lt;font color='#57524A'&gt;(PostgreSQL)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="270" width="160" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ext-ci" value="&lt;b&gt;GitHub CI&lt;/b&gt;&lt;br&gt;&lt;font color='#57524A'&gt;(PR Gate)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="700" width="160" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Pipeline Intermediate Data Flows -->
+        <!-- 1.0 -> 2.0 (Target & Boundary Plan) -->
+        <mxCell id="f-1-2" value="list[Target] &amp;amp;&lt;br&gt;boundary_plan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1" target="proc-2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 2.0 -> 3.0 (HttpRequest copies) -->
+        <mxCell id="f-2-3" value="list[HttpRequest]&lt;br&gt;(serial &amp;amp; burst)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-2" target="proc-3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 3.0 -> 4.0 (Run results) -->
+        <mxCell id="f-3-4" value="Run pair&lt;br&gt;(serial &amp;amp; burst)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-3" target="proc-4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 4.0 -> D3 (Findings) -->
+        <mxCell id="f-4-d3" value="list[Finding] (WS-001..)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-4" target="ds-d3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- D3 -> 5.0 (ScanReport) -->
+        <mxCell id="f-d3-5" value="ScanReport / findings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d3" target="proc-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1155" y="720"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Trace store interactions -->
+        <mxCell id="f-trace-in" value="SqlEvents via hook" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ext-app" target="ds-d1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1470" y="110"/>
+              <mxPoint x="190" y="110"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-trace-read-1" value="RequestTrace" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1" target="proc-1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f-trace-read-4" value="worst-burst SqlEvents" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1" target="proc-4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="470"/>
+              <mxPoint x="990" y="470"/>
+              <mxPoint x="990" y="270"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Snapshot store interactions -->
+        <mxCell id="f-snap-save" value="snapshot()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-2" target="ds-d2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f-snap-rest" value="restore()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-3" target="ds-d2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="340"/>
+              <mxPoint x="550" y="340"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Config store to processes -->
+        <mxCell id="f-cfg-1" value="targets/routes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d4" target="proc-1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="550"/>
+              <mxPoint x="40" y="220"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-cfg-2" value="identity modes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d4" target="proc-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="550"/>
+              <mxPoint x="350" y="250"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-cfg-5" value="report options" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d4" target="proc-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="620"/>
+              <mxPoint x="640" y="620"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Output distributions -->
+        <mxCell id="f-out-dev" value="Report HTML, Terminal, Pytest" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-5" target="ext-dev">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="730"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-out-mcp" value="JSON-RPC Tool Results" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-5" target="ext-mcp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="830"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-out-ci" value="Exit Code 0/1 &amp;amp; Gate Status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-5" target="ext-ci">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="730"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Database Interactions -->
+        <mxCell id="f-1-db" value="pg_catalog queries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1" target="ext-db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="320"/>
+              <mxPoint x="1350" y="320"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f-3-app" value="burst HTTP requests" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-3" target="ext-app">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="120"/>
+              <mxPoint x="1360" y="120"/>
+              <mxPoint x="1360" y="170"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Footer Strip -->
+        <mxCell id="footer" value="Level 1 Pipeline Properties: Strict unidirectional seams between Lanes A -&gt; B -&gt; C -&gt; D/E · Four persistent/semi-persistent stores · Clean separation between detection and presentation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.2;fontColor=#57524A;fontSize=12;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="990" width="1480" height="40" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
