@@ -59,6 +59,7 @@ from writeskew.oracle.evidence import (
     format_mode_rates,
     level,
     run_target,
+    shrink,
 )
 from writeskew.oracle.timeline import build_timeline
 from writeskew.output.explain import explanation
@@ -217,7 +218,7 @@ def _check(
     """Detect in the identity modes, in config order, and stop at the first one that gives
     Reproduced (S2-C-02). Without one, the mode with the most violations gives a Suspected
     finding (0 violations in every mode passes). A Reproduced bug also gets its impact burst."""
-    tried: list[tuple[IdentityMode, SeedPlan, TargetResult]] = []  # the rate of every mode tried
+    tried: list[tuple[IdentityMode, SeedPlan, list[HttpRequest], TargetResult]] = []
     for mode in scan_config.identities:
         plan = _seed(sandbox, discovery, target, trace, mode, scan_config)
         copies = _copies(
@@ -229,16 +230,22 @@ def _check(
         sandbox.restore()  # back to the seeded data, so that the next seed starts clean
         if result.nondeterministic:
             return Verdict.NONDETERMINISTIC
-        tried.append((mode, plan, result))
+        tried.append((mode, plan, copies, result))
         if level(result.rate) is EvidenceLevel.REPRODUCED:
             break
-    mode, plan, detected = max(tried, key=lambda t: (t[2].rate.violations, -t[2].rate.bursts))
+    mode, plan, detected_copies, detected = max(
+        tried, key=lambda t: (t[3].rate.violations, -t[3].rate.bursts)
+    )
     if detected.rate.violations == 0:
         return Verdict.PASSED
 
     evidence = level(detected.rate)
     shown = detected
+    smallest_n: int | None = None
     if evidence is EvidenceLevel.REPRODUCED:
+        smallest_n = shrink(sandbox, executor, detected_copies)
+        if len(detected_copies) > 2:
+            sandbox.restore()
         _seed(sandbox, discovery, target, trace, mode, scan_config)
         copies = _copies(
             sandbox, target.route, scan_config.impact_size, mode, bug_class=target.likely_class
@@ -277,6 +284,7 @@ def _check(
         level=evidence,
         rate=detected.rate,
         n=scan_config.burst_size,
+        smallest_n=smallest_n,
         identity=mode,
         boundary=plan.boundaries,
         serial=serial,
@@ -289,7 +297,7 @@ def _check(
         timeline=timeline,
         headline=headline(plan.boundaries, shown.runs[-1].n, differences),
     )
-    mode_note = format_mode_rates([(m, r.rate) for m, _, r in tried])
+    mode_note = format_mode_rates([(m, r.rate) for m, _, _, r in tried])
     try:
         text = explanation(finding)
     except ValueError:

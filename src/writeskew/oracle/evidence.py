@@ -53,6 +53,17 @@ class BurstPolicy:
 # and checked the route for nondeterminism.
 IMPACT = BurstPolicy(max_bursts=1, stop_at=None, warm_up_rounds=0, baseline_runs=1)
 
+SHRINK_SIZES: tuple[int, ...] = (2, 3, 5, 10)
+
+# Shrink candidates under N (FR-19, S3-C-90): 10 bursts each, stop at the 2nd violation,
+# no warm-up and one baseline run (detection already warmed up and proved determinism).
+SHRINK = BurstPolicy(
+    max_bursts=10,
+    stop_at=REPRODUCED_AT,
+    warm_up_rounds=0,
+    baseline_runs=1,
+)
+
 
 class TargetResult(NamedTuple):
     rate: Rate
@@ -136,6 +147,36 @@ def level(rate: Rate) -> EvidenceLevel:
     if rate.violations >= REPRODUCED_AT:
         return EvidenceLevel.REPRODUCED
     return EvidenceLevel.SUSPECTED
+
+
+def shrink_sizes(n: int) -> list[int]:
+    """Candidate burst sizes (2, 3, 5, 10, 20, ...) strictly smaller than `n` (FR-19)."""
+    if n <= 2:
+        return []
+    sizes = [s for s in SHRINK_SIZES if s < n]
+    step = 20
+    while step < n:
+        sizes.append(step)
+        step *= 2
+    return sizes
+
+
+def shrink(
+    sandbox: Sandbox,
+    executor: Executor,
+    copies: Sequence[HttpRequest],
+    policy: BurstPolicy = SHRINK,
+) -> int:
+    """Find the smallest N (from 2 up to `len(copies)`) that still reproduces in at least
+    2 bursts (FR-19, S3-C-90). When `len(copies)` is already 2, returns 2 with no runs."""
+    n = len(copies)
+    if n < 2:
+        raise ValueError("shrink needs at least two copies")
+    for candidate in shrink_sizes(n):
+        result = run_target(sandbox, executor, copies[:candidate], policy)
+        if level(result.rate) is EvidenceLevel.REPRODUCED:
+            return candidate
+    return n
 
 
 def _score(differences: list[Difference]) -> tuple[float, int]:

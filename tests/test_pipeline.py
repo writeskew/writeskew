@@ -30,6 +30,7 @@ from writeskew.core.models import (
 )
 from writeskew.discovery import routes_from_openapi
 from writeskew.oracle.compare import compare
+from writeskew.output import html_report
 from writeskew.pipeline import scan
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -238,7 +239,10 @@ def test_the_bookshop_scan_has_the_shape_of_the_fixture_report() -> None:
         BugClass.LIMIT_OVERRUN,
         EvidenceLevel.REPRODUCED,
     )
-    assert (str(f.rate), f.n, f.identity) == ("2 of 2 bursts", 2, MANY)
+    assert (str(f.rate), f.n, f.smallest_n, f.identity) == ("2 of 2 bursts", 2, 2, MANY)
+    assert "It breaks with as few as <strong>2</strong> buyers at once." in html_report.render(
+        report
+    )
     assert f.boundary == FIXTURE_FINDING.boundary
     assert (f.serial, f.worst_burst) == (SERIAL, WORST)
     assert f.differences == FIXTURE_FINDING.differences
@@ -409,6 +413,7 @@ def test_one_violation_is_suspected_and_runs_no_impact_burst() -> None:
     report = run_scan(executor, config=config)
     f = report.findings[0]
     assert (f.level, str(f.rate)) == (EvidenceLevel.SUSPECTED, "1 of 10 bursts")
+    assert f.smallest_n is None
     assert f.worst_burst == TWO_ORDERS
     assert f.headline.startswith("books.stock = 1, 2 requests at once.")
     assert "serial many-users x20" not in executor.calls  # no impact run for Suspected
@@ -595,3 +600,22 @@ def test_per_mode_rates_note_and_single_warm_up_across_identity_modes() -> None:
 
     single = run_scan(FakeExecutor({(SAME, 2): [TWO_ORDERS, TWO_ORDERS]}, {(SAME, 20): WORST}))
     assert "Rates by identity mode:" not in single.findings[0].explanation
+
+
+def test_reproduced_finding_detected_at_larger_n_shrinks_to_smallest_n() -> None:
+    config = Config(scan=ScanSection(burst_size=10))
+    script = {
+        (SAME, 10): [TWO_ORDERS, TWO_ORDERS],
+        (SAME, 2): [OK_STATE] * 10,
+        (SAME, 3): [TWO_ORDERS, TWO_ORDERS],
+    }
+    executor = FakeExecutor(script, {(SAME, 20): WORST})
+    report = run_scan(executor, config=config)
+
+    finding = report.findings[0]
+    assert finding.n == 10
+    assert finding.smallest_n == 3
+    assert "burst same-user x5" not in executor.calls
+    assert "It breaks with as few as <strong>3</strong> buyers at once." in html_report.render(
+        report
+    )

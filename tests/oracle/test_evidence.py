@@ -20,11 +20,14 @@ from writeskew.core.models import (
 )
 from writeskew.oracle.evidence import (
     IMPACT,
+    SHRINK,
     BurstPolicy,
     detection_policy,
     format_mode_rates,
     level,
     run_target,
+    shrink,
+    shrink_sizes,
 )
 
 SANDBOX = object()  # run_target only hands it to the executor
@@ -231,3 +234,52 @@ def test_format_mode_rates_requires_multiple_modes() -> None:
         ]
     )
     assert note == "Rates by identity mode: same-user 0 of 10 bursts, many-users 2 of 2 bursts."
+
+
+@pytest.mark.parametrize(
+    ("n", "expected"),
+    [
+        (2, []),
+        (3, [2]),
+        (5, [2, 3]),
+        (10, [2, 3, 5]),
+        (20, [2, 3, 5, 10]),
+        (45, [2, 3, 5, 10, 20, 40]),
+    ],
+)
+def test_shrink_sizes_lists_candidates_strictly_below_n(n: int, expected: list[int]) -> None:
+    assert shrink_sizes(n) == expected
+
+
+def test_shrink_at_n_equals_2_returns_2_without_running_bursts() -> None:
+    executor = FakeExecutor([])
+    assert shrink(SANDBOX, executor, TWO_BUYERS) == 2
+    assert executor.calls == []
+
+
+def test_shrink_tries_2_3_5_and_stops_at_the_first_that_reproduces() -> None:
+    ten_buyers = [buyer(u) for u in range(1, 11)]
+    # N = 2 gets only 1 violation across 10 bursts (Suspected, not Reproduced);
+    # N = 3 gets 2 violations by burst 3 and stops shrinking before N = 5.
+    executor = FakeExecutor([orders(2)] + [OK] * 9 + [orders(2), OK, orders(2)])
+    assert shrink(SANDBOX, executor, ten_buyers) == 3
+    assert executor.kinds == [
+        "serial x2",
+        *(["burst x2"] * 10),
+        "serial x3",
+        *(["burst x3"] * 3),
+    ]
+    assert "burst x5" not in executor.kinds
+
+
+def test_shrink_returns_original_n_when_no_smaller_size_reproduces() -> None:
+    four_buyers = [buyer(u) for u in range(1, 5)]
+    executor = FakeExecutor([OK] * 20)
+    assert shrink(SANDBOX, executor, four_buyers) == 4
+    assert executor.kinds == (["serial x2"] + ["burst x2"] * 10 + ["serial x3"] + ["burst x3"] * 10)
+
+
+def test_shrink_needs_at_least_two_copies() -> None:
+    for copies in ([], [buyer(1)]):
+        with pytest.raises(ValueError, match="at least two copies"):
+            shrink(SANDBOX, FakeExecutor([]), copies, SHRINK)
