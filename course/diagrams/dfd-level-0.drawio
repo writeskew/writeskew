@@ -1,0 +1,157 @@
+<mxfile host="app.diagrams.net" modified="2026-11-21T11:00:00.000Z" agent="writeskew" version="24.7.17" type="device">
+  <diagram id="writeskew-dfd-level-0" name="DFD Level 0 — Context Diagram">
+    <mxGraphModel dx="1600" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="Figure 5.1 — writeskew DFD Level 0: System Context Diagram (v0.1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1050" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Context Data Flow Model: External Entities, System Process Boundary, and Information Flows (ADR-0004, FR-1–FR-27)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- System Boundary Box -->
+        <mxCell id="sys-boundary" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;strokeFactor=1;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="480" y="190" width="640" height="690" as="geometry"/>
+        </mxCell>
+        <mxCell id="sys-boundary-lbl" value="writeskew SYSTEM BOUNDARY (v0.1.0)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="620" y="205" width="360" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Central Process: 0 writeskew System -->
+        <mxCell id="proc-0" value="&lt;b style='font-size: 16px;'&gt;0&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b style='font-size: 18px;'&gt;writeskew System&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 13px; color: #57524A;'&gt;Concurrency Race Detection &amp;amp; Proof Engine&lt;br&gt;FastAPI + SQLAlchemy 2 + PostgreSQL in Sandbox&lt;br&gt;(Lanes A–E: Discover, Sandbox, Engine, Output, Design)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2.5;fontColor=#1A1D21;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="540" y="380" width="520" height="230" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entity 1: Developer / QA Engineer -->
+        <mxCell id="ent-dev" value="&lt;b style='font-size: 14px;'&gt;Developer / QA Engineer&lt;/b&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• Invokes CLI: &lt;i&gt;writeskew scan [options]&lt;/i&gt;&lt;br&gt;• Configures &lt;i&gt;writeskew.toml&lt;/i&gt;&lt;br&gt;• Inspects HTML / Terminal reports&lt;br&gt;• Inspects generated &lt;i&gt;pytest&lt;/i&gt; files&lt;br&gt;• Applies fix &amp;amp; runs &lt;i&gt;writeskew verify&lt;/i&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="280" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entity 2: AI Coding Agent (MCP Client) -->
+        <mxCell id="ent-mcp" value="&lt;b style='font-size: 14px;'&gt;AI Coding Agent (MCP Client)&lt;/b&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• Claude Code, Cursor, Copilot&lt;br&gt;• Dispatches JSON-RPC tool calls:&lt;br&gt;  &lt;i&gt;scan, verify, doctor, report, explain&lt;/i&gt;&lt;br&gt;• Receives structured findings JSON&lt;br&gt;• Synthesizes code fixes autonomously&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="640" width="280" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entity 3: Application Under Test (Sandbox API) -->
+        <mxCell id="ent-app" value="&lt;b style='font-size: 14px;'&gt;Application Under Test&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D4670A;'&gt;&lt;b&gt;Sandbox API Container&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• FastAPI app server (≥ 4 workers)&lt;br&gt;• In-app SQL Hook mounted read-only&lt;br&gt;• Serves OpenAPI schema at &lt;i&gt;/openapi.json&lt;/i&gt;&lt;br&gt;• Executes single probes &amp;amp; burst requests&lt;br&gt;• Emits execution events &amp;amp; call-sites&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="240" width="280" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entity 4: Sandbox Database (PostgreSQL) -->
+        <mxCell id="ent-db" value="&lt;b style='font-size: 14px;'&gt;Sandbox Database&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D93D57;'&gt;&lt;b&gt;PostgreSQL 16 Alpine Container&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• Isolated container on internal network&lt;br&gt;• Stores &lt;i&gt;pg_catalog&lt;/i&gt; schemas &amp;amp; constraints&lt;br&gt;• Transactional snapshots (&lt;i&gt;ws_snap_*&lt;/i&gt;)&lt;br&gt;• Seeding targets at boundary values&lt;br&gt;• DSN guarded: host connections blocked&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="640" width="280" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entity 5: GitHub Actions CI Runner -->
+        <mxCell id="ent-ci" value="&lt;b style='font-size: 14px;'&gt;GitHub Actions CI Runner&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #08716B;'&gt;&lt;b&gt;Continuous Integration Engine&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 11px; color: #57524A;'&gt;• Triggers on pull requests &amp;amp; merges&lt;br&gt;• Runs &lt;i&gt;check&lt;/i&gt;, &lt;i&gt;spike gate&lt;/i&gt;, and &lt;i&gt;e2e&lt;/i&gt;&lt;br&gt;• Enforces binary exit-code gate (0 = pass)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="660" y="40" width="280" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Data Flows: Developer <-> writeskew -->
+        <mxCell id="flow-dev-in" value="CLI Command &amp;amp; Options&lt;br&gt;&lt;font color='#57524A'&gt;(writeskew scan, config, targets)&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ent-dev" target="proc-0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="280"/>
+              <mxPoint x="440" y="440"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="flow-dev-out" value="Terminal Summary, Exit Code (0/1),&lt;br&gt;HTML Report, Generated Pytest File" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#80786B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-0" target="ent-dev">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="480"/>
+              <mxPoint x="410" y="340"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Data Flows: AI Agent <-> writeskew -->
+        <mxCell id="flow-mcp-in" value="MCP Tool Invocation&lt;br&gt;&lt;font color='#57524A'&gt;(scan, verify, doctor, report, explain)&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ent-mcp" target="proc-0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="680"/>
+              <mxPoint x="410" y="520"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="flow-mcp-out" value="Tool Results &amp;amp; Structured Findings JSON&lt;br&gt;&lt;font color='#57524A'&gt;(Finding list, timeline events, rate, status)&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-0" target="ent-mcp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="560"/>
+              <mxPoint x="440" y="740"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Data Flows: writeskew <-> App Under Test -->
+        <mxCell id="flow-app-out" value="Dry-Run Probes &amp;amp; Last-Byte&lt;br&gt;Synchronized Bursts (HTTP)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-0" target="ent-app">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="440"/>
+              <mxPoint x="1160" y="280"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="flow-app-in" value="HTTP Responses &amp;amp; In-App SQL Traces&lt;br&gt;&lt;font color='#57524A'&gt;(SqlEvent, call_site, timestamps, txn_seq)&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ent-app" target="proc-0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1190" y="340"/>
+              <mxPoint x="1190" y="480"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Data Flows: writeskew <-> Database -->
+        <mxCell id="flow-db-out" value="Catalog Queries, Boundary Seeding SQL,&lt;br&gt;Snapshot / Restore Commands (ws_snap_*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-0" target="ent-db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1190" y="520"/>
+              <mxPoint x="1190" y="680"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="flow-db-in" value="Catalog Metadata (PK, FK, unique indexes),&lt;br&gt;Normalized Row Counts &amp;amp; Numeric Sums" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ent-db" target="proc-0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="740"/>
+              <mxPoint x="1160" y="560"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Data Flows: GitHub CI <-> writeskew -->
+        <mxCell id="flow-ci-in" value="Pull Request Trigger &amp;amp; Workflow Job Invocation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ent-ci" target="proc-0">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="740" y="240"/>
+              <mxPoint x="740" y="380"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="flow-ci-out" value="Binary Gate Pass/Fail Result &amp;amp; Exit Code (0/1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-0" target="ent-ci">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="380"/>
+              <mxPoint x="860" y="240"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Footer Strip -->
+        <mxCell id="footer" value="Level 0 Context Properties: Single process 0 encapsulates entire writeskew engine · External entities interact via documented boundary interfaces · Guarded database network boundary (ADR-0004)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.2;fontColor=#57524A;fontSize=12;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="900" width="1480" height="40" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
