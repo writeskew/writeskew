@@ -1,0 +1,149 @@
+<mxfile host="app.diagrams.net" modified="2026-11-21T11:30:00.000Z" agent="writeskew" version="24.7.17" type="device">
+  <diagram id="writeskew-dfd-level-2" name="DFD Level 2 — Discover Subsystem">
+    <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1050" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="Figure 5.3 — writeskew DFD Level 2: Decomposition of Process 1.0 (Discover Race Targets)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1250" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Lane A Discovery Subsystem: Route Extraction, Schema Cataloging, In-App Hook Tracing, and 10 Sound Protection Rules" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=14;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Process 1.0 Boundary Box -->
+        <mxCell id="proc1-boundary" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#C2259E;strokeWidth=1.5;strokeFactor=1;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="1520" height="880" as="geometry"/>
+        </mxCell>
+        <mxCell id="proc1-boundary-lbl" value="PROCESS 1.0 BOUNDARY: DISCOVER RACE TARGETS (LANE A)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#C2259E;" vertex="1" parent="1">
+          <mxGeometry x="60" y="106" width="500" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Sub-Process 1.1: Extract Routes & Schemas -->
+        <mxCell id="proc-1-1" value="&lt;b style='font-size: 14px;'&gt;1.1&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 14px;'&gt;Extract Routes &amp;amp; Schemas&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #C2259E;'&gt;&lt;b&gt;src/writeskew/discovery/openapi.py (FR-1)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Fetch OpenAPI 3.0/3.1 JSON&lt;br&gt;• Filter changing methods (POST/PUT/PATCH/DELETE)&lt;br&gt;• Parse request bodies, formats &amp;amp; query params&lt;br&gt;• Extract Idempotency-Key headers (FR-15)&lt;br&gt;• Synthesize realistic example inputs&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.8;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="80" y="150" width="300" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- Sub-Process 1.2: Introspect Database Catalog -->
+        <mxCell id="proc-1-2" value="&lt;b style='font-size: 14px;'&gt;1.2&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 14px;'&gt;Introspect Database Catalog&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #C2259E;'&gt;&lt;b&gt;src/writeskew/discovery/catalog.py (FR-2)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Query PostgreSQL pg_catalog metadata&lt;br&gt;• Read table columns &amp;amp; numeric types&lt;br&gt;• Read primary keys &amp;amp; unique indexes&lt;br&gt;• Read foreign keys (TableCatalog.foreign_keys)&lt;br&gt;• Read check constraints (non-negativity bounds)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.8;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="80" y="620" width="300" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- Sub-Process 1.3: Execute Dry Run Probes -->
+        <mxCell id="proc-1-3" value="&lt;b style='font-size: 14px;'&gt;1.3&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 14px;'&gt;Execute Dry Run Probes&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #C2259E;'&gt;&lt;b&gt;src/writeskew/discovery/dryrun.py &amp;amp; hook.py (FR-3)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Generate schema-derived valid payload per route&lt;br&gt;• Send single HTTP probe request into sandbox app&lt;br&gt;• In-app SQLAlchemy hook records execution trace&lt;br&gt;• Capture before-values (extract_before_values)&lt;br&gt;• Record 4xx/5xx skip_reason (no valid input / auth)&lt;br&gt;• Map SqlEvent statements to code call_site lines&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.8;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="540" y="240" width="360" height="210" as="geometry"/>
+        </mxCell>
+
+        <!-- Sub-Process 1.4: Identify Race Targets & Check Protections -->
+        <mxCell id="proc-1-4" value="&lt;b style='font-size: 14px;'&gt;1.4&lt;/b&gt;&lt;br&gt;&lt;b style='font-size: 14px;'&gt;Identify Race Targets &amp;amp; Apply Protections&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #C2259E;'&gt;&lt;b&gt;src/writeskew/discovery/targets.py (FR-4, FR-5)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Correlate read (SELECT) followed by write (UPDATE/INSERT)&lt;br&gt;• Check 10 Sound Safe-by-Construction Protections:&lt;br&gt;  1. Row lock on read (FOR UPDATE / NO KEY UPDATE / SHARE)&lt;br&gt;  2. Atomic update (SET c = c ± :x)&lt;br&gt;  3. Conditional update (WHERE c &gt;= :qty)&lt;br&gt;  4. INSERT ... ON CONFLICT clause&lt;br&gt;  5. Unique constraint or index covering where-columns K&lt;br&gt;  6. SERIALIZABLE transaction isolation level&lt;br&gt;  7. Advisory lock acquired before read (pg_advisory_xact_lock)&lt;br&gt;  8. SKIP LOCKED on write query (worker queues)&lt;br&gt;  9. Earlier exclusive parent lock linked via TableCatalog.foreign_keys&lt;br&gt;  10. Disjoint rows WHERE equality filters (_are_disjoint_rows)&lt;br&gt;• Classify bug class: limit_overrun, duplicate_creation, lost_update, retry_duplication&lt;br&gt;• Extract checked_columns &amp;amp; emit Target records + boundary_plan&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="300" width="480" height="300" as="geometry"/>
+        </mxCell>
+
+        <!-- Data Stores inside / interfacing with 1.0 -->
+        <mxCell id="ds-d1-1" value="&lt;b&gt;D1.1&lt;/b&gt; | OpenAPI Route Spec Buffer&lt;br&gt;&lt;font color='#57524A'&gt;list[Route] (tagged changes_data=True)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="150" width="240" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d1-2" value="&lt;b&gt;D1.2&lt;/b&gt; | Database Catalog Store&lt;br&gt;&lt;font color='#57524A'&gt;Catalog metadata object (tables, PK, FK, unique)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;fontSize=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="660" width="300" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ds-d1" value="&lt;b&gt;D1&lt;/b&gt; | SQL Trace Store&lt;br&gt;&lt;font color='#57524A'&gt;/writeskew/trace/*.jsonl (SqlEvent lines with call_site)&lt;/font&gt;" style="shape=partialRectangle;top=0;bottom=0;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.8;fontColor=#1A1D21;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="510" width="360" height="55" as="geometry"/>
+        </mxCell>
+
+        <!-- External Flows (Boundary Interfaces) -->
+        <!-- External: App -> 1.1 -->
+        <mxCell id="f-ext-app-openapi" value="GET /openapi.json schema" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" target="proc-1-1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-10" y="200" as="sourcePoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- External: DB -> 1.2 -->
+        <mxCell id="f-ext-db-catalog" value="pg_catalog schema &amp;amp; constraint records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" target="proc-1-2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-10" y="690" as="sourcePoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- External: 1.3 <-> App Under Test -->
+        <mxCell id="f-1-3-app" value="Dry-run probe HTTP request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1-3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="720" y="50" as="targetPoint"/>
+            <Array as="points">
+              <mxPoint x="720" y="100"/>
+              <mxPoint x="720" y="50"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Internal Flows -->
+        <!-- 1.1 -> D1.1 (Route Buffer) -->
+        <mxCell id="f-1-1-d1-1" value="list[Route]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1-1" target="ds-d1-1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- D1.1 -> 1.3 -->
+        <mxCell id="f-d1-1-1-3" value="data-changing Route records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1-1" target="proc-1-3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 1.2 -> D1.2 (Catalog Buffer) -->
+        <mxCell id="f-1-2-d1-2" value="Catalog" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1-2" target="ds-d1-2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- 1.3 writes to D1 Trace Store -->
+        <mxCell id="f-1-3-d1" value="stream SqlEvent JSON lines" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1-3" target="ds-d1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- D1 -> 1.4 Trace read -->
+        <mxCell id="f-d1-1-4" value="list[RequestTrace] (events, call_site, skip_reason)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1" target="proc-1.4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="538"/>
+              <mxPoint x="980" y="470"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- D1.2 -> 1.4 Catalog metadata read -->
+        <mxCell id="f-d1-2-1-4" value="Catalog (foreign_keys, unique_indexes)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1-2" target="proc-1.4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="685"/>
+              <mxPoint x="1000" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- D1.1 -> 1.4 Route headers read -->
+        <mxCell id="f-d1-1-1-4" value="Route metadata (Idempotency-Key headers)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=1.2;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="ds-d1-1" target="proc-1.4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="175"/>
+              <mxPoint x="1000" y="350"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Output of 1.4: Exits Process 1.0 to Process 2.0 -->
+        <mxCell id="f-1-4-out" value="list[Target] &amp;amp; boundary_plan&lt;br&gt;&lt;font color='#57524A'&gt;(checked_columns, call_site, bug_class)&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2259E;strokeWidth=2;endArrow=classic;fontColor=#1A1D21;fontSize=11;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="proc-1.4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1600" y="450" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Footer Strip -->
+        <mxCell id="footer" value="Level 2 Discovery Properties: Isolates OpenAPI route mapping (1.1), catalog extraction (1.2), dry-run tracing (1.3), and rule-based target elimination (1.4) · 100% balanced with Level 1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=1.2;fontColor=#57524A;fontSize=12;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="60" y="990" width="1480" height="40" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
