@@ -39,6 +39,7 @@ class ScanInput(BaseModel):
     config: Config
     app: AppInfo
     routes: list[str] = []
+    verify: str | None = None  # a finding id: rerun it 50 times instead of scanning (S4-C-01)
 
 
 class InnerScanError(RuntimeError):
@@ -149,21 +150,28 @@ def scan_on_host(
     sandbox: DockerSandbox,
     *,
     routes: Sequence[str] = (),
+    verify: str | None = None,
 ) -> ScanReport:
-    """The host half: up, hand off, run `writeskew _inner` in the driver, read, always down."""
+    """The host half: up, hand off, run `writeskew _inner` in the driver, read, always down.
+
+    With `verify`, the driver reruns that finding 50 times (S4-C-01) and rewrites the report
+    it finds in `.writeskew/`, so that report is kept instead of deleted."""
     from writeskew.sandbox.driver import write_handoff
 
     findings = sandbox.out_dir / FINDINGS_FILE
     try:
         sandbox.up()
         write_handoff(sandbox)
-        extra = {"routes": list(routes)} if routes else {}
+        extra: dict[str, object] = {"routes": list(routes)} if routes else {}
+        if verify:
+            extra["verify"] = verify
         handed = ScanInput(config=config, app=app_info(app_dir), **extra)
         # Only the fields that were set: in the driver, an unset `bursts` must stay unset,
         # or detection would run every burst instead of stopping (ADR-0003).
         text = handed.model_dump_json(indent=2, exclude_unset=True)
         (sandbox.out_dir / SCAN_INPUT).write_text(text + "\n", encoding="utf-8")
-        findings.unlink(missing_ok=True)  # never read an older scan's report as this one's
+        if not verify:
+            findings.unlink(missing_ok=True)  # never read an older scan's report as this one's
         proc = sandbox.exec_in_driver(["writeskew", "_inner"], check=False)
         if proc.returncode != 0:
             # Only "not built" passes through. Anything else, a traceback's 1 included, is
@@ -188,9 +196,41 @@ def inner(
     from writeskew.oracle.postgres import PostgresOracle
     from writeskew.pipeline import scan_inside
     from writeskew.sandbox.driver import DriverSandbox
-    from writeskew.verify import VerifyRecords, collector, write_records
+    from writeskew.verify import (
+        VerifyError,
+        VerifyRecords,
+        apply_to_report,
+        collector,
+        read_records,
+        verify_inside,
+        write_records,
+    )
 
     handed = ScanInput.model_validate_json((out / SCAN_INPUT).read_text(encoding="utf-8"))
+    if handed.verify:
+        stored = json_report.read(out)
+        finding = next((f for f in stored.findings if f.id == handed.verify), None)
+        record = (read_records(out) or VerifyRecords()).get(handed.verify)
+        if finding is None or record is None:
+            typer.secho(f"no saved scan state for {handed.verify}", fg="red", err=True)
+            raise typer.Exit(SCAN_ERROR)
+        with DriverSandbox.from_handoff(out) as sandbox:
+            oracle = PostgresOracle(sandbox.connect)
+            try:
+                verified = verify_inside(
+                    sandbox,
+                    handed.config,
+                    SqlDiscovery(),
+                    SocketExecutor(oracle.normalize),
+                    oracle,
+                    finding,
+                    record,
+                )
+            except VerifyError as err:
+                typer.secho(str(err), fg="red", err=True)
+                raise typer.Exit(SCAN_ERROR) from None
+        json_report.write(apply_to_report(stored, verified), out)
+        return
     records = VerifyRecords()
     with DriverSandbox.from_handoff(out) as sandbox:
         oracle = PostgresOracle(sandbox.connect)
@@ -238,9 +278,57 @@ def show(
 
 
 @app.command()
-def verify(finding_id: str = typer.Argument(..., help="e.g. WS-001")) -> None:
-    """Rerun the burst after a fix. 0 violations in 50 bursts = Fix verified."""
-    _todo("verify", "S4-C-01")
+def verify(
+    finding_id: str = typer.Argument(..., help="e.g. WS-001"),
+    path: Path = typer.Argument(Path("."), help="App repo root"),
+) -> None:
+    """Rerun the burst after a fix. 0 violations in 50 bursts = Fix verified.
+
+    Exit codes: 0 Fix verified, 1 still Reproduced, 2 it could not run."""
+    from writeskew.core.models import EvidenceLevel
+    from writeskew.verify import read_records
+
+    out_dir, stored = _load_findings("verify", path)
+    wanted = finding_id.upper()
+    finding = next((f for f in stored.findings if f.id.upper() == wanted), None)
+    if finding is None:
+        _fail_verify(f"finding {finding_id} not found in {out_dir / FINDINGS_FILE}.")
+    records = read_records(out_dir)
+    if records is None or records.get(finding.id) is None:
+        _fail_verify(f"no saved state for {finding.id} in {out_dir}: run 'writeskew scan' again.")
+    app_dir = path.resolve()
+    try:
+        config = load(app_dir)
+        check_config(config)
+    except tomllib.TOMLDecodeError as err:
+        _fail_verify(f"{app_dir / CONFIG_FILE}: {err}")
+    except ValueError as err:
+        _fail_verify(str(err))
+    if not (app_dir / config.app.compose).exists():
+        _fail_verify(f"no {config.app.compose} in {app_dir}")
+
+    from writeskew.sandbox import DockerSandbox
+
+    try:
+        updated = scan_on_host(app_dir, config, DockerSandbox(app_dir, config), verify=finding.id)
+    except InnerScanError as err:
+        typer.secho(f"writeskew verify: {err}", fg="red", err=True)
+        raise typer.Exit(err.exit_code) from None
+    except Exception as err:  # Docker, the network or a bug: an error, never a result
+        _fail_verify(f"stopped by an error, not a result. {type(err).__name__}: {err}")
+    result = next(f for f in updated.findings if f.id == finding.id)
+    if (out_dir / html_report.REPORT_FILE).exists():
+        html_report.write(updated, out_dir)  # keep an existing report in step
+    if result.level is EvidenceLevel.FIX_VERIFIED:
+        typer.echo(f"PASS {result.id} {result.route}   Fix verified {result.rate}")
+        raise typer.Exit(0)
+    typer.echo(f"FAIL {result.id} {result.route}   Reproduced {result.rate}")
+    raise typer.Exit(1)
+
+
+def _fail_verify(message: str) -> NoReturn:
+    typer.secho(f"writeskew verify: {message}", fg="red", err=True)
+    raise typer.Exit(SCAN_ERROR)
 
 
 @app.command()

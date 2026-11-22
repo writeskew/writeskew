@@ -7,7 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
-- S4-C-01 (day 1): `writeskew verify` engine: 50 bursts to Fix verified, and the scan now saves what verify needs in `.writeskew/writeskew-verify.json` (src/writeskew/verify.py, src/writeskew/pipeline.py). The CLI command comes on day 2.- S4-B-02: racebench/measure.py — PRD success metrics runner reporting recall per class, clean false alarms, code attribution, stability across repeat scans, and scan runtime (racebench/measure.py, racebench/results/).
+- S4-C-01: `writeskew verify WS-001` reruns a finding's target 50 times: exit 0 Fix verified, 1 still Reproduced, 2 could not run. The scan saves what verify needs in `.writeskew/writeskew-verify.json` (src/writeskew/verify.py, src/writeskew/cli.py, src/writeskew/pipeline.py).- S4-B-02: racebench/measure.py — PRD success metrics runner reporting recall per class, clean false alarms, code attribution, stability across repeat scans, and scan runtime (racebench/measure.py, racebench/results/).
 - S3-C-90: Shrink each Reproduced finding to the smallest N that still reproduces it (FR-19) (src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py).
 - S3-A-04: Fewer false targets — Suspected quality pass: protections for advisory locks, SKIP LOCKED, earlier parent row locks, and disjoint row equality conditions (src/writeskew/discovery/targets.py, tests/discovery/).
 - S4-B-01: RaceBench app 3: sync ledger with repository pattern, raw text() SQL, dependency row loading, background-free transfer between two accounts, Stripe and SendGrid retry duplication, clean twin, bugs.yaml, and burst check (racebench/apps/ledger/).
