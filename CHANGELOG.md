@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S4-E-02: Docs pages "Getting started" (every command run on a Mac, real output) and "Reading a finding" (an annotated real report; the fixes for each bug class come from the explanation templates) (docs/).
 - S4-E-01: Docs site with MkDocs Material, themed from the Overprint tokens (fonts, mark, dark mode); the CLI reference is built from the CLI itself; CI builds it with --strict (mkdocs.yml, docs/).
 - S4-B-02: racebench/measure.py — PRD success metrics runner reporting recall per class, clean false alarms, code attribution, stability across repeat scans, and scan runtime (racebench/measure.py, racebench/results/).
 - S3-C-90: Shrink each Reproduced finding to the smallest N that still reproduces it (FR-19) (src/writeskew/oracle/evidence.py, src/writeskew/pipeline.py).
