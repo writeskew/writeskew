@@ -188,8 +188,10 @@ def inner(
     from writeskew.oracle.postgres import PostgresOracle
     from writeskew.pipeline import scan_inside
     from writeskew.sandbox.driver import DriverSandbox
+    from writeskew.verify import VerifyRecords, collector, write_records
 
     handed = ScanInput.model_validate_json((out / SCAN_INPUT).read_text(encoding="utf-8"))
+    records = VerifyRecords()
     with DriverSandbox.from_handoff(out) as sandbox:
         oracle = PostgresOracle(sandbox.connect)
         report = scan_inside(
@@ -200,8 +202,10 @@ def inner(
             oracle,
             app=handed.app,
             routes=handed.routes,
+            on_finding=collector(records),
         )
     json_report.write(report, out)
+    write_records(records, out)  # what `writeskew verify` needs (S4-C-01)
 
 
 def _load_findings(command: str, path: Path) -> tuple[Path, ScanReport]:
