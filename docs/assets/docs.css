@@ -1,0 +1,306 @@
+/*
+ * The writeskew docs theme (S4-E-01): Material for MkDocs dressed in the Overprint tokens.
+ * Every colour comes from design/tokens.css (served as assets/tokens.css), which already
+ * switches between light and dark; this file only says which token each part of Material
+ * uses. Material's own sizes are kept (its root font size is 20 px, so the rem-based type
+ * tokens would come out 25 % too big here).
+ */
+
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: swap;
+  src: url("fonts/next-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700; font-display: swap;
+  src: url("fonts/next-700.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 800; font-display: swap;
+  src: url("fonts/next-800.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; font-weight: 400; font-display: swap;
+  src: url("fonts/mono-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; font-weight: 700; font-display: swap;
+  src: url("fonts/mono-700.woff2") format("woff2"); }
+
+:root {
+  --md-text-font: "Atkinson Hyperlegible Next";
+  --md-code-font: "Atkinson Hyperlegible Mono";
+}
+
+/* Both schemes read the same tokens; tokens.css changes their values with the theme. */
+[data-md-color-scheme] {
+  --md-default-bg-color: var(--paper);
+  --md-default-bg-color--light: var(--paper-raised);
+  --md-default-bg-color--lighter: var(--paper-sunken);
+  --md-default-bg-color--lightest: var(--rule);
+  --md-default-fg-color: var(--ink);
+  --md-default-fg-color--light: var(--ink-muted);
+  --md-default-fg-color--lighter: var(--ink-subtle);
+  --md-default-fg-color--lightest: var(--rule);
+
+  --md-primary-fg-color: var(--paper);          /* the header is paper, not a colour bar */
+  --md-primary-fg-color--light: var(--paper-raised);
+  --md-primary-fg-color--dark: var(--paper-sunken);
+  --md-primary-bg-color: var(--ink);
+  --md-primary-bg-color--light: var(--ink-muted);
+  --md-accent-fg-color: var(--ink);
+  --md-accent-fg-color--transparent: var(--buyer-a-wash);
+  --md-accent-bg-color: var(--paper);
+  --md-accent-bg-color--light: var(--paper-raised);
+
+  --md-typeset-color: var(--ink);
+  --md-typeset-a-color: var(--ink);
+  --md-typeset-mark-color: var(--buyer-b-wash);
+  --md-typeset-table-color: var(--rule);
+  --md-typeset-table-color--light: var(--paper-raised);
+
+  --md-code-bg-color: var(--paper-sunken);
+  --md-code-fg-color: var(--ink);
+  --md-code-hl-color: var(--buyer-b);
+  --md-code-hl-color--light: var(--buyer-b-wash);
+  /* Code keeps to ink, with the two plate tints for keywords and strings (contrast in the PR). */
+  --md-code-hl-keyword-color: var(--buyer-a-tint);
+  --md-code-hl-string-color: var(--buyer-b-tint);
+  --md-code-hl-comment-color: var(--ink-subtle);
+  --md-code-hl-number-color: var(--ink);
+  --md-code-hl-special-color: var(--buyer-a-tint);
+  --md-code-hl-function-color: var(--ink);
+  --md-code-hl-constant-color: var(--ink);
+  --md-code-hl-name-color: var(--ink);
+  --md-code-hl-operator-color: var(--ink-muted);
+  --md-code-hl-punctuation-color: var(--ink-muted);
+  --md-code-hl-generic-color: var(--ink-muted);
+  --md-code-hl-variable-color: var(--ink);
+
+  --md-footer-fg-color: var(--ink);
+  --md-footer-fg-color--light: var(--ink-muted);
+  --md-footer-fg-color--lighter: var(--ink-subtle);
+  --md-footer-bg-color: var(--paper-sunken);
+  --md-footer-bg-color--dark: var(--paper-sunken);
+
+  --md-shadow-z1: none;
+  --md-shadow-z2: none;
+  --md-shadow-z3: 0 0 0 1px var(--rule-strong);
+  --md-admonition-fg-color: var(--ink);
+  --md-admonition-bg-color: var(--paper-raised);
+}
+
+::selection { background: var(--selection); color: var(--ink); }
+
+/* ------------------------------------------------------------------- header */
+
+.md-header {
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: none;
+}
+/* Two plates under the header, printed a hair out of register, like the landing page's
+   two lanes. Decoration only. */
+.md-header::before,
+.md-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  bottom: -3px;
+  mix-blend-mode: var(--overprint);
+  pointer-events: none;
+}
+.md-header::before { background: var(--buyer-a); transform: translateY(-1px); }
+.md-header::after { background: var(--buyer-b); transform: translateY(1px); width: 62%; left: auto; }
+.md-header__title { font-weight: 800; letter-spacing: -0.01em; }
+.md-header__button.md-logo { padding: 0.35rem; }
+.md-header__button.md-logo img { height: 1.6rem; width: auto; }
+.md-header__button.md-logo img.ws-mark--dark { display: none; }
+[data-md-color-scheme="slate"] .md-header__button.md-logo img.ws-mark--light { display: none; }
+[data-md-color-scheme="slate"] .md-header__button.md-logo img.ws-mark--dark { display: block; }
+
+.md-search__form { background: var(--paper-sunken); border-radius: 8px; }
+.md-search__form:hover { background: var(--rule); }
+.md-search__input, .md-search__input::placeholder, .md-search__icon { color: var(--ink-muted); }
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form { border-radius: 8px 8px 0 0; }
+
+/* -------------------------------------------------------------- navigation */
+
+.md-nav { font-size: 0.7rem; }
+.md-nav__title { color: var(--ink); font-weight: 800; }
+.md-nav__item--section > .md-nav__link {
+  color: var(--ink-subtle);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.md-nav__link { color: var(--ink-muted); }
+.md-nav__link:is(:hover, :focus-visible) { color: var(--ink); }
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active { color: var(--ink); font-weight: 700; }
+/* The current page carries plate A's mark in the margin. */
+.md-sidebar--primary .md-nav__link--active { position: relative; }
+.md-sidebar--primary .md-nav__link--active::before {
+  content: "";
+  position: absolute;
+  left: -0.6rem;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 3px;
+  background: var(--buyer-a);
+}
+.md-sidebar--secondary .md-nav__link--active { color: var(--ink); }
+
+/* ------------------------------------------------------------------- prose */
+
+.md-typeset {
+  font-size: 0.85rem;  /* 17 px */
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.md-typeset h1 {
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  margin-bottom: 1rem;
+}
+.md-typeset h2 {
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  margin-top: 2.4em;
+  padding-top: 0.9em;
+  border-top: 1px solid var(--rule);
+}
+.md-typeset h3 { font-weight: 700; font-size: 1rem; }
+.md-typeset h4 { font-weight: 700; }
+.md-typeset .lead { font-size: 1.05rem; color: var(--ink-muted); max-width: 36em; }
+
+.md-typeset a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--buyer-a);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+.md-typeset a:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-color: var(--buyer-b);
+  text-decoration-thickness: 3px;
+}
+.md-typeset .headerlink { text-decoration: none; color: var(--ink-subtle); }
+.md-typeset .headerlink:is(:hover, :focus-visible) { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.md-typeset code { border-radius: 4px; font-size: 0.86em; padding: 0.1em 0.35em; }
+.md-typeset pre > code { border-radius: 8px; padding: 0.9rem 1.1rem; font-size: 0.78rem; }
+.md-typeset pre > code { border: 1px solid var(--rule); }
+.md-clipboard { color: var(--ink-subtle); }
+.md-clipboard:is(:hover, :focus-visible) { color: var(--ink); }
+
+/* The terminal look, for real CLI output: a ```text block inside <div class="terminal">.
+   The same in both themes, like a terminal. */
+.md-typeset .terminal pre > code { border-color: #1A1D21; }
+.md-typeset .terminal pre > code {
+  background: #1A1D21;
+  color: #E6EDF3;
+}
+.md-typeset .terminal .md-clipboard { color: #9C978E; }
+.md-typeset .terminal .md-clipboard:is(:hover, :focus-visible) { color: #E6EDF3; }
+
+.md-typeset table:not([class]) {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  box-shadow: none;
+}
+.md-typeset table:not([class]) th {
+  background: var(--paper-sunken);
+  color: var(--ink);
+  font-weight: 700;
+}
+.md-typeset table:not([class]) td { border-top: 1px solid var(--rule); }
+.md-typeset table:not([class]) tr:hover { background: transparent; box-shadow: none; }
+
+.md-typeset hr { border-bottom: 1px solid var(--rule); }
+.md-typeset kbd { background: var(--paper-raised); color: var(--ink); box-shadow: 0 2px 0 var(--rule-strong); }
+
+/* ------------------------------------------------------------- admonitions */
+/* The border carries the meaning's colour; the title says the meaning in words. */
+
+/* [class] lifts these above Material's per-type colours (.admonition.note and the like). */
+.md-typeset :is(.admonition, details)[class] {
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule-strong);
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--paper-raised);
+  font-size: 0.8rem;
+}
+.md-typeset :is(.admonition, details)[class] > :is(.admonition-title, summary) {
+  background: transparent;
+  font-weight: 700;
+  color: var(--ink);
+}
+.md-typeset :is(.admonition, details)[class] > :is(.admonition-title, summary)::before {
+  background-color: var(--ink-muted);
+}
+.md-typeset :is(.admonition, details)[class]:is(.warning, .caution, .attention) {
+  border-left-color: var(--buyer-b);
+}
+.md-typeset :is(.admonition, details)[class]:is(.warning, .caution, .attention)
+  > :is(.admonition-title, summary)::before { background-color: var(--buyer-b); }
+.md-typeset :is(.admonition, details)[class]:is(.danger, .failure, .bug, .error) {
+  border-left-color: var(--failure);
+}
+.md-typeset :is(.admonition, details)[class]:is(.danger, .failure, .bug, .error)
+  > :is(.admonition-title, summary)::before { background-color: var(--failure); }
+.md-typeset :is(.admonition, details)[class]:is(.success, .check, .done) {
+  border-left-color: var(--pass);
+}
+.md-typeset :is(.admonition, details)[class]:is(.success, .check, .done)
+  > :is(.admonition-title, summary)::before { background-color: var(--pass); }
+.md-typeset :is(.admonition, details)[class]:is(.tip, .hint) { border-left-color: var(--buyer-a); }
+.md-typeset :is(.admonition, details)[class]:is(.tip, .hint)
+  > :is(.admonition-title, summary)::before { background-color: var(--buyer-a); }
+
+/* ------------------------------------------------------------------- home */
+
+.md-typeset .ws-hero { margin: 0.5rem 0 2rem; }
+.md-typeset .ws-hero h1 {
+  font-size: clamp(2rem, 1.2rem + 2.6vw, 2.9rem);
+  max-width: 14em;
+  margin-bottom: 0.6rem;
+}
+.md-typeset .ws-hero h1 .ws-at-once {
+  /* The two plates under "at once": a decoration; the words say it. */
+  background:
+    linear-gradient(var(--buyer-a), var(--buyer-a)) 0 calc(100% - 0.13em) / 100% 0.09em no-repeat,
+    linear-gradient(var(--buyer-b), var(--buyer-b)) 0.18em 100% / calc(100% - 0.18em) 0.09em no-repeat;
+  padding-bottom: 0.14em;
+  white-space: nowrap;
+}
+.md-typeset .grid.cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.md-typeset .grid.cards > ul > li,
+.md-typeset .grid > .card {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper-raised);
+  box-shadow: none;
+  transition: border-color 120ms ease;
+}
+.md-typeset .grid.cards > ul > li:hover,
+.md-typeset .grid > .card:hover { border-color: var(--rule-strong); box-shadow: none; }
+.md-typeset .grid.cards > ul > li > hr { border-bottom-color: var(--rule); }
+.md-typeset .grid.cards .ws-step {
+  font-family: var(--md-code-font-family);
+  font-weight: 700;
+  font-size: 0.7rem;
+  color: var(--ink-subtle);
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.md-footer-meta { background: var(--paper-sunken); border-top: 1px solid var(--rule); }
+.md-footer__link { color: var(--ink); }
+.md-copyright { color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .grid.cards > ul > li { transition: none; }
+}
