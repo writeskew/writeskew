@@ -7,6 +7,9 @@ Three jobs, so the docs never hold a second copy of anything:
 2. Includes. `<!-- include: CONTRIBUTING.md -->` puts a repository file into a page (its first
    heading is dropped; the page has its own). `<!-- cli-reference -->` writes the CLI reference
    from the real Typer app, so it always matches `writeskew --help`.
+   `<!-- explain-fix: limit_overrun column=stock read_line=23 -->` puts the "How to fix" and
+   "Fix example" of an explanation template (src/writeskew/output/explain/) into a page, with
+   its placeholders filled in, so the docs give the same advice as the report (S4-E-02).
 3. Links. A relative link to a file outside docs/ (../src/writeskew/core/models.py) becomes a
    link to that file on GitHub, so the PRD, ADRs and included files can link to code and
    `mkdocs build --strict` still passes. Links between docs pages stay as they are, so
@@ -49,6 +52,8 @@ BRAND_FILES = {
 
 INCLUDE = re.compile(r"^<!-- include: (?P<path>[^ ]+) -->$", re.M)
 CLI = "<!-- cli-reference -->"
+EXPLAIN_FIX = re.compile(r"^<!-- explain-fix: (?P<cls>\w+)(?P<values>(?: \w+=\S+)*) -->$", re.M)
+EXPLAIN = REPO / "src" / "writeskew" / "output" / "explain"
 MD_LINK = re.compile(r"(?P<pre>!?\[[^\]]*\]\()(?P<target>[^)\s]+)(?P<post>(?:\s+\"[^\"]*\")?\))")
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 
@@ -69,9 +74,24 @@ def on_page_markdown(markdown: str, page: Page, config: Any, files: Files) -> st
         return relink(text, source.parent, page_dir)
 
     markdown = INCLUDE.sub(include, markdown)
+    markdown = EXPLAIN_FIX.sub(
+        lambda m: explain_fix(m["cls"], dict(v.split("=", 1) for v in m["values"].split())),
+        markdown,
+    )
     if CLI in markdown:
         markdown = markdown.replace(CLI, cli_reference())
     return relink(markdown, page_dir, page_dir)
+
+
+def explain_fix(cls: str, values: dict[str, str]) -> str:
+    """The fix sections of one explanation template, filled in, as page Markdown."""
+    text = (EXPLAIN / f"{cls}.md").read_text()
+    sections = dict(re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", text, re.M | re.S))
+    out = sections["How to fix"].strip() + "\n\n" + sections["Fix example"].strip() + "\n"
+    needed = set(re.findall(r"\{(\w+)\}", out))
+    if needed - values.keys():
+        raise ValueError(f"explain-fix {cls}: give a value for {sorted(needed - values.keys())}")
+    return out.format(**values) if needed else out
 
 
 def relink(text: str, written_in: Path, served_from: Path) -> str:
