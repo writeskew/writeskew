@@ -1,0 +1,121 @@
+# The writeskew docs site (task S4-E-01).
+#   uv run --group docs mkdocs serve            # http://127.0.0.1:8000
+#   uv run --group docs mkdocs build --strict   # what CI runs
+site_name: writeskew
+site_description: >-
+  Your tests send one request at a time. writeskew sends them together and shows what breaks.
+site_url: https://writeskew.github.io/writeskew/
+copyright: writeskew is open source under the Apache-2.0 licence.
+
+docs_dir: docs
+# Not the default "site/": that folder is the landing page, and a build empties its output folder.
+site_dir: build/docs
+exclude_docs: |
+  design/
+  adr/0000-template.md
+
+theme:
+  name: material
+  custom_dir: docs/.overrides
+  language: en
+  font: false # the brand fonts are self-hosted in assets/fonts; no requests to Google
+  logo: assets/brand/mark.svg
+  favicon: assets/brand/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - navigation.instant
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+
+hooks:
+  - docs/.hooks/writeskew_docs.py
+
+extra_css:
+  - assets/tokens.css # design/tokens.css, added by the hook
+  - assets/docs.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/writeskew/writeskew
+      name: writeskew on GitHub
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Link to this section
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - How it works: how-it-works.md
+  - Reading a finding: reading-a-finding.md
+  - Safety: safety.md
+  - CLI reference: cli.md
+  - For AI agents: agents.md
+  - RaceBench: racebench.md
+  - FAQ: faq.md
+  - Contributing: contributing.md
+  # The specs stay in the repo, out of the main path.
+  - Project:
+      - Product requirements (PRD): PRD.md
+      - Architecture: architecture.md
+      - Problem statement: problem-statement.md
+      - Roadmap: ROADMAP.md
+      - Decisions (ADRs):
+          - adr/0001-license-apache-2.md
+          - adr/0002-tracking-github-linear-notion.md
+          - adr/0003-burst-defaults.md
+          - adr/0004-contracts-first-lanes.md
+          - adr/0005-rebaseline-5-sprints.md
+          - adr/0006-snapshot-method.md
+          - adr/0007-identities.md
+          - adr/0008-jira-replaces-linear.md
+          - adr/0009-saturday-course-doc-days.md
