@@ -35,7 +35,9 @@ dependencies = [
 
 [project.optional-dependencies]
 # The MCP server (task S4-D-01) adds the official MCP Python SDK here.
-mcp = []
+mcp = [
+  "mcp>=1.30.0,<2",  # S4-D-01: official MCP Python SDK (MIT) for writeskew mcp (FR-26)
+]
 
 [project.scripts]
 writeskew = "writeskew.cli:app"
@@ -55,6 +57,7 @@ dev = [
   "fastapi>=0.110",
   "httpx>=0.27",  # FastAPI TestClient in agent and template tests
   "aiosqlite>=0.20",  # S3-A-01: in-memory async sqlite tests for async hook
+  "mcp>=1.30.0,<2",  # S4-D-01: in-memory MCP client and server tests
 ]
 # S4-E-01: the docs site. Not installed by `uv sync`; use `uv run --group docs mkdocs serve`.
 docs = [

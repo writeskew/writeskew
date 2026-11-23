@@ -365,6 +365,17 @@ def doctor(path: Path = typer.Argument(Path("."), help="App repo root")) -> None
 
 
 @app.command()
-def mcp() -> None:
+def mcp(
+    path: Path = typer.Argument(Path("."), help="App repo root"),
+) -> None:
     """Start the MCP server for AI coding agents (stdio)."""
-    _todo("mcp", "S4-D-01")
+    try:
+        from writeskew.mcp.server import run_stdio
+    except ImportError as err:
+        typer.secho(
+            f"writeskew mcp: MCP SDK not installed ({err}). Install 'writeskew[mcp]'.",
+            fg="red",
+            err=True,
+        )
+        raise typer.Exit(SCAN_ERROR) from None
+    run_stdio(path.resolve())
