@@ -62,6 +62,53 @@ Settings → Rules → Rulesets → New branch ruleset, target `main`:
 - Upload the social preview (S3-E-03) in Settings → General.
 - Claim `writeskew.dev` if the budget allows, and set it on GitHub Pages (S5-E-02).
 
-## 8. Trusted publishing (S4-B-04 writes the exact steps here)
+## 8. Trusted publishing
 
-<!-- Pawan: TestPyPI + PyPI trusted publisher settings for .github/workflows/release.yml -->
+PyPI and TestPyPI Trusted Publishing use OpenID Connect (OIDC) tokens minted by GitHub Actions (`id-token: write`). No API tokens or long-lived secrets are stored in GitHub repository settings.
+
+### 8.1 TestPyPI (used on `v*` tag push or manual workflow dispatch)
+
+1. Log in to **TestPyPI** (`https://test.pypi.org/manage/account/publishing/`).
+2. Under **Add a new publisher to one of your projects** (or **Add a pending publisher** if `writeskew` is not created yet):
+   - **Publisher type:** GitHub
+   - **PyPI project name:** `writeskew`
+   - **Owner:** `writeskew` (GitHub organisation or repository owner)
+   - **Repository name:** `writeskew`
+   - **Workflow name:** `release.yml`
+   - **Environment name:** `testpypi`
+3. Click **Add publisher**.
+
+### 8.2 PyPI (used for production releases in Sprint 5)
+
+1. Log in to **PyPI** (`https://pypi.org/manage/account/publishing/`).
+2. Under **Add a new publisher to one of your projects** (or **Add a pending publisher**):
+   - **Publisher type:** GitHub
+   - **PyPI project name:** `writeskew`
+   - **Owner:** `writeskew`
+   - **Repository name:** `writeskew`
+   - **Workflow name:** `release.yml`
+   - **Environment name:** `pypi`
+3. Click **Add publisher**.
+
+### 8.3 GitHub repository environments
+
+In `writeskew/writeskew` → **Settings** → **Environments**:
+
+1. Create environment **`testpypi`**:
+   - Environment URL: `https://test.pypi.org/p/writeskew`
+   - Deployment branches: All branches (or tags `v*`).
+2. Create environment **`pypi`**:
+   - Environment URL: `https://pypi.org/p/writeskew`
+   - Deployment branches: Selected branches / tags (e.g. `v*` tags).
+   - Recommended: tick **Required reviewers** (add Rafi) for production publish protection.
+
+### 8.4 Dry run and installation check
+
+1. Trigger dry run:
+   - Either push a tag: `git tag v0.1.0rc1 && git push origin v0.1.0rc1` (publishes to TestPyPI),
+   - Or run manually: **Actions** → **release** → **Run workflow** (default target `testpypi`).
+2. Verify installation on a clean machine:
+   ```bash
+   pipx install --index-url https://test.pypi.org/simple/ --pip-args="--extra-index-url https://pypi.org/simple" writeskew==0.1.0rc1
+   writeskew --help
+   ```
