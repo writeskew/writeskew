@@ -1,0 +1,718 @@
+<mxfile host="app.diagrams.net" agent="writeskew course/planning/diagrams.py" version="24.7.17" type="device">
+  <diagram id="writeskew-gantt" name="Gantt — writeskew v0.1">
+    <mxGraphModel dx="1320" dy="2104" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="2104" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c2" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:32px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;Figure 4.2 — writeskew v0.1: schedule (Gantt chart)&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="28" width="1240" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;The baseline plan from 1 November to the demo on 6 December 2026: six sprints, their gates, and each work package&amp;#x27;s working days.&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="74" width="1240" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="570.811" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="593.946" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c6" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="732.757" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="755.892" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c8" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="917.838" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c9" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1241.73" y="150" width="23.1351" height="1540" as="geometry"/>
+        </mxCell>
+        <mxCell id="c10" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;0&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="432" y="150" width="23.1351" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c11" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;S1&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="455.135" y="150" width="115.676" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c12" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;S2&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="617.081" y="150" width="115.676" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c13" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;S3&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="779.027" y="150" width="138.811" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c14" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;S4&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="940.973" y="150" width="138.811" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c15" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:18px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;S5&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1079.78" y="150" width="161.946" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c16" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;1&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="432" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c17" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;2&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="455.135" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c18" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;3&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="478.27" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c19" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;W&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;4&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="501.405" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c20" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;5&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="524.541" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c21" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;F&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;6&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="547.676" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c22" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;7&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="570.811" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c23" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;8&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="593.946" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c24" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;9&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="617.081" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c25" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;10&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="640.216" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c26" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;W&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;11&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="663.351" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c27" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;12&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="686.486" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c28" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;F&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;13&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="709.622" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c29" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;14&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="732.757" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c30" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;15&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="755.892" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c31" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;16&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="779.027" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c32" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;17&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="802.162" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c33" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;W&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;18&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="825.297" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c34" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;19&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="848.432" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c35" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;F&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;20&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="871.568" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c36" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;21&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="894.703" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c37" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;22&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="917.838" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c38" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;23&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="940.973" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c39" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;24&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="964.108" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c40" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;W&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;25&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="987.243" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c41" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;26&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1010.38" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c42" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;F&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;27&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1033.51" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c43" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;28&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1056.65" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c44" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;29&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1079.78" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c45" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;30&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1102.92" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c46" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1126.05" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c47" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;W&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;2&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1149.19" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c48" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;T&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;3&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1172.32" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c49" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;F&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;4&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1195.46" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c50" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;5&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1218.59" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c51" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;S&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;6&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1241.73" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c52" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:14px;font-weight:400;color:#6B655B;line-height:1.2;&quot;&gt;M&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:16px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;7&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=center;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=2;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1264.86" y="184" width="23.1351" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="c53" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#57524A;line-height:1.2;&quot;&gt;November to December 2026&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="190" width="392" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c54" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="32" y="232" as="sourcePoint"/><mxPoint x="1288" y="232" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c55" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 0 · Kickoff&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="244" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c56" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="432" y="252" width="23.1351" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c57" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="446.135" y="248" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c58" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G0&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="466.135" y="246" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c59" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 1 · Vertical slice&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="278" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c60" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="455.135" y="286" width="115.676" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c61" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="561.811" y="282" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c62" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G1&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="581.811" y="280" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c63" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 2 · Two more classes&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="312" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c64" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="617.081" y="320" width="115.676" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c65" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="723.757" y="316" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c66" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G2&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="743.757" y="314" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c67" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 3 · Retries, async, first test&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="346" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c68" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="779.027" y="354" width="138.811" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c69" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="908.838" y="350" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c70" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G3&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="928.838" y="348" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c71" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 4 · Prove the fix, serve the agents&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="380" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c72" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="940.973" y="388" width="138.811" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c73" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1070.78" y="384" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c74" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G4&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1090.78" y="382" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c75" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Sprint 5 · Measure, hunt, release&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="414" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c76" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1079.78" y="422" width="161.946" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="c77" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1232.73" y="418" width="18" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="c78" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G5&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1252.73" y="416" width="60" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c79" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;Code freeze · demo&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="448" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c80" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1173.89" y="451" width="20" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="c81" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1243.3" y="451" width="20" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="c82" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:17px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;freeze&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=right;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1100.32" y="450" width="64" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c83" style="endArrow=none;html=1;rounded=0;strokeColor=#DDD7CC;strokeWidth=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="32" y="486" as="sourcePoint"/><mxPoint x="1288" y="486" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c84" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="490" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c85" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.1  Discovery&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="487" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c86" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.1.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Routes and dry run&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="524" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c87" style="endArrow=none;html=1;rounded=0;strokeColor=#C2259E;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="443.568" y="541" as="sourcePoint"/><mxPoint x="721.189" y="541" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c88" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="434" y="531" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c89" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="526.541" y="531" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c90" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="711.622" y="531" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c91" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.1.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;SQL hook, sync and async&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="558" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c92" style="endArrow=none;html=1;rounded=0;strokeColor=#C2259E;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="489.838" y="575" as="sourcePoint"/><mxPoint x="790.595" y="575" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c93" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="480.27" y="565" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c94" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="781.027" y="565" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c95" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.1.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Target rules&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="592" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c96" style="endArrow=none;html=1;rounded=0;strokeColor=#C2259E;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="559.243" y="609" as="sourcePoint"/><mxPoint x="883.135" y="609" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c97" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="549.676" y="599" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c98" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="619.081" y="599" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c99" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="804.162" y="599" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c100" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="873.568" y="599" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c101" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.1.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Code attribution&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="626" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c102" style="endArrow=none;html=1;rounded=0;strokeColor=#C2259E;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="836.865" y="643" as="sourcePoint"/><mxPoint x="1045.08" y="643" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c103" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="827.297" y="633" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c104" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="966.108" y="633" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c105" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1035.51" y="633" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c106" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.1.5&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Real-world apps and hunt&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="660" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c107" style="endArrow=none;html=1;rounded=0;strokeColor=#C2259E;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="952.541" y="677" as="sourcePoint"/><mxPoint x="1207.03" y="677" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c108" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="942.973" y="667" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c109" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1012.38" y="667" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c110" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#C2259E;strokeColor=#C2259E;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1104.92" y="667" width="111.676" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c111" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="694" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c112" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.2  Sandbox, CI and RaceBench&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="691" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c113" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.2.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Docker sandbox and safety&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="728" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c114" style="endArrow=none;html=1;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="443.568" y="745" as="sourcePoint"/><mxPoint x="559.243" y="745" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c115" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="434" y="735" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c116" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="503.405" y="735" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c117" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="549.676" y="735" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c118" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.2.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Snapshots, seeding and identities&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="762" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c119" style="endArrow=none;html=1;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="489.838" y="779" as="sourcePoint"/><mxPoint x="698.054" y="779" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c120" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="480.27" y="769" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c121" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="526.541" y="769" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c122" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="665.351" y="769" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c123" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.2.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;RaceBench apps and stubs&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="796" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c124" style="endArrow=none;html=1;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="628.649" y="813" as="sourcePoint"/><mxPoint x="975.676" y="813" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c125" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="619.081" y="803" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c126" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="781.027" y="803" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c127" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="942.973" y="803" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c128" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.2.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Measurement and held-out set&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="830" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c129" style="endArrow=none;html=1;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="721.189" y="847" as="sourcePoint"/><mxPoint x="1114.49" y="847" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c130" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="711.622" y="837" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c131" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="873.568" y="837" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c132" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="989.243" y="837" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c133" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1104.92" y="837" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c134" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.2.5&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Bug hunt and release&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="864" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c135" style="endArrow=none;html=1;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1045.08" y="881" as="sourcePoint"/><mxPoint x="1207.03" y="881" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c136" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1035.51" y="871" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c137" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4670A;strokeColor=#D4670A;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1128.05" y="871" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c138" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="898" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c139" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.3  Execution and oracle&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="895" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c140" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.3.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Contracts and burst engine&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="932" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c141" style="endArrow=none;html=1;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="443.568" y="949" as="sourcePoint"/><mxPoint x="489.838" y="949" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c142" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="434" y="939" width="65.4054" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c143" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.3.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Oracle and evidence&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="966" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c144" style="endArrow=none;html=1;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="512.973" y="983" as="sourcePoint"/><mxPoint x="790.595" y="983" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c145" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="503.405" y="973" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c146" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="619.081" y="973" width="65.4054" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c147" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="781.027" y="973" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c148" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.3.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Detection policy and tuning&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1000" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c149" style="endArrow=none;html=1;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="813.73" y="1017" as="sourcePoint"/><mxPoint x="1114.49" y="1017" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c150" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="804.162" y="1007" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c151" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1104.92" y="1007" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c152" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.3.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Timeline and verify&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1034" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c153" style="endArrow=none;html=1;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="698.054" y="1051" as="sourcePoint"/><mxPoint x="975.676" y="1051" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c154" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="688.486" y="1041" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c155" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D93D57;strokeColor=#D93D57;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="942.973" y="1041" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c156" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1068" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c157" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.4  Output and agents&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1065" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c158" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.4.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Scan CLI and pipeline&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1102" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c159" style="endArrow=none;html=1;rounded=0;strokeColor=#08716B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="536.108" y="1119" as="sourcePoint"/><mxPoint x="559.243" y="1119" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c160" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="526.541" y="1109" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c161" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.4.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;HTML report and show&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1136" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c162" style="endArrow=none;html=1;rounded=0;strokeColor=#08716B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="721.189" y="1153" as="sourcePoint"/><mxPoint x="883.135" y="1153" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c163" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="711.622" y="1143" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c164" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="873.568" y="1143" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c165" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.4.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Generated pytest tests&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1170" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c166" style="endArrow=none;html=1;rounded=0;strokeColor=#08716B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="836.865" y="1187" as="sourcePoint"/><mxPoint x="1045.08" y="1187" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c167" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="827.297" y="1177" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c168" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1035.51" y="1177" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c169" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.4.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;MCP server and agent skill&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1204" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c170" style="endArrow=none;html=1;rounded=0;strokeColor=#08716B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="998.811" y="1221" as="sourcePoint"/><mxPoint x="1021.95" y="1221" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c171" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="989.243" y="1211" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c172" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.4.5&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Bug hunt, release and demo&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1238" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c173" style="endArrow=none;html=1;rounded=0;strokeColor=#08716B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1137.62" y="1255" as="sourcePoint"/><mxPoint x="1207.03" y="1255" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c174" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#08716B;strokeColor=#08716B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1128.05" y="1245" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c175" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1272" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c176" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.5  Experience&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1269" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c177" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.5.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Brand and design tokens&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1306" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c178" style="endArrow=none;html=1;rounded=0;strokeColor=#1A1D21;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="443.568" y="1323" as="sourcePoint"/><mxPoint x="883.135" y="1323" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c179" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="434" y="1313" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c180" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="873.568" y="1313" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c181" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.5.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;HTML report design&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1340" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c182" style="endArrow=none;html=1;rounded=0;strokeColor=#1A1D21;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="489.838" y="1357" as="sourcePoint"/><mxPoint x="1021.95" y="1357" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c183" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="480.27" y="1347" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c184" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="619.081" y="1347" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c185" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1012.38" y="1347" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c186" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.5.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Explanations and docs&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1374" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c187" style="endArrow=none;html=1;rounded=0;strokeColor=#1A1D21;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="536.108" y="1391" as="sourcePoint"/><mxPoint x="998.811" y="1391" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c188" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="526.541" y="1381" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c189" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="942.973" y="1381" width="65.4054" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c190" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.5.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Site and README hero&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1408" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c191" style="endArrow=none;html=1;rounded=0;strokeColor=#1A1D21;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="559.243" y="1425" as="sourcePoint"/><mxPoint x="1160.76" y="1425" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c192" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="549.676" y="1415" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c193" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="711.622" y="1415" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c194" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="781.027" y="1415" width="88.5405" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c195" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1151.19" y="1415" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c196" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.5.5&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Demo and launch media&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1442" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c197" style="endArrow=none;html=1;rounded=0;strokeColor=#1A1D21;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1045.08" y="1459" as="sourcePoint"/><mxPoint x="1207.03" y="1459" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c198" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1035.51" y="1449" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c199" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1104.92" y="1449" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c200" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1A1D21;strokeColor=#1A1D21;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1174.32" y="1449" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c201" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1476" width="10" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="c202" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;1.6  Course deliverables&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=4;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1473" width="392" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c203" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.6.1&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Report, process model and PDF&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1510" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c204" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="906.27" y="1527" as="sourcePoint"/><mxPoint x="1230.16" y="1527" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c205" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="896.703" y="1517" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c206" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1220.59" y="1517" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c207" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.6.2&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;WBS, Gantt, risks and RACI&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1544" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c208" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="906.27" y="1561" as="sourcePoint"/><mxPoint x="906.27" y="1561" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c209" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="896.703" y="1551" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c210" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.6.3&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;DFDs and design models&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1578" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c211" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="906.27" y="1595" as="sourcePoint"/><mxPoint x="1068.22" y="1595" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c212" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="896.703" y="1585" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c213" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1058.65" y="1585" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c214" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.6.4&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Tools, evidence and review&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1612" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c215" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1068.22" y="1629" as="sourcePoint"/><mxPoint x="1091.35" y="1629" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c216" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1058.65" y="1619" width="42.2703" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c217" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:16px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;1.6.5&lt;/span&gt; &lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Slides and viva&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=5;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1646" width="374" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c218" style="endArrow=none;html=1;rounded=0;strokeColor=#80786B;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1091.35" y="1663" as="sourcePoint"/><mxPoint x="1230.16" y="1663" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c219" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1081.78" y="1653" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c220" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#80786B;strokeColor=#80786B;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="1220.59" y="1653" width="19.1351" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="c221" style="endArrow=none;html=1;rounded=0;strokeColor=#57524A;strokeWidth=1.5;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1183.89" y="234" as="sourcePoint"/><mxPoint x="1183.89" y="1690" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c222" style="endArrow=none;html=1;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1253.3" y="234" as="sourcePoint"/><mxPoint x="1253.3" y="1690" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c223" style="endArrow=none;html=1;rounded=0;strokeColor=#DDD7CC;strokeWidth=1;dashed=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="32" y="1714" as="sourcePoint"/><mxPoint x="1288" y="1714" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="c224" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:20px;font-weight:800;color:#1A1D21;line-height:1.2;&quot;&gt;The gates&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1724" width="600" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="c225" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1766" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c226" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G0 · Sun 1 Nov  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Spike runs on 3 machines; contracts v0.1 accepted&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1760" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c227" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1800" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c228" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G1 · Fri 6 Nov  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;WS-001 found end to end by the real tool; clean twin gives 0&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1794" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c229" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1834" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c230" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G2 · Fri 13 Nov  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Three bug classes found; first single-file HTML report&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1828" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c231" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1868" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c232" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G3 · Sat 21 Nov  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Async app and retry duplication found; generated test fails on the bug&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1862" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c233" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1902" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c234" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G4 · Sat 28 Nov  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Fix verified in 50 bursts; MCP agent loop; RaceBench measured&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1896" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c235" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#F7F4EE;strokeColor=#1A1D21;strokeWidth=2;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1936" width="16" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="c236" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Mono;font-size:17px;font-weight:700;color:#1A1D21;line-height:1.2;&quot;&gt;G5 · Sat 5 Dec  &lt;/span&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:19px;font-weight:400;color:#1A1D21;line-height:1.2;&quot;&gt;Measured on the held-out set; 0.1.0 released on PyPI&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=3;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1930" width="1230" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="c237" value="&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:18px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;Blocks: planned working days. Shaded columns: weekends with no work planned (course Saturdays 21 and 28 Nov, 5 Dec and Sunday 29 Nov are working days). Dashed line: code freeze, Thu 3 Dec 18:00. Red line and diamond: the demo, Sun 6 Dec.&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-family:Atkinson Hyperlegible Next;font-size:18px;font-weight:400;color:#57524A;line-height:1.2;&quot;&gt;Source: scrum/sprints/*.yaml (full gate text there), built by course/planning/diagrams.py.&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;strokeWidth=1;align=left;verticalAlign=top;spacing=0;spacingLeft=0;spacingRight=0;spacingTop=0;fontFamily=Atkinson Hyperlegible Next;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DAtkinson%2BHyperlegible%2BNext;fontColor=#1A1D21;fontSize=12;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="32" y="1974" width="1256" height="120" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

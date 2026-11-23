@@ -90,13 +90,21 @@ def scan(
     oracle: Oracle,
     *,
     routes: Sequence[str] = (),
+    on_finding: Callable[[Finding, SeedPlan, list[HttpRequest]], None] | None = None,
 ) -> ScanReport:
     """The whole scan in one process: start the sandbox, scan, and always stop it."""
     sandbox = sandbox_factory(app_dir, config)
     try:
         sandbox.up()
         return scan_inside(
-            sandbox, config, discovery, executor, oracle, app=app_info(app_dir), routes=routes
+            sandbox,
+            config,
+            discovery,
+            executor,
+            oracle,
+            app=app_info(app_dir),
+            routes=routes,
+            on_finding=on_finding,
         )
     finally:
         sandbox.down()
@@ -111,8 +119,12 @@ def scan_inside(
     *,
     app: AppInfo,
     routes: Sequence[str] = (),
+    on_finding: Callable[[Finding, SeedPlan, list[HttpRequest]], None] | None = None,
 ) -> ScanReport:
-    """Every step that needs the running app. The caller starts and stops the sandbox."""
+    """Every step that needs the running app. The caller starts and stops the sandbox.
+
+    `on_finding` is told each finding with the seed plan and the copies it was found with
+    (what `writeskew verify` needs later, S4-C-01)."""
     check_config(config)
     started_at = datetime.now(UTC)
     clock = time.monotonic()
@@ -158,6 +170,7 @@ def scan_inside(
             target,
             trace_of[target.route.key],
             finding_id=f"WS-{len(findings) + 1:03d}",
+            on_finding=on_finding,
         )
         if outcome is Verdict.PASSED:
             passed.append(target.route.key)
@@ -214,6 +227,7 @@ def _check(
     trace: RequestTrace,
     *,
     finding_id: str,
+    on_finding: Callable[[Finding, SeedPlan, list[HttpRequest]], None] | None = None,
 ) -> Finding | Verdict:
     """Detect in the identity modes, in config order, and stop at the first one that gives
     Reproduced (S2-C-02). Without one, the mode with the most violations gives a Suspected
@@ -304,7 +318,11 @@ def _check(
         text = ""
     if mode_note:
         text = f"{text} {mode_note}".strip()
-    return finding.model_copy(update={"explanation": text}) if text else finding
+    if text:
+        finding = finding.model_copy(update={"explanation": text})
+    if on_finding is not None:
+        on_finding(finding, plan, detected_copies)
+    return finding
 
 
 def _seed(
