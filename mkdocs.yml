@@ -107,6 +107,7 @@ nav:
   - Project:
       - Product requirements (PRD): PRD.md
       - Architecture: architecture.md
+      - Compatibility: compatibility.md
       - Problem statement: problem-statement.md
       - Roadmap: ROADMAP.md
       - Decisions (ADRs):
