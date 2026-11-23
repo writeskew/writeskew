@@ -454,3 +454,19 @@ def test_prepare_host_dirs_simulated_posix_permission_error(
     assert "0o777" in err_msg
     assert str(sandbox.out_dir) in err_msg
     assert "sudo rm -rf" in err_msg
+
+
+def test_sandbox_repo_root_resolution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify repo_root uses WS_REPO_ROOT if present, or resolves root with pyproject.toml."""
+    # 1. Explicit WS_REPO_ROOT
+    custom_root = tmp_path / "custom_root"
+    custom_root.mkdir()
+    monkeypatch.setenv("WS_REPO_ROOT", str(custom_root))
+    sb1 = DockerSandbox("racebench/apps/bookshop/planted")
+    assert sb1.repo_root == custom_root.resolve()
+
+    # 2. Unset WS_REPO_ROOT resolves repository root containing pyproject.toml
+    monkeypatch.delenv("WS_REPO_ROOT", raising=False)
+    sb2 = DockerSandbox("racebench/apps/bookshop/planted")
+    assert (sb2.repo_root / "pyproject.toml").is_file()
+    assert (sb2.repo_root / "src" / "writeskew").is_dir()

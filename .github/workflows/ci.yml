@@ -70,6 +70,8 @@ jobs:
       - name: build wheel
         run: uv build --wheel
       - name: clean-machine install, doctor and scan (timed)
+        env:
+          WS_REPO_ROOT: ${{ github.workspace }}
         run: |
           START_TIME=$(date +%s)
 
@@ -77,6 +79,7 @@ jobs:
           uv tool install dist/*.whl
           echo "$HOME/.local/bin" >> $GITHUB_PATH
           export PATH="$HOME/.local/bin:$PATH"
+          export WS_REPO_ROOT="$PWD"
 
           echo "=== 2. Verify binary is installed outside repo .venv ==="
           CLI_PATH=$(which writeskew)

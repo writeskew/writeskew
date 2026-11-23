@@ -99,7 +99,19 @@ class DockerSandbox:
         if repo_root_env:
             self.repo_root = Path(repo_root_env).resolve()
         else:
-            self.repo_root = Path(__file__).resolve().parents[3]
+            default_cand = Path(__file__).resolve().parents[3]
+            if (default_cand / "pyproject.toml").exists() and (
+                default_cand / "src" / "writeskew"
+            ).is_dir():
+                self.repo_root = default_cand
+            else:
+                curr = Path.cwd().resolve()
+                found = None
+                for p in [curr, *curr.parents]:
+                    if (p / "pyproject.toml").exists() and (p / "src" / "writeskew").is_dir():
+                        found = p
+                        break
+                self.repo_root = found if found is not None else default_cand
 
         if agent_dir is not None:
             self.agent_dir = Path(agent_dir).resolve()
