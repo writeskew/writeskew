@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S4-A-01: Discovery on real-world FastAPI apps: support for form-encoded request bodies, allOf schema inheritance, and UUID/string path parameter resolution; compatibility guide in docs/compatibility.md (src/writeskew/discovery/, docs/compatibility.md, tests/discovery/test_real_world_discovery.py).
 - S4-E-02: Docs pages "Getting started" (every command run on a Mac, real output) and "Reading a finding" (an annotated real report; the fixes for each bug class come from the explanation templates) (docs/).
 - S4-E-01: Docs site with MkDocs Material, themed from the Overprint tokens (fonts, mark, dark mode); the CLI reference is built from the CLI itself; CI builds it with --strict (mkdocs.yml, docs/).
 - S4-B-02: racebench/measure.py — PRD success metrics runner reporting recall per class, clean false alarms, code attribution, stability across repeat scans, and scan runtime (racebench/measure.py, racebench/results/).
