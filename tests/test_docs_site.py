@@ -105,3 +105,22 @@ def test_cli_reference_lists_the_public_commands_and_marks_the_unbuilt_ones() ->
     assert "`--route`" in md
     scan = md.split("## `writeskew scan`")[1].split("\n## ")[0]
     assert "Not built yet" not in scan  # scan is built; only its --changed option is not
+
+
+def test_fix_advice_comes_from_the_explanation_templates() -> None:
+    # S4-E-02: the docs give the same fixes as the report, filled in.
+    h = hook()
+    md = h.explain_fix("limit_overrun", {"table": "books", "column": "stock", "read_line": "23"})
+    assert "**Lock the row when you read it.**" in md
+    assert "at line 23" in md and "{" not in md
+    assert "IdempotencyKey" in h.explain_fix("retry_duplication", {})
+    with pytest.raises(ValueError, match="metric_column"):
+        h.explain_fix("lost_update", {"metric_table": "wallets", "read_line": "22"})
+
+
+def test_every_explain_fix_on_the_pages_has_its_values() -> None:
+    h = hook()
+    for page in DOCS.glob("*.md"):
+        for m in h.EXPLAIN_FIX.finditer(page.read_text()):
+            values = dict(v.split("=", 1) for v in m["values"].split())
+            h.explain_fix(m["cls"], values)  # raises if a placeholder has no value
