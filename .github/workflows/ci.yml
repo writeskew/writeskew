@@ -41,6 +41,20 @@ jobs:
       - run: uv sync
       - run: make check
 
+  docs:
+    # S4-E-01: the docs site must build with no warnings (broken links, missing pages).
+    name: docs (mkdocs --strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv run --group docs mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+
   spike:
     # Week 1 gate on a real Docker host: the sandbox blocks egress, the server runs
     # 4 workers, and a hand-written burst reproduces the oversell (and not on the twin).

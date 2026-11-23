@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  <link rel="preload" href="{{ 'assets/fonts/next-400.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ 'assets/fonts/next-800.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ 'assets/brand/favicon-32.png' | url }}">
+  <link rel="apple-touch-icon" href="{{ 'assets/brand/apple-touch-icon.png' | url }}">
+  <script>
+    // design/tokens.css switches on <html data-theme>. Material switches on
+    // <body data-md-color-scheme>. Copy one to the other as soon as the body has it.
+    (function () {
+      var root = document.documentElement;
+      function sync(body) {
+        root.dataset.theme = body.getAttribute("data-md-color-scheme") === "slate" ? "dark" : "light";
+      }
+      function watch(body) {
+        sync(body);
+        new MutationObserver(function () { sync(body); })
+          .observe(body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
+      }
+      if (document.body) return watch(document.body);
+      var wait = new MutationObserver(function () {
+        if (document.body) { wait.disconnect(); watch(document.body); }
+      });
+      wait.observe(root, { childList: true });
+    })();
+  </script>
+{% endblock %}
