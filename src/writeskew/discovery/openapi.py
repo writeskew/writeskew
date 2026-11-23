@@ -136,6 +136,10 @@ def routes_from_openapi(spec: dict[str, Any]) -> list[Route]:
             headers: dict[str, str] = {}
             for p in all_params:
                 if isinstance(p, dict):
+                    if "$ref" in p:
+                        p = resolve_schema(p, spec)
+                        if not isinstance(p, dict):
+                            continue
                     p_in = p.get("in")
                     p_name = str(p.get("name", ""))
                     if p_in == "path" and p_name:
@@ -177,6 +181,13 @@ def routes_from_openapi(spec: dict[str, Any]) -> list[Route]:
                         if "json" in ct.lower():
                             json_content = ct_info
                             break
+                if not json_content and content:
+                    for ct in ("application/x-www-form-urlencoded", "multipart/form-data"):
+                        if ct in content:
+                            json_content = content[ct]
+                            break
+                    if not json_content:
+                        json_content = next(iter(content.values()), None)
 
                 if isinstance(json_content, dict):
                     raw_schema = json_content.get("schema")

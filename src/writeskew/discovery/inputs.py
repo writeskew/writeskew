@@ -364,6 +364,25 @@ def build_body_from_schema(
     if "oneOf" in schema and schema["oneOf"] and isinstance(schema["oneOf"][0], dict):
         return build_body_from_schema(schema["oneOf"][0], sandbox, fk_cache)
 
+    if schema.get("allOf"):
+        merged_props: dict[str, Any] = {}
+        merged_req: list[str] = []
+        merged_schema: dict[str, Any] = {"type": "object"}
+        for sub in schema["allOf"]:
+            if isinstance(sub, dict):
+                for k, v in sub.items():
+                    if k not in ("properties", "required", "allOf"):
+                        merged_schema[k] = v
+                if "properties" in sub and isinstance(sub["properties"], dict):
+                    merged_props.update(sub["properties"])
+                if "required" in sub and isinstance(sub["required"], list):
+                    merged_req.extend(sub["required"])
+        merged_schema["properties"] = merged_props
+        if merged_req:
+            merged_schema["required"] = list(dict.fromkeys(merged_req))
+        if merged_props:
+            return build_body_from_schema(merged_schema, sandbox, fk_cache)
+
     properties = schema.get("properties", {})
     required = schema.get("required", [])
 
@@ -405,7 +424,10 @@ def build_path_params(
     raw_params = re.findall(r"\{([^}]+)\}", path)
     for param in raw_params:
         if param in route.path_params:
-            params[param] = route.path_params[param]
+            val = route.path_params[param]
+            if isinstance(val, dict):
+                val = generate_sample_value(val, param, sandbox, fk_cache)
+            params[param] = val
             continue
 
         base = _extract_fk_base(param)
