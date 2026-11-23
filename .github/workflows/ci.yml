@@ -55,6 +55,78 @@ jobs:
         env:
           NO_MKDOCS_2_WARNING: "1"
 
+  install-check:
+    # S4-B-04: clean-machine install check. Builds the wheel, installs with uv tool install
+    # into an isolated environment on the runner (not repo's .venv), then verifies
+    # writeskew doctor and a bookshop scan under 5 minutes (PRD).
+    name: install check (clean machine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - name: build wheel
+        run: uv build --wheel
+      - name: clean-machine install, doctor and scan (timed)
+        env:
+          WS_REPO_ROOT: ${{ github.workspace }}
+          WS_DRIVER_DOCKERFILE: src/writeskew/sandbox/Dockerfile
+        run: |
+          START_TIME=$(date +%s)
+
+          echo "=== 1. Install wheel into clean tool environment ==="
+          uv tool install dist/*.whl
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.local/bin:$PATH"
+          export WS_REPO_ROOT="$PWD"
+          export WS_DRIVER_DOCKERFILE="src/writeskew/sandbox/Dockerfile"
+
+          echo "=== 2. Verify binary is installed outside repo .venv ==="
+          CLI_PATH=$(which writeskew)
+          echo "CLI location: $CLI_PATH"
+          if [[ "$CLI_PATH" == *"$PWD"* ]]; then
+            echo "::error::writeskew CLI is running from inside the repo ($CLI_PATH), not an isolated environment!"
+            exit 1
+          fi
+
+          echo "=== 3. writeskew --help ==="
+          writeskew --help
+
+          echo "=== 4. writeskew doctor ==="
+          writeskew doctor racebench/apps/bookshop/planted
+
+          echo "=== 5. writeskew scan (planted bookshop) ==="
+          code=0
+          writeskew scan racebench/apps/bookshop/planted || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::error::writeskew scan failed with exit code 2 (scan error)"
+            exit 1
+          elif [ "$code" -ne 1 ]; then
+            echo "::error::Expected exit code 1 (findings present), got exit code $code"
+            exit 1
+          fi
+
+          echo "=== 6. Verify scan findings report exists ==="
+          REPORT="racebench/apps/bookshop/planted/.writeskew/writeskew-findings.json"
+          if [ ! -f "$REPORT" ]; then
+            echo "::error::Report file missing: $REPORT"
+            exit 1
+          fi
+
+          END_TIME=$(date +%s)
+          ELAPSED=$((END_TIME - START_TIME))
+          MINS=$((ELAPSED / 60))
+          SECS=$((ELAPSED % 60))
+          echo "Total time (install + doctor + scan): ${ELAPSED}s (${MINS}m ${SECS}s)"
+
+          if [ "$ELAPSED" -gt 300 ]; then
+            echo "::error::Process took ${ELAPSED}s, which exceeds the 5-minute PRD limit (300s)"
+            exit 1
+          fi
+          echo "PRD requirement met: completed in under 5 minutes (${ELAPSED}s <= 300s)."
+
   spike:
     # Week 1 gate on a real Docker host: the sandbox blocks egress, the server runs
     # 4 workers, and a hand-written burst reproduces the oversell (and not on the twin).

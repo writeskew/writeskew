@@ -86,20 +86,41 @@ class DockerSandbox:
             )
             self.override_file = Path(str(override_resource))
 
+        repo_root_env = os.environ.get("WS_REPO_ROOT")
+        if repo_root_env:
+            self.repo_root = Path(repo_root_env).resolve()
+        else:
+            default_cand = Path(__file__).resolve().parents[3]
+            if (default_cand / "pyproject.toml").exists() and (
+                default_cand / "src" / "writeskew"
+            ).is_dir():
+                self.repo_root = default_cand
+            else:
+                curr = Path.cwd().resolve()
+                found = None
+                for p in [curr, *curr.parents]:
+                    if (p / "pyproject.toml").exists() and (p / "src" / "writeskew").is_dir():
+                        found = p
+                        break
+                self.repo_root = found if found is not None else default_cand
+
         driver_dockerfile_env = os.environ.get("WS_DRIVER_DOCKERFILE")
         if driver_dockerfile_env:
-            self.driver_dockerfile = Path(driver_dockerfile_env).resolve()
+            df_path = Path(driver_dockerfile_env)
+            self.driver_dockerfile = (
+                (self.repo_root / df_path).resolve()
+                if not df_path.is_absolute()
+                else df_path.resolve()
+            )
+        elif (self.repo_root / "src" / "writeskew" / "sandbox" / "Dockerfile").exists():
+            self.driver_dockerfile = (
+                self.repo_root / "src" / "writeskew" / "sandbox" / "Dockerfile"
+            ).resolve()
         else:
             dockerfile_resource = importlib.resources.files("writeskew.sandbox").joinpath(
                 "Dockerfile"
             )
             self.driver_dockerfile = Path(str(dockerfile_resource))
-
-        repo_root_env = os.environ.get("WS_REPO_ROOT")
-        if repo_root_env:
-            self.repo_root = Path(repo_root_env).resolve()
-        else:
-            self.repo_root = Path(__file__).resolve().parents[3]
 
         if agent_dir is not None:
             self.agent_dir = Path(agent_dir).resolve()
@@ -226,7 +247,11 @@ class DockerSandbox:
     def _compose_env(self) -> dict[str, str]:
         env = dict(os.environ)
         env["WS_REPO_ROOT"] = self.repo_root.as_posix()
-        env["WS_DRIVER_DOCKERFILE"] = self.driver_dockerfile.as_posix()
+        try:
+            rel_df = self.driver_dockerfile.resolve().relative_to(self.repo_root.resolve())
+            env["WS_DRIVER_DOCKERFILE"] = rel_df.as_posix()
+        except ValueError:
+            env["WS_DRIVER_DOCKERFILE"] = self.driver_dockerfile.as_posix()
         env["WS_AGENT_DIR"] = self.agent_dir.as_posix()
         env["WS_TRACE_DIR"] = self.trace_dir.as_posix()
         env["WS_OUT_DIR"] = self.out_dir.as_posix()
