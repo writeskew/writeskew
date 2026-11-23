@@ -467,6 +467,9 @@ def test_sandbox_repo_root_resolution(tmp_path: Path, monkeypatch: pytest.Monkey
 
     # 2. Unset WS_REPO_ROOT resolves repository root containing pyproject.toml
     monkeypatch.delenv("WS_REPO_ROOT", raising=False)
+    monkeypatch.delenv("WS_DRIVER_DOCKERFILE", raising=False)
     sb2 = DockerSandbox("racebench/apps/bookshop/planted")
     assert (sb2.repo_root / "pyproject.toml").is_file()
     assert (sb2.repo_root / "src" / "writeskew").is_dir()
+    env2 = sb2._compose_env()
+    assert env2["WS_DRIVER_DOCKERFILE"] == "src/writeskew/sandbox/Dockerfile"

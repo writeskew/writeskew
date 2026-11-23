@@ -72,6 +72,7 @@ jobs:
       - name: clean-machine install, doctor and scan (timed)
         env:
           WS_REPO_ROOT: ${{ github.workspace }}
+          WS_DRIVER_DOCKERFILE: src/writeskew/sandbox/Dockerfile
         run: |
           START_TIME=$(date +%s)
 
@@ -80,6 +81,7 @@ jobs:
           echo "$HOME/.local/bin" >> $GITHUB_PATH
           export PATH="$HOME/.local/bin:$PATH"
           export WS_REPO_ROOT="$PWD"
+          export WS_DRIVER_DOCKERFILE="src/writeskew/sandbox/Dockerfile"
 
           echo "=== 2. Verify binary is installed outside repo .venv ==="
           CLI_PATH=$(which writeskew)
