@@ -1,0 +1,189 @@
+<mxfile host="app.diagrams.net" modified="2026-11-28T10:00:00.000Z" agent="writeskew" version="24.7.17" type="device">
+  <diagram id="writeskew-architecture-and-deployment" name="Figure 5.4 — Architecture &amp; Deployment">
+    <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1050" background="#F7F4EE" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Figure 5.4 — writeskew Architecture and Deployment Model (v0.1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1A1D21;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Five-Layer System Decomposition, Component Technology Attribution, Containerized Sandbox Isolation, and CI/CD Deployment Topology" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=13;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="40" y="54" width="1200" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-a" value="Lane A: Discovery (#C2259E)" style="rounded=1;fillColor=#F3E3E8;strokeColor=#C2259E;fontColor=#C2259E;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="680" y="24" width="170" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-b" value="Lane B: Sandbox (#08716B)" style="rounded=1;fillColor=#E4EAE4;strokeColor=#08716B;fontColor=#08716B;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="860" y="24" width="165" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-c" value="Lane C: Engine (#D4670A)" style="rounded=1;fillColor=#F4E9DC;strokeColor=#D4670A;fontColor=#D4670A;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1035" y="24" width="160" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-d" value="Lane D: Output (#2563EB)" style="rounded=1;fillColor=#EBF2FF;strokeColor=#2563EB;fontColor=#2563EB;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1205" y="24" width="155" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="leg-e" value="Lane E: Design (#7C3AED)" style="rounded=1;fillColor=#F5F0FF;strokeColor=#7C3AED;fontColor=#7C3AED;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1370" y="24" width="155" height="24" as="geometry"/>
+        </mxCell>
+        <!-- LAYER 1: PRESENTATION LAYER -->
+        <mxCell id="grp-layer-1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="1490" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl-layer-1" value="LAYER 1: PRESENTATION &amp; AGENT PROTOCOL LAYER (Developer Interface &amp; Agent Tooling)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="55" y="96" width="700" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Box 1.1: CLI Interface -->
+        <mxCell id="box-cli" value="&lt;b style='font-size: 13px;'&gt;writeskew CLI Entrypoint&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #2563EB;'&gt;&lt;b&gt;Technology: Python 3.11+ · Typer 0.12 · Click 8.1&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Commands: &lt;i&gt;scan&lt;/i&gt;, &lt;i&gt;doctor&lt;/i&gt;, &lt;i&gt;verify&lt;/i&gt;, &lt;i&gt;show&lt;/i&gt;&lt;br&gt;• Rich terminal tables, ANSI colored output&lt;br&gt;• Exit codes: 0 (clean), 1 (race), 2 (error)&lt;br&gt;• Module: &lt;i&gt;src/writeskew/cli.py&lt;/i&gt; (Lane D)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="122" width="450" height="78" as="geometry"/>
+        </mxCell>
+
+        <!-- Box 1.2: MCP Server -->
+        <mxCell id="box-mcp" value="&lt;b style='font-size: 13px;'&gt;Model Context Protocol (MCP) Server&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #2563EB;'&gt;&lt;b&gt;Technology: FastMCP 1.30 · stdio · JSON-RPC 2.0&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Tools: &lt;i&gt;scan, verify, doctor, report, explain&lt;/i&gt;&lt;br&gt;• Stdio transport for Claude Code, Cursor, Copilot&lt;br&gt;• Structured JSON responses for autonomous fixes&lt;br&gt;• Module: &lt;i&gt;src/writeskew/mcp/server.py&lt;/i&gt; (Lane D)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="560" y="122" width="450" height="78" as="geometry"/>
+        </mxCell>
+
+        <!-- Box 1.3: Pytest Plugin & Testing SDK -->
+        <mxCell id="box-sdk" value="&lt;b style='font-size: 13px;'&gt;Pytest Plugin &amp;amp; Test Generation SDK&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #7C3AED;'&gt;&lt;b&gt;Technology: pytest 8.0+ · pytest11 entry point · httpx&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Public helpers: &lt;i&gt;one_at_a_time&lt;/i&gt;, &lt;i&gt;burst&lt;/i&gt;, &lt;i&gt;same_result&lt;/i&gt;&lt;br&gt;• Pytest regression generator: &lt;i&gt;output/testgen.py&lt;/i&gt;&lt;br&gt;• Session sandbox fixture: &lt;i&gt;pytest_plugin.py&lt;/i&gt;&lt;br&gt;• Modules: &lt;i&gt;writeskew.testing&lt;/i&gt; (Lanes D + E)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F0FF;strokeColor=#7C3AED;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="122" width="450" height="78" as="geometry"/>
+        </mxCell>
+        <!-- LAYER 2: APPLICATION / PIPELINE CORE -->
+        <mxCell id="grp-layer-2" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="1490" height="185" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl-layer-2" value="LAYER 2: APPLICATION &amp; PIPELINE CORE (Analysis Pipeline Subsystems · Lanes A, B, C, D)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="55" y="236" width="700" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Pipeline Orchestrator -->
+        <mxCell id="box-pipe" value="&lt;b style='font-size: 13px;'&gt;Scan &amp;amp; Verify Pipeline Coordinator&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #2563EB;'&gt;&lt;b&gt;Technology: Python 3.11+ · asyncio · Pydantic 2.7&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Manages contracts-first state progression across lanes A–E&lt;br&gt;• Coordinates Discovery → Sandbox Setup → Seeding → Burst → Oracle → Report&lt;br&gt;• Modules: &lt;i&gt;src/writeskew/pipeline.py&lt;/i&gt;, &lt;i&gt;src/writeskew/verify.py&lt;/i&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEAE2;strokeColor=#80786B;strokeWidth=2;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="260" width="1450" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- Lane Subsystems -->
+        <mxCell id="box-disc" value="&lt;b style='font-size: 12px;'&gt;Discovery Subsystem (Lane A)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #C2259E;'&gt;&lt;b&gt;OpenAPI 3 · SQLAlchemy 2 · AST&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 9.5px; color: #57524A;'&gt;• OpenAPI extraction (&lt;i&gt;openapi.py&lt;/i&gt;)&lt;br&gt;• Catalog introspection (&lt;i&gt;catalog.py&lt;/i&gt;)&lt;br&gt;• Dry-run execution (&lt;i&gt;dryrun.py&lt;/i&gt;)&lt;br&gt;• 10 protection rules (&lt;i&gt;targets.py&lt;/i&gt;)&lt;br&gt;• Attribution: &lt;i&gt;agent/hook.py&lt;/i&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E3E8;strokeColor=#C2259E;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="60" y="322" width="340" height="84" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="box-sand" value="&lt;b style='font-size: 12px;'&gt;Sandbox &amp;amp; Seeding (Lane B)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #08716B;'&gt;&lt;b&gt;Docker Compose API · psycopg 3&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 9.5px; color: #57524A;'&gt;• Compose lifecycle (&lt;i&gt;compose.py&lt;/i&gt;)&lt;br&gt;• Guarded DSN resolver (&lt;i&gt;guard.py&lt;/i&gt;)&lt;br&gt;• Boundary seeder (&lt;i&gt;seed.py&lt;/i&gt;)&lt;br&gt;• Identity generator (&lt;i&gt;identity.py&lt;/i&gt;)&lt;br&gt;• Pre-flight doctor (&lt;i&gt;doctor.py&lt;/i&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="430" y="322" width="340" height="84" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="box-exec" value="&lt;b style='font-size: 12px;'&gt;Execution Engine (Lane C)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #D4670A;'&gt;&lt;b&gt;TCP Socket Pair · Last-Byte Sync&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 9.5px; color: #57524A;'&gt;• Serial baseline run (&lt;i&gt;serial.py&lt;/i&gt;)&lt;br&gt;• Parallel burst release (&lt;i&gt;burst.py&lt;/i&gt;)&lt;br&gt;• Sub-100µs release spread&lt;br&gt;• Driver executor (&lt;i&gt;executor.py&lt;/i&gt;)&lt;br&gt;• Nondeterminism filter (FR-14)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4E9DC;strokeColor=#D4670A;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="800" y="322" width="340" height="84" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="box-orac" value="&lt;b style='font-size: 12px;'&gt;Oracle &amp;amp; Reporting (Lanes C+D+E)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 10px; color: #2563EB;'&gt;&lt;b&gt;SHA-256 Sums · Jinja2 · Overprint&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 9.5px; color: #57524A;'&gt;• Invariant normalizer (&lt;i&gt;normalize.py&lt;/i&gt;)&lt;br&gt;• State comparator (&lt;i&gt;compare.py&lt;/i&gt;)&lt;br&gt;• Evidence &amp;amp; smallest N (&lt;i&gt;evidence.py&lt;/i&gt;)&lt;br&gt;• Timeline interleaving (&lt;i&gt;timeline.py&lt;/i&gt;)&lt;br&gt;• HTML/terminal reports (&lt;i&gt;output/&lt;/i&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=4;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="322" width="340" height="84" as="geometry"/>
+        </mxCell>
+        <!-- LAYER 3: DATA & STORAGE LAYER -->
+        <mxCell id="grp-layer-3" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="435" width="1490" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl-layer-3" value="LAYER 3: DATA &amp; STORAGE LAYER (Files, Serialized Contracts, Traces, and Fast Table Snapshots)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="55" y="441" width="700" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Store D4: Configuration -->
+        <mxCell id="box-conf" value="&lt;b style='font-size: 13px;'&gt;Configuration Store&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #57524A;'&gt;&lt;b&gt;Technology: TOML / PyYAML 6.0&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• &lt;i&gt;writeskew.toml&lt;/i&gt; configuration&lt;br&gt;• Runtime flags &amp;amp; worker overrides&lt;br&gt;• Auth profiles &amp;amp; route filters&lt;br&gt;• Data Store D4 (In-memory / Disk)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="465" width="340" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Store D1: SQL Trace Store -->
+        <mxCell id="box-trace" value="&lt;b style='font-size: 13px;'&gt;In-App SQL Trace Store&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D93D57;'&gt;&lt;b&gt;Technology: JSON Lines (.jsonl) · POSIX Append&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Intercepted &lt;i&gt;SqlEvent&lt;/i&gt; log lines&lt;br&gt;• Bound params, timestamps, call sites&lt;br&gt;• Shared volume: &lt;i&gt;/writeskew/trace/*.jsonl&lt;/i&gt;&lt;br&gt;• Data Store D1 (Fast append volume)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="430" y="465" width="340" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Store D3: Findings & Reports -->
+        <mxCell id="box-report" value="&lt;b style='font-size: 13px;'&gt;Findings &amp;amp; Reports Store&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #2563EB;'&gt;&lt;b&gt;Technology: JSON / docs/report.schema.json&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Structured report: &lt;i&gt;writeskew-findings.json&lt;/i&gt;&lt;br&gt;• Verification metadata: &lt;i&gt;writeskew-verify.json&lt;/i&gt;&lt;br&gt;• Offline standalone HTML report: &lt;i&gt;report.html&lt;/i&gt;&lt;br&gt;• Data Store D3 (&lt;i&gt;&amp;lt;app&amp;gt;/.writeskew/&lt;/i&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="800" y="465" width="340" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Store D2: Table Snapshots -->
+        <mxCell id="box-snap" value="&lt;b style='font-size: 13px;'&gt;Database Snapshot Store&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D93D57;'&gt;&lt;b&gt;Technology: PostgreSQL 16 Tables · ws_snap_*&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Zero-copy snapshot: &lt;i&gt;CREATE TABLE ws_snap_x&lt;/i&gt;&lt;br&gt;• Sub-5ms restore via &lt;i&gt;TRUNCATE + INSERT&lt;/i&gt;&lt;br&gt;• Preserves schema &amp;amp; FK order; zero container reset&lt;br&gt;• Data Store D2 (In-database relational tables)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5E5E2;strokeColor=#D93D57;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="465" width="340" height="80" as="geometry"/>
+        </mxCell>
+        <!-- LAYER 4: ISOLATED SANDBOX RUNTIME -->
+        <mxCell id="grp-layer-4" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=2;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="575" width="1490" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl-layer-4" value="LAYER 4: ISOLATED SANDBOX DEPLOYMENT (Docker Compose Runtime · Internal Bridge ws_sandbox · Egress Blocked · No Host Ports)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#08716B;" vertex="1" parent="1">
+          <mxGeometry x="55" y="582" width="900" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Container 1: API Container -->
+        <mxCell id="cnt-api" value="&lt;b style='font-size: 13px;'&gt;api — App Under Test&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D4670A;'&gt;&lt;b&gt;Technology: FastAPI · Uvicorn/Gunicorn · SQLAlchemy 2&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• ≥ 4 worker threads / processes (&lt;i&gt;WEB_CONCURRENCY=4&lt;/i&gt;)&lt;br&gt;• Mounts in-app hook read-only: &lt;i&gt;/writeskew/agent/sitecustomize.py&lt;/i&gt;&lt;br&gt;• Listens on internal port 8000; &lt;b&gt;zero published host ports&lt;/b&gt;&lt;br&gt;• Intercepts queries via Engine listeners &amp;amp; attribute mutation hooks&lt;br&gt;• Linux security: &lt;i&gt;cap_drop: [ALL], no-new-privileges: true&lt;/i&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#D4670A;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="610" width="340" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- Container 2: PostgreSQL Database -->
+        <mxCell id="cnt-db" value="&lt;b style='font-size: 13px;'&gt;db — Relational Database&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #D93D57;'&gt;&lt;b&gt;Technology: PostgreSQL 16 Alpine · psycopg 3&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Internal bridge port: 5432 (isolated; unreachable from host)&lt;br&gt;• Configured for speed: &lt;i&gt;fsync=off, synchronous_commit=off&lt;/i&gt;&lt;br&gt;• Catalog introspection: &lt;i&gt;pg_catalog&lt;/i&gt;, constraints, unique indexes&lt;br&gt;• Houses snapshot clone tables: &lt;i&gt;ws_snap_&amp;lt;table&amp;gt;&lt;/i&gt;&lt;br&gt;• Strict DSN guard: connections outside sandbox raise error&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#D93D57;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="430" y="610" width="340" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- Container 3: Driver Container -->
+        <mxCell id="cnt-driver" value="&lt;b style='font-size: 13px;'&gt;driver — In-Sandbox Burst Driver&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #08716B;'&gt;&lt;b&gt;Technology: Python 3.12-slim · Sockets · psycopg 3&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Runs inside sandbox bridge alongside &lt;i&gt;api&lt;/i&gt; (zero host port jitter)&lt;br&gt;• Executes synchronized last-byte release bursts&lt;br&gt;• Runs &lt;i&gt;writeskew _inner&lt;/i&gt; sub-scan and doctor TCP socket probes&lt;br&gt;• Interacts with database via guarded DSN handoff (&lt;i&gt;sandbox.json&lt;/i&gt;)&lt;br&gt;• Mounts &lt;i&gt;/writeskew/out&lt;/i&gt; for handoff files &amp;amp; trace validation&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="800" y="610" width="340" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- Container 4: Stubs Container -->
+        <mxCell id="cnt-stubs" value="&lt;b style='font-size: 13px;'&gt;stubs — Third-Party HTTP Stubs&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #08716B;'&gt;&lt;b&gt;Technology: Python 3.12 · OpenSSL CA · HTTP Mock&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Mocks external APIs: Stripe, Razorpay, SendGrid, Twilio&lt;br&gt;• Network aliases: &lt;i&gt;api.stripe.com&lt;/i&gt;, &lt;i&gt;api.sendgrid.com&lt;/i&gt;, etc.&lt;br&gt;• Dynamic SSL certificate generation via shared CA volume&lt;br&gt;• Records idempotent call signatures &amp;amp; counts per request&lt;br&gt;• Feed to oracle to detect duplicate charging / email replay&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="610" width="340" height="180" as="geometry"/>
+        </mxCell>
+        <!-- LAYER 5: DEPLOYMENT TOPOLOGY & DISTRIBUTION -->
+        <mxCell id="grp-layer-5" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="825" width="1490" height="185" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl-layer-5" value="LAYER 5: DEPLOYMENT TOPOLOGY &amp; DISTRIBUTION (Developer Machine, GitHub CI Runner, and PyPI Registry)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#57524A;" vertex="1" parent="1">
+          <mxGeometry x="55" y="831" width="850" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Node 5.1: Developer Workstation -->
+        <mxCell id="dep-laptop" value="&lt;b style='font-size: 13px;'&gt;Deployment Node A: Developer Workstation&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #57524A;'&gt;&lt;b&gt;Hardware / OS: macOS / Linux / Windows 11 WSL2&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Local installation: &lt;i&gt;pipx install writeskew&lt;/i&gt; or &lt;i&gt;uv tool install&lt;/i&gt; (&amp;lt; 5 min clean machine)&lt;br&gt;• Runtime requirements: Docker Desktop / Colima / Docker Engine + Compose v2&lt;br&gt;• Workflow: Local race diagnosis, terminal visualization, HTML report review, fix verification&lt;br&gt;• Zero external cloud egress: All execution stays completely on the local workstation&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDFBF7;strokeColor=#80786B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="855" width="450" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Node 5.2: CI Runner -->
+        <mxCell id="dep-ci" value="&lt;b style='font-size: 13px;'&gt;Deployment Node B: Continuous Integration (CI)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #08716B;'&gt;&lt;b&gt;Platform: GitHub Actions (ubuntu-latest runners · Docker Engine)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• CI workflow: &lt;i&gt;.github/workflows/ci.yml&lt;/i&gt; (pull request and push triggers)&lt;br&gt;• Automated jobs: &lt;i&gt;check&lt;/i&gt; (py3.11, py3.13), &lt;i&gt;docs&lt;/i&gt; (mkdocs --strict), &lt;i&gt;spike gate&lt;/i&gt;, &lt;i&gt;e2e&lt;/i&gt;&lt;br&gt;• Clean-machine install check: builds wheel, installs in isolated tool venv, tests scan under 300s&lt;br&gt;• Deterministic gatekeeper: Fails build if any planted race is missed or clean app false-alarms&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E4EAE4;strokeColor=#08716B;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="560" y="855" width="450" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Node 5.3: PyPI Distribution -->
+        <mxCell id="dep-pypi" value="&lt;b style='font-size: 13px;'&gt;Deployment Node C: Distribution &amp;amp; Release&lt;/b&gt;&lt;br&gt;&lt;span style='font-size: 11px; color: #2563EB;'&gt;&lt;b&gt;Distribution: PyPI &amp;amp; TestPyPI · OpenID Connect (OIDC)&lt;/b&gt;&lt;/span&gt;&lt;br&gt;&lt;hr&gt;&lt;div style='text-align: left; font-size: 10px; color: #57524A;'&gt;• Release workflow: &lt;i&gt;.github/workflows/release.yml&lt;/i&gt; (triggered by &lt;i&gt;v*&lt;/i&gt; tags / manual dispatch)&lt;br&gt;• Trusted Publishing: OIDC token exchange (&lt;i&gt;id-token: write&lt;/i&gt;); zero long-lived secrets in GitHub&lt;br&gt;• Supply-chain security: Cryptographic build provenance attestation (&lt;i&gt;actions/attest-build-provenance&lt;/i&gt;)&lt;br&gt;• Package artifacts: Standard pure-Python wheel (&lt;i&gt;.whl&lt;/i&gt;) and source distribution (&lt;i&gt;.tar.gz&lt;/i&gt;)&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EBF2FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1A1D21;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="855" width="450" height="140" as="geometry"/>
+        </mxCell>
+        <!-- INTER-LAYER FLOWS & CONNECTIONS -->
+        <mxCell id="flow-p-to-pipe" value="CLI / MCP Command Dispatch (scan, verify, doctor)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#2563EB;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="box-cli" target="box-pipe">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-mcp-to-pipe" value="JSON-RPC Tool Calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#2563EB;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="box-mcp" target="box-pipe">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-pipe-to-data" value="Save Findings JSON &amp;amp; HTML" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#2563EB;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="box-orac" target="box-report">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-sand-to-sb" value="Docker Compose Lifecycle &amp;amp; Environment Injection" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="box-sand" target="cnt-api">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-driver-to-api" value="Synchronized Last-Byte Burst (TCP Sockets)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#D4670A;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="cnt-driver" target="cnt-api">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-api-to-db" value="SQL Queries &amp;amp; Transactions (SQLAlchemy 2)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="cnt-api" target="cnt-db">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-api-to-stubs" value="HTTP 3rd-Party Calls (Stripe, Razorpay, etc.)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#08716B;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="cnt-api" target="cnt-stubs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-api-to-trace" value="Stream Intercepted SqlEvent Records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="cnt-api" target="box-trace">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-db-to-snap" value="Zero-Copy Table Snapshots &amp;amp; Restores" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#D93D57;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="cnt-db" target="box-snap">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="flow-ci-to-pypi" value="Release Tag &amp;amp; OIDC Provenance Publish" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#2563EB;strokeWidth=1.5;endArrow=classic;fontColor=#1A1D21;fontSize=10;labelBackgroundColor=#FDFBF7;" edge="1" parent="1" source="dep-ci" target="dep-pypi">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
