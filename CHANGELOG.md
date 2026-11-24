@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S4-A-02: Attribution accuracy verification on RaceBench (100.0%, target ≥ 90%), --only attribution flag in racebench/measure.py, and regression tests for service layer, repository, text() SQL, and dependency call sites (day 1 of 2) (racebench/measure.py, tests/discovery/test_attribution.py).
 - S4-D-01: Stdio MCP server (`writeskew mcp`) exposing `writeskew_scan`, `writeskew_list_findings`, `writeskew_get_finding`, and `writeskew_verify` with compact JSON outputs, Lane E fix suggestions, and in-memory MCP client tests (src/writeskew/mcp/server.py, src/writeskew/cli.py, pyproject.toml, tests/mcp/test_server.py).
 - S4-B-04: Clean-machine install check in CI (uv tool install, doctor, scan under 5 min) and trusted publishing release workflow for TestPyPI and PyPI (.github/workflows/release.yml, .github/workflows/ci.yml, scrum/github-setup.md).
 - S4-A-01: Discovery on real-world FastAPI apps: support for form-encoded request bodies, allOf schema inheritance, and UUID/string path parameter resolution; compatibility guide in docs/compatibility.md (src/writeskew/discovery/, docs/compatibility.md, tests/discovery/test_real_world_discovery.py).
