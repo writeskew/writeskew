@@ -1,0 +1,225 @@
+name: 'writeskew'
+description: 'Find, prove and report race conditions in check-then-write code'
+author: 'writeskew'
+
+branding:
+  icon: 'zap'
+  color: 'orange'
+
+inputs:
+  path:
+    description: 'Path to application repository root (contains writeskew.toml and docker-compose.yml)'
+    required: false
+    default: '.'
+  changed:
+    description: 'Only scan routes changed in this PR/branch (passes --changed to scan)'
+    required: false
+    default: 'true'
+  flags:
+    description: 'Additional flags for writeskew scan (e.g. --n 2 --bursts 10)'
+    required: false
+    default: ''
+  upload-artifact:
+    description: 'Upload HTML report and findings JSON as a workflow artifact'
+    required: false
+    default: 'true'
+  artifact-name:
+    description: 'Name of the uploaded artifact'
+    required: false
+    default: 'writeskew-report'
+  fail-on-findings:
+    description: 'Fail the step if race conditions are detected (exit code 1)'
+    required: false
+    default: 'true'
+  package:
+    description: 'Package specifier or path to install writeskew (defaults to local action source or PyPI)'
+    required: false
+    default: ''
+
+outputs:
+  exit-code:
+    description: 'Exit code of writeskew scan (0 = clean, 1 = race conditions found, 2 = scan error)'
+    value: ${{ steps.scan.outputs.exit-code }}
+  report-path:
+    description: 'Path to the generated single-file HTML report'
+    value: ${{ steps.report.outputs.report-path }}
+  findings-count:
+    description: 'Number of detected race conditions (0 if clean or error)'
+    value: ${{ steps.report.outputs.findings-count }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: install writeskew
+      id: install
+      shell: bash
+      run: |
+        if [ -z "$WS_REPO_ROOT" ] && [ -d "${{ github.action_path }}/src/writeskew" ]; then
+          export WS_REPO_ROOT="${{ github.action_path }}"
+          echo "WS_REPO_ROOT=${{ github.action_path }}" >> "$GITHUB_ENV"
+        fi
+
+        if command -v writeskew >/dev/null 2>&1; then
+          echo "writeskew CLI is already available: $(which writeskew)"
+        else
+          PACKAGE="${{ inputs.package }}"
+          if [ -z "$PACKAGE" ]; then
+            if [ -f "${{ github.action_path }}/pyproject.toml" ]; then
+              PACKAGE="${{ github.action_path }}"
+            else
+              PACKAGE="writeskew"
+            fi
+          fi
+          echo "Installing writeskew from $PACKAGE..."
+          if command -v uv >/dev/null 2>&1; then
+            uv tool install "$PACKAGE"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.local/bin:$PATH"
+          elif command -v pipx >/dev/null 2>&1; then
+            pipx install "$PACKAGE"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.local/bin:$PATH"
+          elif command -v pip >/dev/null 2>&1; then
+            pip install "$PACKAGE"
+          elif command -v python3 >/dev/null 2>&1; then
+            python3 -m pip install "$PACKAGE"
+          else
+            echo "::error::Neither uv, pipx, nor python3 found to install writeskew."
+            exit 1
+          fi
+        fi
+
+        echo "Verifying writeskew CLI installation..."
+        export PATH="$HOME/.local/bin:$PATH"
+        writeskew --help >/dev/null
+
+    - name: run writeskew scan
+      id: scan
+      shell: bash
+      run: |
+        export PATH="$HOME/.local/bin:$PATH"
+        APP_PATH="${{ inputs.path }}"
+        EXTRA_FLAGS="${{ inputs.flags }}"
+
+        echo "=== Running writeskew scan on $APP_PATH ==="
+
+        SCAN_ARGS=()
+        if [ -n "$EXTRA_FLAGS" ]; then
+          read -ra EXTRA_ARR <<< "$EXTRA_FLAGS"
+          SCAN_ARGS+=("${EXTRA_ARR[@]}")
+        fi
+
+        EXIT_CODE=0
+        if [ "${{ inputs.changed }}" = "true" ]; then
+          echo "Attempting scan with --changed..."
+          set +e
+          OUTPUT=$(writeskew scan --changed "$APP_PATH" "${SCAN_ARGS[@]}" 2>&1)
+          SCAN_EXIT=$?
+          set -e
+
+          if [ "$SCAN_EXIT" -eq 3 ] || echo "$OUTPUT" | grep -q "not built yet"; then
+            echo "::notice::writeskew scan --changed is waiting on S4-A-90. Running full scan on $APP_PATH..."
+            set +e
+            writeskew scan "$APP_PATH" "${SCAN_ARGS[@]}"
+            EXIT_CODE=$?
+            set -e
+          else
+            echo "$OUTPUT"
+            EXIT_CODE=$SCAN_EXIT
+          fi
+        else
+          set +e
+          writeskew scan "$APP_PATH" "${SCAN_ARGS[@]}"
+          EXIT_CODE=$?
+          set -e
+        fi
+
+        echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+        echo "Scan completed with exit code: $EXIT_CODE"
+
+    - name: generate html report
+      id: report
+      shell: bash
+      run: |
+        export PATH="$HOME/.local/bin:$PATH"
+        APP_PATH="${{ inputs.path }}"
+        REPORT_PATH="$APP_PATH/.writeskew/writeskew-report.html"
+        FINDINGS_PATH="$APP_PATH/.writeskew/writeskew-findings.json"
+
+        if [ -f "$FINDINGS_PATH" ]; then
+          echo "Generating HTML report from $FINDINGS_PATH..."
+          writeskew report "$APP_PATH" || true
+
+          if [ -f "$REPORT_PATH" ]; then
+            echo "HTML report generated at: $REPORT_PATH"
+            echo "report-path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
+          else
+            echo "report-path=" >> "$GITHUB_OUTPUT"
+          fi
+
+          COUNT=0
+          if command -v python3 >/dev/null 2>&1; then
+            COUNT=$(python3 -c "import json; print(len(json.load(open('$FINDINGS_PATH')).get('findings', [])))" 2>/dev/null || echo 0)
+          fi
+          echo "findings-count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Findings count: $COUNT"
+        else
+          echo "No findings file found at $FINDINGS_PATH"
+          echo "report-path=" >> "$GITHUB_OUTPUT"
+          echo "findings-count=0" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: upload report artifact
+      if: ${{ inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.path }}/.writeskew/writeskew-report.html
+          ${{ inputs.path }}/.writeskew/writeskew-findings.json
+        if-no-files-found: warn
+
+    - name: write job summary
+      shell: bash
+      run: |
+        EXIT_CODE="${{ steps.scan.outputs.exit-code }}"
+        COUNT="${{ steps.report.outputs.findings-count }}"
+        APP_PATH="${{ inputs.path }}"
+
+        if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+          echo "## writeskew scan summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Target:** \`$APP_PATH\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Exit code:** \`$EXIT_CODE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Findings:** \`$COUNT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$EXIT_CODE" -eq 0 ]; then
+            echo "✅ **Clean:** No race conditions detected." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EXIT_CODE" -eq 1 ]; then
+            echo "🚨 **Race condition(s) detected!**" >> "$GITHUB_STEP_SUMMARY"
+            echo "See the attached artifact \`${{ inputs.artifact-name }}\` for reproduction proof and timeline." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "❌ **Scan error:** Scan failed with exit code \`$EXIT_CODE\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
+
+    - name: check scan outcome
+      shell: bash
+      run: |
+        EXIT_CODE="${{ steps.scan.outputs.exit-code }}"
+        FAIL_ON_FINDINGS="${{ inputs.fail-on-findings }}"
+
+        if [ "$EXIT_CODE" -eq 1 ]; then
+          if [ "$FAIL_ON_FINDINGS" = "true" ]; then
+            echo "::error::writeskew detected race condition(s) in ${{ inputs.path }}. Download the '${{ inputs.artifact-name }}' artifact to inspect the HTML report and timeline."
+            exit 1
+          else
+            echo "::warning::writeskew detected race condition(s) (fail-on-findings disabled)."
+          fi
+        elif [ "$EXIT_CODE" -gt 1 ]; then
+          echo "::error::writeskew scan failed with error code $EXIT_CODE."
+          exit "$EXIT_CODE"
+        else
+          echo "writeskew scan passed: no race conditions found."
+        fi

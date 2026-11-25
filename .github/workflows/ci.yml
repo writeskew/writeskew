@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -126,6 +127,36 @@ jobs:
             exit 1
           fi
           echo "PRD requirement met: completed in under 5 minutes (${ELAPSED}s <= 300s)."
+
+  action-check:
+    # S4-B-90 (FR-27): test writeskew GitHub Action on bookshop test repo
+    name: action check (bookshop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - name: build wheel and install into tool env
+        run: |
+          uv build --wheel
+          uv tool install dist/*.whl
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: test action on clean bookshop (expect success)
+        uses: ./
+        with:
+          path: racebench/apps/bookshop/clean
+          changed: "false"
+          fail-on-findings: "true"
+          artifact-name: action-bookshop-clean-report
+      - name: test action on planted bookshop (expect findings detected)
+        uses: ./
+        with:
+          path: racebench/apps/bookshop/planted
+          changed: "true"
+          fail-on-findings: "false"
+          artifact-name: action-bookshop-planted-report
 
   spike:
     # Week 1 gate on a real Docker host: the sandbox blocks egress, the server runs
