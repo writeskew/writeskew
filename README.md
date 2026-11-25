@@ -47,6 +47,20 @@ Everything runs in a Docker sandbox that writeskew controls: an internal network
 
 After v0.1: deterministic replay, more stacks, and a capacity module that tells you how much server you need for N users. It measures locally instead of renting machines, and can export a k6 script. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Measured results (held-out)
+
+Measured by `racebench/measure.py` on the private 4-app held-out benchmark (`16` scans: `3` planted + `1` clean per app) at frozen commit [`ef3eb79`](https://github.com/writeskew/writeskew/commit/ef3eb7912b2d58660b7b81418ab7a9f25526ee0a). Full report: [`racebench/results/2026-11-30-heldout.md`](racebench/results/2026-11-30-heldout.md).
+
+| Metric | Definition | Target at the demo | Measured (held-out) |
+|---|---|---|---|
+| Recall per class | Share of planted bugs found, held-out set | At least 80% for each class | **75.0% overall (6/8)**: `lost_update` **100.0%** (2/2), `retry_duplication` **100.0%** (2/2), `limit_overrun` **50.0%** (1/2), `duplicate_creation` **50.0%** (1/2) |
+| False alarms | Reproduced findings on the clean twins | 0 | **0** (across 4 clean twins) |
+| Attribution | Findings whose read and write lines are correct | At least 90% | **100.0%** (6/6 reproduced findings) |
+| Stability | Same Reproduced findings across 3 repeat scans | At least 95% | **100.0%** (8/8 evaluation slots) |
+| Time to first finding | Fresh clone / sandbox scan runtime | Under 2 minutes | **33.2s** mean (**33.2s** median) |
+| Real bugs | Genuine bugs in public FastAPI apps, reported privately | At least 3 | Scheduled in Sprint 5 bug hunt |
+| Agent loop | An AI agent scans, fixes and reaches Fix verified with no human input | All 4 classes on RaceBench | Verified via MCP ([`docs/agents.md`](docs/agents.md)) |
+
 ## Repository map
 
 | Path | What |

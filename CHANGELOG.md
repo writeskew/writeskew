@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-B-01: Held-out RaceBench measurement results at frozen commit `ef3eb79` (75.0% overall recall, 0 false alarms, 100.0% attribution, 100.0% stability, 33.2s mean scan time) published in `racebench/results/2026-11-30-heldout.md` and summarized in `README.md` (`racebench/results/2026-11-30-heldout.md`, `README.md`, `racebench/README.md`, `tests/sandbox/test_heldout_results_unit.py`).
 - S4-B-90: GitHub Action composite action (`action.yml`) running `writeskew scan` with `--changed` support and artifact upload for single-file HTML reports and JSON findings (FR-27) (`action.yml`, `.github/workflows/ci.yml`, `tests/sandbox/test_action_unit.py`).
 - S4-D-02: Added the Claude Code skill (`skills/writeskew/SKILL.md`), updated `docs/agents.md` with Claude Code and Cursor MCP setup snippets, and recorded the 0-intervention bookshop agent loop reaching `fix_verified` (`0 of 50 bursts`) across all 3 bugs (`tests/mcp/test_skill_and_docs.py`).
 - S4-A-02: Attribution accuracy verification on RaceBench (100.0%, target ≥ 90%), --only attribution flag in racebench/measure.py, and regression tests for service layer, repository, text() SQL, and dependency call sites (day 1 of 2) (racebench/measure.py, tests/discovery/test_attribution.py).
