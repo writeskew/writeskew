@@ -8,6 +8,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S4-B-90: GitHub Action composite action (`action.yml`) running `writeskew scan` with `--changed` support and artifact upload for single-file HTML reports and JSON findings (FR-27) (`action.yml`, `.github/workflows/ci.yml`, `tests/sandbox/test_action_unit.py`).
+- S4-D-02: Added the Claude Code skill (`skills/writeskew/SKILL.md`), updated `docs/agents.md` with Claude Code and Cursor MCP setup snippets, and recorded the 0-intervention bookshop agent loop reaching `fix_verified` (`0 of 50 bursts`) across all 3 bugs (`tests/mcp/test_skill_and_docs.py`).
 - S4-A-02: Attribution accuracy verification on RaceBench (100.0%, target ≥ 90%), --only attribution flag in racebench/measure.py, and regression tests for service layer, repository, text() SQL, and dependency call sites (day 1 of 2) (racebench/measure.py, tests/discovery/test_attribution.py).
 - S4-D-01: Stdio MCP server (`writeskew mcp`) exposing `writeskew_scan`, `writeskew_list_findings`, `writeskew_get_finding`, and `writeskew_verify` with compact JSON outputs, Lane E fix suggestions, and in-memory MCP client tests (src/writeskew/mcp/server.py, src/writeskew/cli.py, pyproject.toml, tests/mcp/test_server.py).
 - S4-B-04: Clean-machine install check in CI (uv tool install, doctor, scan under 5 min) and trusted publishing release workflow for TestPyPI and PyPI (.github/workflows/release.yml, .github/workflows/ci.yml, scrum/github-setup.md).
