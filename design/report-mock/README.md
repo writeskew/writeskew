@@ -118,6 +118,16 @@ There is no Stock or Orders row: `Finding` has no database state per step, and r
 
 `shots/timeline-5-buyers-*.png` use **invented times**, to test the layout with five buyers. They are not a result.
 
+## Accessibility (S4-E-03)
+
+Audited on 26 Nov 2026 with axe-core 4.13 (WCAG 2.1 A and AA, plus best practice), a keyboard-only walk, and reflow at 320, 360 and 640 px (640 px is 1280 px at 200% zoom). It covered the six real RaceBench scans, a combined report with 10 findings and a long-names stress report. All pass. Rules that keep it that way, each with a test in `tests/output/test_template.py`:
+
+- **No `aria-label` on a plain `div` or `span`.** Screen readers ignore it. Use visually hidden text instead (the gutter says "Line 23").
+- **Region names are unique.** Each section of a finding is labelled by the finding id and its title ("WS-002 Where the bug is"), so ten findings make ten different regions.
+- **`ev` belongs to the timeline.** On wide screens and on paper the timeline places every `.ev` absolutely, so no other element may use that class.
+- **Long routes, paths and names wrap**, so the page never scrolls sideways.
+- **A clean scan says "0 races found"** and lists what was checked, instead of an empty table.
+
 ## Printing
 
 The report prints on A4 in one column: the summary on the first page, then each finding from the top of a new page. It always prints as light ink on white, also when the screen is dark, and it still works with "print backgrounds" off: the verdict cell becomes an outline, and the drawn marks (burst cells, order tally, race hatch) are kept with `print-color-adjust: exact`. Buttons are hidden and every fold opens, so the SQL and "Everything we measured" are on paper. Tables, code blocks and cards do not break across a page.
