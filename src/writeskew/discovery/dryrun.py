@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import re
 import sys
 import uuid
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -120,17 +123,38 @@ def extract_before_values(
             cur_ctx = conn.cursor()
             cur = cur_ctx.__enter__() if hasattr(cur_ctx, "__enter__") else cur_ctx
             try:
-                for tbl, wheres in records:
-                    snap_tbl = f"ws_snap_{tbl}"
+                # S4-A-03: Batch inspect all snapshot tables once
+                existing_snaps: set[str] = set()
+                try:
                     cur.execute(
                         """
-                        SELECT 1 FROM pg_class c
+                        SELECT c.relname FROM pg_class c
                         JOIN pg_namespace n ON n.oid = c.relnamespace
-                        WHERE n.nspname = 'public' AND c.relname = %s
-                        """,
-                        (snap_tbl,),
+                        WHERE n.nspname = 'public' AND c.relname LIKE 'ws_snap_%';
+                        """
                     )
-                    target_tbl = snap_tbl if cur.fetchone() else tbl
+                    existing_snaps = {row[0].lower() for row in cur.fetchall()}
+                except Exception:
+                    existing_snaps = set()
+
+                for tbl, wheres in records:
+                    snap_tbl = f"ws_snap_{tbl}"
+                    if snap_tbl.lower() in existing_snaps:
+                        target_tbl = snap_tbl
+                    else:
+                        # Fallback for mock cursors without LIKE 'ws_snap_%' handling
+                        target_tbl = tbl
+                        with contextlib.suppress(Exception):
+                            cur.execute(
+                                """
+                                SELECT 1 FROM pg_class c
+                                JOIN pg_namespace n ON n.oid = c.relnamespace
+                                WHERE n.nspname = 'public' AND c.relname = %s
+                                """,
+                                (snap_tbl,),
+                            )
+                            if cur.fetchone():
+                                target_tbl = snap_tbl
 
                     where_clauses = [
                         sql.SQL("{} = {}").format(
@@ -186,100 +210,176 @@ def _get_auth_headers(sandbox: Sandbox) -> dict[str, str]:
     return {}
 
 
-def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
-    """Send one valid request per data-changing route, traced.
+def _route_resource_key(route: Route) -> str:
+    """Group routes by resource path for parallel dry-run execution (S4-A-03)."""
+    clean = route.path.strip("/")
+    if not clean:
+        return "root"
+    return clean.split("/")[0]
 
+
+def _execute_single_route(
+    idx: int,
+    route: Route,
+    sandbox: Sandbox,
+    run_id: str,
+    auth_headers: dict[str, str],
+    host: str,
+    port: int,
+    catalog: Catalog | None = None,
+    fk_cache: dict[str, int] | None = None,
+) -> tuple[int, Route, str, int, int]:
+    """Execute a single dry run request and return results tuple."""
+    if fk_cache is None:
+        fk_cache = {}
+
+    request_id = f"dry-{run_id}-{idx:04d}"
+
+    body = build_request_body(route, sandbox, fk_cache, catalog=catalog)
+    if route.example_body is None and body is not None:
+        route.example_body = dict(body)
+
+    body_bytes: bytes | None = None
+    headers = {"X-Writeskew-Request": request_id}
+    if auth_headers:
+        headers.update(auth_headers)
+    if route.headers:
+        headers.update(route.headers)
+
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        body_bytes = json.dumps(body).encode("utf-8")
+
+    # Resolve path parameters using FK heuristic
+    path_params = build_path_params(route, sandbox, fk_cache, catalog=catalog)
+    route.path_params.update(path_params)
+    full_path = route.path
+    for param, val in route.path_params.items():
+        full_path = full_path.replace(f"{{{param}}}", str(val))
+
+    stub_before: dict[str, int] = {}
+    if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
+        with contextlib.suppress(Exception):
+            stub_before = sandbox.stub_calls() or {}
+
+    # Send HTTP request via stdlib http.client
+    # Connection errors (host unreachable, connection refused) raise;
+    # only real HTTP responses are recorded as status_code.
+    conn = http.client.HTTPConnection(host, port, timeout=10.0)
+    try:
+        conn.request(route.method, full_path, body=body_bytes, headers=headers)
+        resp = conn.getresponse()
+        status_code = resp.status
+        resp.read()
+    finally:
+        conn.close()
+
+    diff_stubs = 0
+    if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
+        with contextlib.suppress(Exception):
+            stub_after = sandbox.stub_calls() or {}
+            diff_stubs = sum(stub_after.values()) - sum(stub_before.values())
+            if diff_stubs < 0:
+                diff_stubs = sum(stub_after.values())
+
+    if diff_stubs > 0 and not any(k.lower() == "idempotency-key" for k in route.headers):
+        route.headers["Idempotency-Key"] = f"ws-{uuid.uuid4()}"
+
+    return (idx, route, request_id, status_code, max(0, diff_stubs))
+
+
+def dry_run(
+    sandbox: Sandbox,
+    routes: list[Route],
+    catalog: Catalog | None = None,
+) -> list[RequestTrace]:
+    """Send one valid request per data-changing route, traced (FR-3, S4-A-03).
+
+    Independent routes (differing root paths) are executed in parallel.
     Returns a list of RequestTrace objects containing the HTTP status and
     the captured SqlEvent lines. Also fills route.example_body and
     route.path_params with the exact values sent.
     """
     traces: list[RequestTrace] = []
     target_routes = [r for r in routes if r.changes_data]
-    run_id = uuid.uuid4().hex[:8]
-    fk_cache: dict[str, int] = {}
+    if not target_routes:
+        return traces
 
+    run_id = uuid.uuid4().hex[:8]
     auth_headers = _get_auth_headers(sandbox)
     host, port = sandbox.host_port
 
+    # Group routes by root resource path: routes touching same resource execute in sequence,
+    # independent resource groups execute concurrently (S4-A-03).
+    groups: dict[str, list[tuple[int, Route]]] = defaultdict(list)
     for idx, route in enumerate(target_routes, start=1):
-        request_id = f"dry-{run_id}-{idx:04d}"
+        key = _route_resource_key(route)
+        groups[key].append((idx, route))
 
-        body = build_request_body(route, sandbox, fk_cache)
-        if route.example_body is None and body is not None:
-            route.example_body = dict(body)
+    executed_results: list[tuple[int, Route, str, int, int]] = []
 
-        body_bytes: bytes | None = None
-        headers = {"X-Writeskew-Request": request_id}
-        if auth_headers:
-            headers.update(auth_headers)
-        if route.headers:
-            headers.update(route.headers)
+    def _execute_group(
+        group_routes: list[tuple[int, Route]],
+    ) -> list[tuple[int, Route, str, int, int]]:
+        group_fk_cache: dict[str, int] = {}
+        res = []
+        for idx, route in group_routes:
+            res.append(
+                _execute_single_route(
+                    idx=idx,
+                    route=route,
+                    sandbox=sandbox,
+                    run_id=run_id,
+                    auth_headers=auth_headers,
+                    host=host,
+                    port=port,
+                    catalog=catalog,
+                    fk_cache=group_fk_cache,
+                )
+            )
+        return res
 
-        if body is not None:
-            headers["Content-Type"] = "application/json"
-            body_bytes = json.dumps(body).encode("utf-8")
+    if len(groups) <= 1:
+        # Single group: execute sequentially
+        for group in groups.values():
+            executed_results.extend(_execute_group(group))
+    else:
+        # Multiple independent groups: execute in parallel
+        max_workers = min(4, len(groups))
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = [executor.submit(_execute_group, grp) for grp in groups.values()]
+            for f in futures:
+                executed_results.extend(f.result())
 
-        # Resolve path parameters using FK heuristic
-        path_params = build_path_params(route, sandbox, fk_cache)
-        route.path_params.update(path_params)
-        full_path = route.path
-        for param, val in route.path_params.items():
-            full_path = full_path.replace(f"{{{param}}}", str(val))
+    # Sort results by original route index
+    executed_results.sort(key=lambda r: r[0])
 
-        stub_before: dict[str, int] = {}
-        if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
+    # Single-pass read of trace files from sandbox.trace_dir (S4-A-03)
+    events_by_request_id: dict[str, list[SqlEvent]] = defaultdict(list)
+    trace_dir = getattr(sandbox, "trace_dir", None)
+    if trace_dir is not None and isinstance(trace_dir, Path) and trace_dir.exists():
+        for p in sorted(trace_dir.glob("*.jsonl")):
             try:
-                stub_before = sandbox.stub_calls() or {}
+                content = p.read_text(encoding="utf-8")
             except Exception:
-                stub_before = {}
-
-        # Send HTTP request via stdlib http.client
-        # Connection errors (host unreachable, connection refused) raise;
-        # only real HTTP responses are recorded as status_code.
-        conn = http.client.HTTPConnection(host, port, timeout=10.0)
-        try:
-            conn.request(route.method, full_path, body=body_bytes, headers=headers)
-            resp = conn.getresponse()
-            status_code = resp.status
-            resp.read()
-        finally:
-            conn.close()
-
-        diff_stubs = 0
-        if hasattr(sandbox, "stub_calls") and callable(sandbox.stub_calls):
-            try:
-                stub_after = sandbox.stub_calls() or {}
-                diff_stubs = sum(stub_after.values()) - sum(stub_before.values())
-                if diff_stubs < 0:
-                    diff_stubs = sum(stub_after.values())
-            except Exception:
-                diff_stubs = 0
-
-        if diff_stubs > 0 and not any(k.lower() == "idempotency-key" for k in route.headers):
-            route.headers["Idempotency-Key"] = f"ws-{uuid.uuid4()}"
-
-        # Read trace files from sandbox.trace_dir
-        # Wrap each line individually so one bad line doesn't drop the rest.
-        events: list[SqlEvent] = []
-        if sandbox.trace_dir.exists():
-            for p in sorted(sandbox.trace_dir.glob("*.jsonl")):
+                continue
+            for line in content.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
                 try:
-                    content = p.read_text(encoding="utf-8")
+                    data = json.loads(line)
+                    req_id = data.get("request_id")
+                    if req_id:
+                        events_by_request_id[req_id].append(SqlEvent.model_validate(data))
                 except Exception:
                     continue
-                for line in content.splitlines():
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        data = json.loads(line)
-                        if data.get("request_id") == request_id:
-                            events.append(SqlEvent.model_validate(data))
-                    except Exception:
-                        continue
 
-        events.sort(key=lambda e: e.ts_ns)
+    for evs in events_by_request_id.values():
+        evs.sort(key=lambda e: e.ts_ns)
 
+    for _idx, route, request_id, status_code, diff_stubs in executed_results:
+        events = events_by_request_id.get(request_id, [])
         skip_reason = skip_reason_for_status(status_code)
         if skip_reason:
             route.skip_reason = skip_reason
@@ -291,9 +391,11 @@ def dry_run(sandbox: Sandbox, routes: list[Route]) -> list[RequestTrace]:
                 status_code=status_code,
                 events=events,
                 skip_reason=skip_reason,
-                stub_calls=max(0, diff_stubs),
+                stub_calls=diff_stubs,
             )
         )
+
+    return traces
 
     return traces
 
@@ -356,6 +458,7 @@ __all__ = [
     "_build_body_from_schema",
     "_extract_fk_base",
     "_generate_sample_value",
+    "_route_resource_key",
     "build_body_from_schema",
     "build_path_params",
     "build_request_body",
