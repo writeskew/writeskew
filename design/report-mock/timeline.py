@@ -198,6 +198,10 @@ def render(events: list[Event], burst: int, prefix: str = "ws-001") -> str:
     lanes = lanes_of(ordered)
     spans = overlaps([(lane.start, lane.end) for lane in lanes])
     place = _place(ordered, end)
+    if len(lanes) == burst:
+        shown = "Showing both buyers" if burst == 2 else f"Showing all {burst} buyers"
+    else:
+        shown = f"Showing {len(lanes)} of the {burst} buyers"
     items = "\n".join(
         "            " + _event(i, e, lanes, spans, end, place[i], prefix)
         for i, e in enumerate(ordered)
@@ -214,7 +218,7 @@ def render(events: list[Event], burst: int, prefix: str = "ws-001") -> str:
 {items}
           </ol>
         </div>
-        <figcaption>Showing {len(lanes)} of the {burst} buyers in the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
+        <figcaption>{shown} in the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
       </figure>"""  # noqa: E501
 
 
