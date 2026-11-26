@@ -176,7 +176,8 @@ def test_a_clean_scan_passes_and_the_cell_is_whole(report: ScanReport) -> None:
     html = render(report.model_copy(update={"findings": [], "passed": ["POST /checkout"]}))
     text = visible_text(html)
     assert "exit 0" in text
-    assert "0 races reproduced" in text
+    assert "0 races found" in text
+    assert "Nothing to fix. This is what writeskew checked:" in text
     assert "POST /checkout" in text
     assert '<svg class="break"' not in html
 
@@ -241,3 +242,32 @@ def test_two_findings_do_not_share_ids(report: ScanReport) -> None:
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert len(ids) == len(set(ids))
     assert 'id="ws-002"' in html
+
+
+def test_a_clean_scan_with_no_targets_says_there_was_nothing_to_send(report: ScanReport) -> None:
+    text = visible_text(render(report.model_copy(update={"findings": [], "targets": 0})))
+    assert "nothing to send at once" in text
+    assert "No route needed a burst" in text
+    assert "has the finding above" not in text
+
+
+def test_the_findings_table_does_not_reuse_the_timeline_event_class(report: ScanReport) -> None:
+    # The timeline places every `.ev` absolutely on wide screens: a table cell with that
+    # class collapsed to zero width and its text ran into the next column.
+    html = render(report)
+    table = re.search(r'<table class="index">.*?</table>', html, re.S)
+    assert table
+    assert not re.search(r'class="[^"]*\bev\b', table.group(0))
+
+
+def test_no_aria_label_on_elements_without_a_role(report: ScanReport) -> None:
+    html = render(report)
+    assert not re.search(r"<(div|span)\b(?![^>]*\brole=)[^>]*\baria-label=", html)
+
+
+def test_regions_of_two_findings_have_different_names(report: ScanReport) -> None:
+    second = report.findings[0].model_copy(update={"id": "WS-002"})
+    html = render(report.model_copy(update={"findings": [report.findings[0], second]}))
+    labels = re.findall(r'<section class="[^"]*" aria-labelledby="([^"]+)"', html)
+    assert labels and len(labels) == len(set(labels))
+    assert 'aria-labelledby="ws-002-id ws-002-where"' in html

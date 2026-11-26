@@ -156,7 +156,7 @@
             {%- endfor %}
           </ol>
         </div>
-        <figcaption>Showing {{ ns.lanes|length }} of the {{ f.n }} buyers in the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
+        <figcaption>{% if ns.lanes|length == f.n %}Showing {{ 'both' if f.n == 2 else 'all ' ~ f.n }} buyers in the burst.{% else %}Showing {{ ns.lanes|length }} of the {{ f.n }} buyers in the burst.{% endif %} Times are from the first read. Select a read or a write to see its line of code.</figcaption>
       </figure>
 {%- endmacro -%}
 {%- macro fixes(f) -%}
@@ -210,7 +210,7 @@
 {%- set other_findings = report.findings|rejectattr('level', 'in', ['reproduced', 'suspected'])|list -%}
 {%- set ordered_findings = reproduced_findings + suspected_findings + other_findings -%}
 {%- set reproduced = reproduced_findings|length -%}
-{%- set races = reproduced ~ ' race' ~ ('' if reproduced == 1 else 's') ~ ' reproduced' -%}
+{%- set races = (reproduced ~ ' race' ~ ('' if reproduced == 1 else 's') ~ ' reproduced') if report.findings else '0 races found' -%}
 <!doctype html>
 <html lang="en">
 <head>
@@ -585,6 +585,11 @@ h1, h2, h3, p { margin: 0; }
 .stamp-lg svg { width: 44px; height: 44px; grid-row: span 2; }
 .stamp-lg .stamp-word { font-size: var(--text-md); font-weight: var(--weight-heavy); line-height: var(--leading-heading); }
 
+/* A clean scan: a calm list of what was checked, instead of an empty table. */
+.checked { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); max-width: var(--measure); }
+.checked li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
+.checked li::before { content: ""; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-cell); border: var(--border-rule) solid var(--pass); align-self: center; }
+
 /* ---------- 2. Findings list ---------- */
 .block { padding: var(--space-8) 0; border-bottom: var(--border-hair) solid var(--rule); }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
@@ -605,8 +610,12 @@ h1, h2, h3, p { margin: 0; }
 .index tr { position: relative; }
 .index a { font-weight: var(--weight-bold); }
 .index .route { font-family: var(--font-mono); }
-.index .ev { white-space: nowrap; }
-.index .ev .stamp { vertical-align: middle; }
+.index .evidence .stamp { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
+.index .evidence .stamp svg { flex: none; }
+.index .route, .case-route, .where-head .file, .where-head .fn, .verdict .app-line, .other { overflow-wrap: anywhere; }
+.index td { overflow-wrap: anywhere; }
+.index .evidence { white-space: normal; overflow-wrap: normal; }
+.index .evidence .stamp > span { white-space: nowrap; }
 
 /* ---------- 3. One finding: the case file ---------- */
 .finding { padding: var(--space-12) 0 var(--space-8); border-bottom: var(--border-hair) solid var(--rule); scroll-margin-top: var(--space-4); }
@@ -1032,7 +1041,7 @@ footer {
   </symbol>
 </svg>
 {% if ordered_findings -%}
-<a class="skip" href="#{{ ordered_findings[0].id|lower }}">Skip to the finding</a>
+<a class="skip" href="#{{ ordered_findings[0].id|lower }}">Skip to the {{ 'finding' if ordered_findings|length == 1 else 'findings' }}</a>
 {% endif -%}
 <div class="page">
 
@@ -1045,7 +1054,7 @@ footer {
       <path fill="#D93D57" d="M35.36 1.05H53.95L44.65 36Z"/>
       <path class="ink" d="M123.6 76.6H141.9L148.3 41.8L154.9 76.6H173.1L185.2 27H168.9L161.8 60L156.1 27H140.6L134.8 60L127.7 27H111.6ZM534.5 76.6H552.8L559.2 41.8L565.8 76.6H584L596.1 27H579.8L572.7 60L567 27H551.5L545.7 60L538.6 27H522.5ZM415.1 76.6H431.6V64.9L436.7 59.5L448.9 76.6H468.4L447.6 47.9L467.1 27H447.6L431.6 45.1V5.8H415.1ZM330.3 77.8Q336.2 77.8 342.25 75.1Q348.3 72.4 352.4 66.5L339.5 61.7Q338.2 63.3 335.7 64.25Q333.2 65.2 329.8 65.2Q327.8 65.2 326 64.65Q324.2 64.1 322.75 62.95Q321.3 61.8 320.25 60.1Q319.2 58.4 318.6 56.1H355.4Q355.9 49.2 354.25 43.6Q352.6 38 349.15 33.95Q345.7 29.9 340.75 27.7Q335.8 25.5 329.6 25.5Q322.3 25.5 316.15 28.7Q310 31.9 306.3 37.7Q302.6 43.5 302.6 51.4Q302.6 59.8 306.15 65.7Q309.7 71.6 315.95 74.7Q322.2 77.8 330.3 77.8ZM495.4 77.8Q501.3 77.8 507.35 75.1Q513.4 72.4 517.5 66.5L504.6 61.7Q503.3 63.3 500.8 64.25Q498.3 65.2 494.9 65.2Q492.9 65.2 491.1 64.65Q489.3 64.1 487.85 62.95Q486.4 61.8 485.35 60.1Q484.3 58.4 483.7 56.1H520.5Q521 49.2 519.35 43.6Q517.7 38 514.25 33.95Q510.8 29.9 505.85 27.7Q500.9 25.5 494.7 25.5Q487.4 25.5 481.25 28.7Q475.1 31.9 471.4 37.7Q467.7 43.5 467.7 51.4Q467.7 59.8 471.25 65.7Q474.8 71.6 481.05 74.7Q487.3 77.8 495.4 77.8ZM384.2 77.9Q391 77.9 396.55 76Q402.1 74.1 405.4 70.3Q408.7 66.5 408.7 60.8Q408.7 56.6 406.95 53.75Q405.2 50.9 401.4 49.1Q397.6 47.3 391.3 46.2L381.8 44.5Q378.6 44 377.45 43.15Q376.3 42.3 376.3 41Q376.3 39.3 378.1 38.2Q379.9 37.1 383.9 37.1Q387.6 37.1 390 38.4Q392.4 39.7 393.4 42.3L407.2 37.2Q404.2 30.7 397.85 28.1Q391.5 25.5 384.1 25.5Q377.5 25.5 372.2 27.5Q366.9 29.5 363.75 33.15Q360.6 36.8 360.6 41.9Q360.6 45.8 362.65 48.8Q364.7 51.8 368.4 53.7Q372.1 55.6 377.1 56.5L386.1 58.1Q390.3 58.8 391.65 59.8Q393 60.8 393 61.9Q393 64.1 390.3 65.15Q387.6 66.2 384.4 66.2Q380 66.2 376.7 64.6Q373.4 63 372.5 60.1L358.7 65.2Q360.6 69.2 364.2 72.05Q367.8 74.9 372.9 76.4Q378 77.9 384.2 77.9ZM287.7 76.6H297.7V63.3H293.5Q289.8 63.3 288.35 62.25Q286.9 61.2 286.9 57.8V39.5H297.7V27H286.9V14.6H270.4V27H262.2V39.5H270.4V62.3Q270.4 68.3 272.05 71.35Q273.7 74.4 277.5 75.5Q281.3 76.6 287.7 76.6ZM191.8 76.6H208.3V53.3Q208.3 48.3 210.5 45.55Q212.7 42.8 216.5 41.95Q220.3 41.1 225.1 41.9V25.5Q221.4 25.2 217.9 26.15Q214.4 27.1 211.7 29.5Q209 31.9 207.6 36.1L204.9 27H191.8ZM239.5 76.6H256.1V27H230.9V39.4H239.5ZM246.9 19Q250.9 19 253.65 16.25Q256.4 13.5 256.4 9.5Q256.4 5.5 253.65 2.75Q250.9 0 246.9 0Q242.9 0 240.15 2.75Q237.4 5.5 237.4 9.5Q237.4 13.5 240.15 16.25Q242.9 19 246.9 19ZM318.5 46.5Q319.2 43.3 320.9 41.35Q322.6 39.4 325 38.5Q327.4 37.6 330.1 37.6Q332.8 37.6 335.05 38.55Q337.3 39.5 338.7 41.45Q340.1 43.4 340.4 46.5ZM483.6 46.5Q484.3 43.3 486 41.35Q487.7 39.4 490.1 38.5Q492.5 37.6 495.2 37.6Q497.9 37.6 500.15 38.55Q502.4 39.5 503.8 41.45Q505.2 43.4 505.5 46.5Z"/>
     </svg>
-    <div class="meta" aria-label="Report details">
+    <div class="meta">
       <span>scan report</span>
       <span>v{{ report.tool_version }}</span>
       <span>contract {{ report.contract_version }}</span>
@@ -1110,14 +1119,24 @@ footer {
             <td data-th="Finding"><a href="#{{ f.id|lower }}">{{ f.id }}</a></td>
             <td data-th="Route" class="route">{{ f.route }}</td>
             <td data-th="What broke">{{ class_name(f.bug_class) }}</td>
-            <td data-th="Evidence" class="ev"><span class="stamp">{{ icon(f.level) }}<span><span class="stamp-word">{{ word(f.level) }}</span>{% if f.level != 'suspected' %}, {{ f.rate.violations }} of {{ f.rate.bursts }}{% endif %}</span></span></td>
+            <td data-th="Evidence" class="evidence"><span class="stamp">{{ icon(f.level) }}<span><span class="stamp-word">{{ word(f.level) }}</span>{% if f.level != 'suspected' %}, {{ f.rate.violations }} of {{ f.rate.bursts }}{% endif %}</span></span></td>
             <td data-th="Where" class="mono">{% if f.read_site %}{{ f.read_site.file }}:{{ f.read_site.line }}{% if f.write_site %} → {{ f.write_site.line }}{% endif %}{% else %}not recorded{% endif %}</td>
           </tr>
           {%- endfor %}
         </tbody>
       </table>
       {%- else %}
-      <p class="muted">No finding. Every route that changes data gave a result that requests sent one at a time could also give.</p>
+      <p>Nothing to fix. This is what writeskew checked:</p>
+      <ul class="checked">
+        <li><span>{{ report.routes_total }} route{{ '' if report.routes_total == 1 else 's' }} in the API. {{ report.routes_total - report.routes_changing_data }} only read data, so they were not sent at once.</span></li>
+        <li><span>{{ report.routes_changing_data }} change{{ 's' if report.routes_changing_data == 1 else '' }} data.{% if report.targets == 0 %} None of {{ 'it' if report.routes_changing_data == 1 else 'them' }} reads a table and then writes it without protection, so there was nothing to send at once.{% else %} {{ report.targets }} read{{ 's' if report.targets == 1 else '' }}, then write{{ 's' if report.targets == 1 else '' }}, the same table: sent one at a time and all at once, {{ 'it' if report.targets == 1 else 'they' }} gave the same result.{% endif %}</span></li>
+        {%- if report.nondeterministic %}
+        <li><span>{{ report.nondeterministic|length }} gave different results one at a time, so {{ 'it was' if report.nondeterministic|length == 1 else 'they were' }} checked with fixed rules only.</span></li>
+        {%- endif %}
+        {%- if report.skipped %}
+        <li><span>{{ report.skipped|length }} could not be run. The reasons are below.</span></li>
+        {%- endif %}
+      </ul>
       {%- endif %}
     </section>
 
@@ -1140,7 +1159,7 @@ footer {
     <!-- 3. One finding: the case file -->
     <article class="finding" id="{{ prefix }}" aria-labelledby="{{ prefix }}-headline">
       <header class="case-head">
-        <span class="case-id">{{ f.id }}</span>
+        <span class="case-id" id="{{ prefix }}-id">{{ f.id }}</span>
         <span class="case-route">{{ f.route }}</span>
         <span class="case-class"><span class="label">{{ class_name(f.bug_class) }}</span> <span class="muted">{{ class_gloss(f.bug_class) }}</span> <code>{{ f.bug_class }}</code></span>
       </header>
@@ -1154,7 +1173,7 @@ footer {
         </div>
 
         {%- if f.read_site and f.write_site %}
-        <section class="where" aria-labelledby="{{ prefix }}-where">
+        <section class="where" aria-labelledby="{{ prefix }}-id {{ prefix }}-where">
           <div class="where-head">
             <span class="label" id="{{ prefix }}-where">Where the bug is</span>
             <span class="file">{{ f.read_site.file }}</span>
@@ -1162,7 +1181,7 @@ footer {
           </div>
           <ol class="gutter">
             <li>
-              <span class="ln" aria-label="Line {{ f.read_site.line }}"><span>{{ f.read_site.line }}</span></span>
+              <span class="ln"><span class="visually-hidden">Line </span><span>{{ f.read_site.line }}</span></span>
               <div class="body">
                 <div class="what"><strong>Reads the {{ col or 'data' }}</strong><span class="subtle">every buyer runs this first</span></div>
                 <div class="pointer">
@@ -1189,7 +1208,7 @@ footer {
               </div>
             </li>
             <li>
-              <span class="ln" aria-label="Line {{ f.write_site.line }}"><span>{{ f.write_site.line }}</span></span>
+              <span class="ln"><span class="visually-hidden">Line </span><span>{{ f.write_site.line }}</span></span>
               <div class="body">
                 <div class="what"><strong>Saves the {{ ('new ' ~ col) if col else 'change' }}</strong><span class="subtle">{% if f.write_sql %}the {{ f.write_sql.split()[0]|upper }} is sent at commit{% else %}sent at commit{% endif %}</span></div>
                 <div class="pointer">
@@ -1210,7 +1229,7 @@ footer {
         {%- endif %}
 
         {%- if f.differences %}
-        <section class="ledger" aria-labelledby="{{ prefix }}-ledger">
+        <section class="ledger" aria-labelledby="{{ prefix }}-id {{ prefix }}-ledger">
           <div class="ledger-head">
             <span class="label" id="{{ prefix }}-ledger">What changed</span>
             <span class="muted">Same requests, same starting data.</span>
@@ -1315,13 +1334,13 @@ footer {
         {%- endif %}
 
         {%- if f.explanation %}
-        <section class="prose why" aria-labelledby="{{ prefix }}-why">
+        <section class="prose why" aria-labelledby="{{ prefix }}-id {{ prefix }}-why">
           <h3 id="{{ prefix }}-why">Why it happens</h3>
           <p>{{ f.explanation }}</p>
         </section>
         {%- endif %}
 
-        <section class="prose fix" aria-labelledby="{{ prefix }}-fix">
+        <section class="prose fix" aria-labelledby="{{ prefix }}-id {{ prefix }}-fix">
           <h3 id="{{ prefix }}-fix">How to fix it</h3>
           <ol class="fixes">
             {{- fixes(f) }}
@@ -1329,7 +1348,7 @@ footer {
         </section>
 
         {%- if f.test_path %}
-        <section class="test" aria-labelledby="{{ prefix }}-test">
+        <section class="test" aria-labelledby="{{ prefix }}-id {{ prefix }}-test">
           <h3 id="{{ prefix }}-test">The failing test</h3>
           <p class="muted">writeskew wrote a pytest test that fails while the race is there. Run it after your fix: it should pass.</p>
           <div class="cmd">
@@ -1349,7 +1368,13 @@ footer {
         {%- if report.passed %}
         <p class="empty mono">{{ report.passed|join(', ') }}</p>
         {%- else %}
+        {%- if report.findings %}
         <p class="empty">No route passed.{% if report.routes_changing_data == 1 %} The one route that changes data has the finding above.{% endif %}</p>
+        {%- elif report.targets == 0 %}
+        <p class="empty">No route needed a burst, so none is listed here.</p>
+        {%- else %}
+        <p class="empty">No route is listed.</p>
+        {%- endif %}
         {%- endif %}
         <p>{{ report.routes_total - report.routes_changing_data }} of the {{ report.routes_total }} routes only read data, so writeskew did not send them at once.</p>
       </section>
