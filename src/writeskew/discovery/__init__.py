@@ -27,7 +27,7 @@ from .inputs import (
     resolve_fk_value,
 )
 from .openapi import fetch_openapi, routes_from_openapi
-from .targets import find_targets
+from .targets import find_targets, generate_target_reason
 
 
 class SqlDiscovery:
@@ -123,6 +123,7 @@ __all__ = [
     "fetch_openapi",
     "find_targets",
     "generate_sample_value",
+    "generate_target_reason",
     "read_catalog",
     "resolve_fk_value",
     "routes_from_openapi",
