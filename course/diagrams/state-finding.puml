@@ -1,0 +1,43 @@
+@startuml state-finding
+!theme plain
+skinparam backgroundColor #F7F4EE
+skinparam defaultFontName "Atkinson Hyperlegible Next", Helvetica, Arial, sans-serif
+skinparam defaultFontColor #1A1D21
+skinparam ArrowColor #57524A
+skinparam StateBackgroundColor #FDFBF7
+skinparam StateBorderColor #80786B
+skinparam StateFontColor #1A1D21
+skinparam NoteBackgroundColor #FDFBF7
+skinparam NoteBorderColor #80786B
+
+title Figure 5.3b — writeskew Finding Lifecycle & State Transitions (v0.1)
+
+[*] --> TargetDiscovered : discovery.targets()\n[read-then-write SQL pair without\nany of the 10 protection rules]
+
+state "Target Discovered" as TargetDiscovered #F3E3E8
+state "Nondeterministic" as Nondeterministic #EEEAE2
+state "Passed" as Passed #E4EAE4
+state "Suspected" as Suspected #F4E9DC
+state "Reproduced" as Reproduced #F5E5E2
+state "Fix Verified" as FixVerified #E4EAE4
+
+TargetDiscovered --> Nondeterministic : run_target()\n[2 serial baseline runs disagree (FR-14);\nno burst sent; added to ScanReport.nondeterministic]
+
+TargetDiscovered --> Passed : run_target()\n[0 violations across all detection bursts\nin every identity mode; added to ScanReport.passed]
+
+TargetDiscovered --> Suspected : level(rate)\n[rate.violations == 1 (< 2) across bursts;\nexit_code = 0 (never fails build)]
+
+TargetDiscovered --> Reproduced : level(rate)\n[rate.violations >= 2 in detection bursts (ADR-0003);\nshrink(N) + N=20 impact burst + timeline built;\nexit_code = 1 (fails build)]
+
+Suspected --> Reproduced : rescan with boundary override or --bursts\n[rate.violations >= 2 violations observed]
+
+Reproduced --> Reproduced : writeskew verify WS-xxx\n[>= 1 violation in 50 bursts after incomplete fix;\nrate updated, exit_code = 1]
+
+Reproduced --> FixVerified : writeskew verify WS-xxx\n[0 violations in 50 bursts at detection N (FR-25)\nafter developer/agent applies fix; exit_code = 0]
+
+FixVerified --> [*] : ScanReport & HTML report updated\n(level = "fix_verified", rate = "0 of 50 bursts")
+
+Nondeterministic --> [*]
+Passed --> [*]
+
+@enduml
