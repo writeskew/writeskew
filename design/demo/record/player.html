@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>writeskew README recording (stage)</title>
+<!-- The stage for the 30-second README recording (S5-E-01). make.cjs loads it, calls render(t)
+     for every frame and takes a screenshot of #stage. The terminal text is replayed from the real
+     cast files in casts/; the typed command lines are scripted, as vhs types them. The report
+     pictures are screenshots of the real report (stills.cjs). The fonts block is copied in by
+     make.cjs from design/report-mock/index.html. -->
+<style>
+/* FONTS */
+:root {
+  --paper: #F7F4EE; --paper-raised: #FDFBF7; --paper-sunken: #EEEAE2; --rule: #DDD7CC;
+  --rule-strong: #80786B; --ink: #1A1D21; --ink-muted: #57524A; --ink-subtle: #6B655B;
+  --failure: #D93D57; --failure-solid: #B02842; --failure-wash: #F5E5E2;
+  --pass-solid: #08716B; --pass-wash: #E4EAE4; --on-solid: #F7F4EE;
+  --sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #888; }
+#stage { position: relative; width: 800px; height: 450px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+.scene { position: absolute; inset: 0 0 92px 0; display: none; }
+.scene.on { display: block; }
+/* terminal */
+.term { position: absolute; inset: 22px 22px 14px; background: var(--paper-raised); border: 1.5px solid var(--rule-strong); border-radius: 12px; overflow: hidden; }
+.term .bar { height: 30px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 7px; padding: 0 12px; font: 13px/1 var(--mono); color: var(--ink-subtle); }
+.term .bar i { width: 10px; height: 10px; border-radius: 3px; background: var(--rule); }
+.term .bar span { margin-left: 8px; }
+.term pre { margin: 0; padding: 14px 18px; font: 16px/1.5 var(--mono); white-space: pre; color: var(--ink); }
+.term pre b.fail { color: var(--on-solid); background: var(--failure-solid); padding: 0 4px; border-radius: 3px; font-weight: 700; }
+.term pre b.pass { color: var(--on-solid); background: var(--pass-solid); padding: 0 4px; border-radius: 3px; font-weight: 700; }
+.term pre .prompt { color: var(--ink-subtle); }
+.term pre .hl { background: var(--failure-wash); outline: 2px solid var(--failure); outline-offset: 1px; border-radius: 2px; }
+.term pre .ok { background: var(--pass-wash); border-radius: 2px; }
+.cursor { display: inline-block; width: 9px; height: 18px; vertical-align: -3px; background: var(--ink); }
+.clock { position: absolute; right: 18px; top: 7px; font: 700 13px/1 var(--mono); color: var(--ink-muted); }
+/* report and editor */
+.shot { position: absolute; inset: 18px 18px 10px; display: grid; place-items: center; }
+.shot img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+.editor { position: absolute; inset: 22px 22px 14px; background: var(--paper-raised); border: 1.5px solid var(--rule-strong); border-radius: 12px; overflow: hidden; }
+.editor .bar { height: 30px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; padding: 0 14px; font: 700 13px/1 var(--mono); }
+.editor ol { margin: 0; padding: 12px 0; list-style: none; font: 17px/1.75 var(--mono); }
+.editor li { display: grid; grid-template-columns: 52px 1fr; white-space: pre; }
+.editor li span:first-child { text-align: right; padding-right: 16px; color: var(--ink-subtle); }
+.editor li.mark { background: var(--pass-wash); }
+.editor li.mark span:first-child { color: var(--ink); font-weight: 700; }
+/* caption: burned in, large enough for a phone */
+.cap { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; align-items: center; gap: 16px; padding: 0 26px; background: var(--ink); color: var(--paper); }
+.cap svg { flex: none; width: 36px; height: 36px; }
+.cap p { margin: 0; font: 800 29px/1.15 var(--sans); letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="scene" id="s-term"><div class="term"><div class="bar"><i></i><i></i><i></i><span>~/bookshop</span><b class="clock" id="clock"></b></div><pre id="screen"></pre></div></div>
+  <div class="scene" id="s-report"><div class="shot"><img id="report-img" alt=""></div></div>
+  <div class="scene" id="s-editor"><div class="editor"><div class="bar">app/checkout.py</div><ol id="code"></ol></div></div>
+  <div class="cap">
+    <!-- MARK -->
+    <p id="caption"></p>
+  </div>
+</div>
+<script>
+// DATA is injected by make.cjs: { scan, verify, stills, code } (see make.cjs).
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const COLS = 78;
+function ansi(text) {
+  // the CLI only uses bold red (FAIL) and bold green (PASS); keep both as solid chips
+  return esc(text)
+    .replace(/\x1b\[1;31m(.*?)\x1b\[0m/g, '<b class="fail">$1</b>')
+    .replace(/\x1b\[1;32m(.*?)\x1b\[0m/g, '<b class="pass">$1</b>')
+    .replace(/\x1b\[[0-9;]*m/g, "");
+}
+function cut(line) {
+  // long SQL lines are cut to fit, with "…" (the README says so); nothing else changes
+  const plain = line.replace(/\x1b\[[0-9;]*m/g, "");
+  return plain.length > COLS ? line.slice(0, COLS - 1 + (line.length - plain.length)) + "…" : line;
+}
+function output(cast) { return cast.text.replace(/\r/g, "").split("\n").map(cut).join("\n"); }
+function typed(cmd, p) { return cmd.slice(0, Math.round(cmd.length * Math.min(1, Math.max(0, p)))); }
+
+// The 30-second cut. Each scene: [start s, end s, caption]. Waits are sped up and say so.
+const SCENES = () => [
+  { a: 0.0, b: 2.6, cap: "Your tests send one request at a time.", draw: (u) => term(DATA.scan, u / 2.2, null, false) },
+  { a: 2.6, b: 6.6, cap: "writeskew sends them together, in a sandbox.", draw: (u) => term(DATA.scan, 1, u / 4, false) },
+  { a: 6.6, b: 12.4, cap: `1 copy in stock. ${DATA.scan.atOnce} orders.`, draw: () => term(DATA.scan, 1, 1, true) },
+  { a: 12.4, b: 15.0, cap: "Both buyers read stock = 1 before either saved.", draw: () => report(DATA.stills.timeline) },
+  { a: 15.0, b: 17.6, cap: "The report shows the line of code.", draw: () => report(DATA.stills.hover) },
+  { a: 17.6, b: 21.8, cap: "The fix is one line: lock the row.", draw: (u) => editor(u / 3) },
+  { a: 21.8, b: 30.0, cap: "0 of 50 bursts broke it. Fix verified.", draw: (u) => term(DATA.verify, u / 1.6, Math.max(0, (u - 1.8) / 3.4), true) },
+];
+const show = (id) => document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id));
+function term(cast, typing, waiting, done) {
+  show("s-term");
+  const head = `<span class="prompt">$ </span>${esc(typed(cast.typed, typing))}`;
+  const clock = document.getElementById("clock");
+  if (waiting === null || typing < 1) { clock.textContent = ""; document.getElementById("screen").innerHTML = head + '<span class="cursor"></span>'; return; }
+  const finished = done && waiting >= 1;
+  clock.textContent = finished ? `${cast.duration.toFixed(1)} s` : `${(cast.duration * Math.min(1, waiting)).toFixed(1)} s · sped up`;
+  let body = finished ? ansi(output(cast)) : "";
+  if (finished && cast.highlight) body = body.replace(cast.highlight, `<span class="hl">${cast.highlight}</span>`);
+  if (finished && cast.ok) body = body.replace(cast.ok, `<span class="ok">${cast.ok}</span>`);
+  document.getElementById("screen").innerHTML = head + "\n" + (body || '<span class="cursor"></span>');
+}
+function report(src) { show("s-report"); document.getElementById("report-img").src = src; }
+function editor(p) {
+  show("s-editor");
+  const from = DATA.code.before, to = DATA.code.after, n = DATA.code.line;
+  const line = p < 0.25 ? from : (p < 0.75 ? to.slice(0, from.length + Math.round((to.length - from.length) * (p - 0.25) / 0.5)) : to);
+  document.getElementById("code").innerHTML = DATA.code.lines.map((l, i) => {
+    const num = DATA.code.first + i, text = num === n ? line : l;
+    return `<li class="${num === n && p >= 0.25 ? "mark" : ""}"><span>${num}</span><span>${esc(text)}</span></li>`;
+  }).join("");
+}
+function render(t) {
+  const s = SCENES().find((x) => t >= x.a && t < x.b) || SCENES().at(-1);
+  document.getElementById("caption").textContent = s.cap;
+  s.draw(t - s.a);
+}
+window.render = render;
+</script>
+</body>
+</html>

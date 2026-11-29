@@ -316,6 +316,9 @@ def _check(
         text = explanation(finding)
     except ValueError:
         text = ""
+    # S4-A-04: Show target.reason for Suspected findings (or when explanation couldn't be rendered)
+    if (evidence is EvidenceLevel.SUSPECTED and target.reason) or (not text and target.reason):
+        text = target.reason
     if mode_note:
         text = f"{text} {mode_note}".strip()
     if text:

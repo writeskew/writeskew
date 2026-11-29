@@ -1,0 +1,2 @@
+{"version": 2, "width": 100, "height": 28, "timestamp": 1795686412, "title": "writeskew verify WS-001", "env": {"TERM": "xterm-256color"}, "writeskew": {"exit_code": 0, "duration_s": 16.936, "typed": "writeskew verify WS-001"}}
+[16.9054, "o", "PASS WS-001 POST /checkout   Fix verified 0 of 50 bursts\r\n"]
