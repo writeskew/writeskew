@@ -49,3 +49,4 @@ In code: `core/config.py` (`[scan] burst_size = 2`, `bursts = 10`, `impact_size 
 - Rates in reports read "2 of 3 bursts" unless the user sets the number of bursts. Report wording (lanes D and E) must not assume "of 10".
 - The "smallest N" shrink step (FR-19) becomes nearly free.
 - PRD FR-13 ("N = 20, 10 bursts") is replaced by this ADR; see "Changes since v0.1" in [PRD.md](../PRD.md).
+- Generated `pytest` regression tests (`src/writeskew/output/testgen.py`, `src/writeskew/testing.py`) use `n = 2` (the detection `Finding.n`), `attempts = 10` bursts, `settle_ms = 100`, and 3 warm-up bursts of 20 copies once per route per pytest session (`writeskew.pytest_plugin`), failing reliably on the planted twins and passing with 0 violations across 10 attempts on the clean twins (`S4-D-03`).
