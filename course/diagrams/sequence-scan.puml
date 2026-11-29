@@ -1,0 +1,101 @@
+@startuml sequence-scan
+!theme plain
+skinparam backgroundColor #F7F4EE
+skinparam defaultFontName "Atkinson Hyperlegible Next", Helvetica, Arial, sans-serif
+skinparam defaultFontColor #1A1D21
+skinparam ArrowColor #57524A
+skinparam SequenceLifeLineBorderColor #80786B
+skinparam SequenceGroupBackgroundColor #FDFBF7
+skinparam SequenceGroupBorderColor #80786B
+skinparam SequenceDividerBackgroundColor #EEEAE2
+skinparam SequenceDividerBorderColor #80786B
+skinparam NoteBackgroundColor #FDFBF7
+skinparam NoteBorderColor #80786B
+
+title Figure 5.3a — writeskew scan: Transaction Sequence & Alternative Flows (v0.1)
+
+actor "Developer" as Dev #F7F4EE
+participant "CLI\n(cli.py / pipeline.py)" as CLI #E4EAE4
+participant "Sandbox\n(DockerSandbox / Driver)" as Sandbox #F4E9DC
+participant "App & Database\n(FastAPI + SQLHook + PG)" as AppDB #F3E3E8
+participant "Oracle\n(PostgresOracle / evidence.py)" as Oracle #F5E5E2
+participant "Report\n(terminal / HTML / JSON / pytest)" as Report #FDFBF7
+
+Dev -> CLI : writeskew scan . [options]
+activate CLI
+
+CLI -> Sandbox : check_config() & sandbox.up()
+activate Sandbox
+Sandbox -> AppDB : start internal ws_sandbox network\n(no host ports, no egress, DSN guard)
+activate AppDB
+
+alt Alternative Flow 2: doctor reports egress FAIL or guard refuses DSN
+    Sandbox -> AppDB : egress / DSN guard check
+    AppDB --> Sandbox : egress FAIL (outbound packet reached host)
+    Sandbox --> CLI : DoctorStatus.FAIL / UnsafeDatabaseError
+    CLI -> Sandbox : sandbox.down()
+    CLI --> Dev : refuse scan, print diagnostic, exit 2 (SCAN_ERROR)
+else Preflight & sandbox healthy (normal flow)
+    Sandbox -> CLI : write_handoff(sandbox.json)
+    CLI -> Sandbox : exec_in_driver("writeskew _inner")
+
+    == Phase 1: Discovery (Routes, Catalog & Dry Run) ==
+    CLI -> AppDB : GET /openapi.json & pg_catalog introspection
+    AppDB --> CLI : Route list + TableCatalog (PKs, FKs, unique/check)
+    CLI -> Sandbox : sandbox.snapshot() (ws_snap_* baseline)
+    CLI -> AppDB : dry_run() probe per data-changing route (X-Writeskew-Request)
+
+    alt Alternative Flow 1: Route answers HTTP 422 in dry run
+        AppDB --> CLI : HTTP 422 Unprocessable Entity
+        CLI -> CLI : mark route skipped\n(skip_reason = "422 Unprocessable Entity (needs input override)")
+        note right of CLI : Recorded in ScanReport.skipped;\nexcluded from targets
+    else Route succeeds (2xx / 3xx)
+        AppDB --> CLI : HTTP response + SqlEvent JSONL trace
+    end
+
+    CLI -> Sandbox : sandbox.restore() (undo dry-run writes)
+    CLI -> CLI : discovery.targets() evaluates 10 protection rules\n-> unprotected read-then-write Targets
+
+    == Phase 2: Seed, Warm Up, Serial Baseline & Synchronized Bursts ==
+    loop for each Target and configured IdentityMode
+        CLI -> Sandbox : seed(BoundaryPlan) & snapshot()
+        CLI -> Oracle : run_target(copies, detection_policy)
+        activate Oracle
+        Oracle -> AppDB : 3x warm-up bursts (N = 20, discarded)
+        Oracle -> Sandbox : restore()
+        Oracle -> AppDB : 2x one-at-a-time serial runs (FR-14)
+        AppDB --> Oracle : serial NormalizedState x 2
+        loop up to 10 bursts at N = 2 (stop at 2nd violation, ADR-0003)
+            Oracle -> Sandbox : restore()
+            Oracle -> AppDB : synchronized last-byte burst (N = 2)
+            AppDB --> Oracle : burst statuses + DB/stub state
+            Oracle -> Oracle : compare(serial, burst)
+        end
+        Oracle --> CLI : TargetResult (rate, worst_burst, runs)
+        deactivate Oracle
+        CLI -> Sandbox : restore()
+    end
+
+    opt Finding is Reproduced (>= 2 violations)
+        CLI -> Oracle : shrink(N) & IMPACT burst (N = 20)
+        Oracle -> AppDB : 1x serial + 1x synchronized burst (N = 20)
+        AppDB --> Oracle : worst impact state + SQL JSONL traces
+        Oracle -> Oracle : build_timeline() (who read/wrote what, t_ms)
+        Oracle --> CLI : Finding(WS-001, Reproduced, timeline, diffs)
+    end
+
+    == Phase 3: Output & Teardown ==
+    CLI -> Report : assemble ScanReport & write artifacts
+    activate Report
+    Report -> Report : write .writeskew/writeskew-findings.json\n+ writeskew-verify.json + writeskew-report.html\n+ render terminal summary / pytest test
+    Report --> CLI : exit_code (1 if Reproduced else 0)
+    deactivate Report
+
+    CLI -> Sandbox : sandbox.down()
+    deactivate AppDB
+    deactivate Sandbox
+    CLI --> Dev : terminal summary + report path + exit code (0 or 1)
+end
+
+deactivate CLI
+@enduml

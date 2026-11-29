@@ -9,6 +9,7 @@ from typing import Any
 
 from writeskew.core.models import (
     BugClass,
+    CallSite,
     RequestTrace,
     Route,
     SqlEvent,
@@ -271,6 +272,56 @@ def _is_retry_candidate(
     return any("idempotency" in c.lower() for c in where_cols)
 
 
+def generate_target_reason(
+    table: str,
+    likely_class: BugClass,
+    checked_columns: list[str],
+    read_site: CallSite | None,
+    write_site: CallSite | None,
+) -> str:
+    """Generate a one-sentence plain-language reason for a Target (Lane A, S4-A-04).
+
+    Follows Javeria's writing rules (src/writeskew/output/explain/README.md):
+    - Short sentence, one idea (at most 22 words)
+    - Active voice, present tense
+    - Approved terms only (read, write, lock, unique constraint)
+    - Location format: 'at <file>:<line> and writes it at :<line>' (if same file) or full path
+
+    Example:
+      "reads books.stock at app/checkout.py:23 and writes it at :29 with no lock in between"
+    """
+    if checked_columns:
+        if len(checked_columns) == 1:
+            target_what = checked_columns[0]
+        elif len(checked_columns) == 2:
+            target_what = f"{checked_columns[0]} and {checked_columns[1]}"
+        else:
+            target_what = f"{', '.join(checked_columns[:-1])} and {checked_columns[-1]}"
+    else:
+        target_what = table
+
+    if read_site is not None and write_site is not None:
+        read_loc = f"at {read_site.file}:{read_site.line}"
+        if write_site.file == read_site.file:
+            write_loc = f"at :{write_site.line}"
+        else:
+            write_loc = f"at {write_site.file}:{write_site.line}"
+        middle = f" {read_loc} and writes it {write_loc}"
+    elif read_site is not None:
+        middle = f" at {read_site.file}:{read_site.line} and writes it"
+    elif write_site is not None:
+        middle = f" and writes it at {write_site.file}:{write_site.line}"
+    else:
+        middle = " and writes it"
+
+    if likely_class in (BugClass.DUPLICATE_CREATION, BugClass.RETRY_DUPLICATION):
+        protection = "with no unique constraint"
+    else:
+        protection = "with no lock in between"
+
+    return f"reads {target_what}{middle} {protection}"
+
+
 def find_targets(
     traces: list[RequestTrace],
     routes: list[Route],
@@ -369,6 +420,13 @@ def find_targets(
                             )
 
                             seen_targets.add(target_key)
+                            reason = generate_target_reason(
+                                table=table,
+                                likely_class=likely_class,
+                                checked_columns=checked_columns,
+                                read_site=read_ev.call_site,
+                                write_site=write_ev.call_site,
+                            )
                             targets.append(
                                 Target(
                                     route=route,
@@ -380,6 +438,7 @@ def find_targets(
                                     write_site=write_ev.call_site,
                                     checked_columns=checked_columns,
                                     risk=0,
+                                    reason=reason,
                                 )
                             )
 
@@ -424,6 +483,13 @@ def find_targets(
                             checked_columns = [f"{table}.{c}" for c in sorted(where_cols)]
 
                             seen_targets.add(target_key)
+                            reason = generate_target_reason(
+                                table=table,
+                                likely_class=likely_class,
+                                checked_columns=checked_columns,
+                                read_site=read_ev.call_site,
+                                write_site=write_ev.call_site,
+                            )
                             targets.append(
                                 Target(
                                     route=route,
@@ -435,6 +501,7 @@ def find_targets(
                                     write_site=write_ev.call_site,
                                     checked_columns=checked_columns,
                                     risk=0,
+                                    reason=reason,
                                 )
                             )
 
@@ -475,6 +542,13 @@ def find_targets(
                                         if read_ev.tables
                                         else []
                                     )
+                                    reason = generate_target_reason(
+                                        table=target_table,
+                                        likely_class=BugClass.RETRY_DUPLICATION,
+                                        checked_columns=checked_cols,
+                                        read_site=read_ev.call_site,
+                                        write_site=write_ev.call_site,
+                                    )
                                     targets.append(
                                         Target(
                                             route=route,
@@ -486,6 +560,7 @@ def find_targets(
                                             write_site=write_ev.call_site,
                                             checked_columns=checked_cols,
                                             risk=0,
+                                            reason=reason,
                                         )
                                     )
                                     break
