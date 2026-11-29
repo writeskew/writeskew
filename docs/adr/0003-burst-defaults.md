@@ -42,10 +42,16 @@ In code: `core/config.py` (`[scan] burst_size = 2`, `bursts = 10`, `impact_size 
 ## Not confirmed
 - **Machines with 8+ cores at N = 2, 5 and 20.** Rafi's machine has 15 cores, but the sandbox caps the api at 2 CPUs (that cap is the product's own setting, so this is the realistic case). Pawan's 6-core machine has result files for N = 2 and the clean twin only.
 - **A target where N = 2 cannot show the bug.** RaceBench has only the bookshop, whose boundary leaves exactly 1 copy. A limit above 1 that boundary seeding cannot lower (for example, 3 coupons per user) needs N = limit + 1. Revisit when RaceBench gets such an app; until then `--n` covers it.
-- **The warm-up on more than one machine.** Repeat it on the CI runner in Thursday's integration (S1-D-01).
+- **The warm-up on more than one machine.** Confirmed across 3 repeat scans on all 3 public RaceBench apps (`racebench/results/2026-11-21-public.md`, S5-C-01) and on GitHub Actions CI runners (`spike gate (docker)` and `e2e`).
 
 ## Consequences
 - Faster scans: 2 copies per burst, and a buggy route reaches its verdict in a few bursts. A clean route still runs all 10 bursts per identity mode.
 - Rates in reports read "2 of 3 bursts" unless the user sets the number of bursts. Report wording (lanes D and E) must not assume "of 10".
 - The "smallest N" shrink step (FR-19) becomes nearly free.
 - PRD FR-13 ("N = 20, 10 bursts") is replaced by this ADR; see "Changes since v0.1" in [PRD.md](../PRD.md).
+- **Public RaceBench stability & frozen v0.1 defaults (S5-C-01):** Measured with `racebench/measure.py` across 3 repeat scans on `bookshop`, `couponshop`, and `ledger` (`racebench/results/2026-11-21-public.md`):
+  - **Stability:** **100.0%** across 3 repeat runs (`bookshop` 3/3 bugs in 3/3 runs; `couponshop` 2/3 bugs in 3/3 runs; `ledger` 5/6 bugs in 3/3 runs), meeting the `>= 95%` PRD target.
+  - **Recall, false alarms, attribution, speed:** `83.3%` overall recall (`10/12`), **0 false alarms** across all 3 clean twins, **100.0%** code attribution (`10/10`), and **34.4s mean scan duration** (`35.3s` median, `< 120s` target).
+  - **Final frozen defaults (`src/writeskew/core/config.py`):** `burst_size = 2` (`N = 2`), `bursts = 10` (early stop at 2nd violation), `impact_size = 20`, `settle_ms = 100`, 3 warm-up rounds of `20` copies, and `identities = ["same-user", "many-users"]`.
+  - **Frozen SHA for held-out evaluation (`S5-B-01`):** `ef3eb79` (with no held-out tuning applied).
+- Generated `pytest` regression tests (`src/writeskew/output/testgen.py`, `src/writeskew/testing.py`) use `n = 2` (the detection `Finding.n`), `attempts = 10` bursts, `settle_ms = 100`, and 3 warm-up bursts of 20 copies once per route per pytest session (`writeskew.pytest_plugin`), failing reliably on the planted twins and passing with 0 violations across 10 attempts on the clean twins (`S4-D-03`).

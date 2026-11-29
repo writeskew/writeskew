@@ -44,7 +44,34 @@ def _seed_call(finding: Finding) -> str:
 
 
 def _infer_body(finding: Finding) -> dict[str, Any] | None:
+    route_lower = finding.route.lower()
+    metrics = [diff.metric for diff in finding.differences]
+
+    if finding.bug_class == BugClass.LOST_UPDATE:
+        if "points" in route_lower or any(".points." in m for m in metrics):
+            return {"points": 25}
+        if (
+            "deposit" in route_lower
+            or "wallet" in route_lower
+            or any(".balance." in m for m in metrics)
+        ):
+            return {"amount": 50}
+
+    if finding.bug_class == BugClass.DUPLICATE_CREATION:
+        for boundary in finding.boundary:
+            if "email" in boundary.where:
+                return {"email": boundary.where["email"], "name": "writeskew"}
+        if "signup" in route_lower or any(m.startswith("users.") for m in metrics):
+            return {"email": "ws-generated@example.com", "name": "writeskew"}
+
+    if finding.bug_class == BugClass.RETRY_DUPLICATION and (
+        "payment" in route_lower or "stub.payments.calls" in metrics
+    ):
+        return {"amount": 1000, "currency": "usd"}
+
     for boundary in finding.boundary:
+        if "code" in boundary.where:
+            return {"code": boundary.where["code"]}
         if "id" in boundary.where:
             singular = boundary.table[:-1] if boundary.table.endswith("s") else boundary.table
             body: dict[str, Any] = {f"{singular}_id": boundary.where["id"]}
@@ -72,6 +99,12 @@ def _request_tuple(
     if route is not None:
         path = _concrete_path(route)
         headers = dict(route.headers)
+        if finding.bug_class == BugClass.RETRY_DUPLICATION and not any(
+            k.lower() == "idempotency-key" for k in headers
+        ):
+            headers["Idempotency-Key"] = (
+                f"ws-retry-{route.method.lower()}-{route_slug(finding.route)}"
+            )
         if headers:
             return (route.method.upper(), path, route.example_body, headers)
         if route.example_body is not None:
@@ -82,6 +115,9 @@ def _request_tuple(
     method = parts[0].upper() if len(parts) == 2 else "POST"
     path = parts[1] if len(parts) == 2 else finding.route.strip()
     body = _infer_body(finding)
+    if finding.bug_class == BugClass.RETRY_DUPLICATION:
+        headers = {"Idempotency-Key": f"ws-retry-{method.lower()}-{route_slug(finding.route)}"}
+        return (method, path, body, headers)
     return (method, path, body) if body is not None else (method, path)
 
 
