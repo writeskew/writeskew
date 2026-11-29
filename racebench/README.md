@@ -101,3 +101,5 @@ uv run python racebench/apps/ledger/burst_check.py clean
 ## The held-out set
 
 The held-out apps live in a **private** repo (`writeskew/racebench-heldout`), written by Pawan only (S2-B-04, S4-B-03). Tejas and Rafi tune detection, so they must not open it before the S5 measurement (S5-B-01). Rafi is an org owner and can technically see it: don't.
+
+Held-out measurement report (frozen SHA `ef3eb79`, without revealing held-out code): [`results/2026-11-30-heldout.md`](results/2026-11-30-heldout.md) — **75.0%** overall recall (`6/8`: `lost_update` `100.0%`, `retry_duplication` `100.0%`, `limit_overrun` `50.0%`, `duplicate_creation` `50.0%`), **0** false alarms, **100.0%** attribution (`6/6`), **100.0%** stability, **33.2s** mean scan time.
