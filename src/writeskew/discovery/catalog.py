@@ -339,11 +339,20 @@ def _read_catalog_from_connection(conn: psycopg.Connection, schema: str) -> Cata
     return Catalog(tables=tables)
 
 
+_CATALOG_CACHE: dict[tuple[str, str], Catalog] = {}
+
+
+def clear_catalog_cache() -> None:
+    """Clear in-memory catalog cache (S4-A-03)."""
+    _CATALOG_CACHE.clear()
+
+
 def read_catalog(
     target: str | psycopg.Connection | Any,
     *,
     schema: str = "public",
     allowed_hosts: Iterable[str] | frozenset[str] | None = None,
+    use_cache: bool = True,
 ) -> Catalog:
     """Read catalog constraints, indexes, keys, and columns for a given schema.
 
@@ -351,16 +360,42 @@ def read_catalog(
       - An open psycopg.Connection
       - A Sandbox instance providing connect()
       - A DSN string (always validated via guarded_connect against allowed_hosts)
+
+    When use_cache=True, results are cached per connection string/target to avoid
+    re-querying pg_catalog repeatedly during discovery passes (S4-A-03).
     """
+    cache_key: tuple[str, str] | None = None
+    if use_cache:
+        target_id = ""
+        if isinstance(target, str):
+            target_id = target
+        elif hasattr(target, "dsn") and getattr(target, "dsn", None):
+            target_id = str(target.dsn)
+        elif hasattr(target, "_cached_dsn") and getattr(target, "_cached_dsn", None):
+            target_id = str(target._cached_dsn)
+        elif hasattr(target, "base_url") and getattr(target, "base_url", None):
+            target_id = str(target.base_url)
+        elif hasattr(target, "project_name") and getattr(target, "project_name", None):
+            target_id = str(target.project_name)
+
+        if target_id:
+            cache_key = (target_id, schema)
+            if cache_key in _CATALOG_CACHE:
+                return _CATALOG_CACHE[cache_key]
+
+    catalog: Catalog
     if isinstance(target, psycopg.Connection):
-        return _read_catalog_from_connection(target, schema=schema)
-
-    if hasattr(target, "connect") and callable(target.connect):
+        catalog = _read_catalog_from_connection(target, schema=schema)
+    elif hasattr(target, "connect") and callable(target.connect):
         with target.connect() as conn:
-            return _read_catalog_from_connection(conn, schema=schema)
-
-    if isinstance(target, str):
+            catalog = _read_catalog_from_connection(conn, schema=schema)
+    elif isinstance(target, str):
         with guarded_connect(target, allowed_hosts=allowed_hosts or ()) as conn:
-            return _read_catalog_from_connection(conn, schema=schema)
+            catalog = _read_catalog_from_connection(conn, schema=schema)
+    else:
+        raise TypeError(f"Unsupported target for read_catalog: {type(target).__name__}")
 
-    raise TypeError(f"Unsupported target for read_catalog: {type(target).__name__}")
+    if cache_key is not None:
+        _CATALOG_CACHE[cache_key] = catalog
+
+    return catalog

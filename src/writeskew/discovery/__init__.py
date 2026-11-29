@@ -16,6 +16,7 @@ from .catalog import (
     ForeignKey,
     TableCatalog,
     UniqueIndex,
+    clear_catalog_cache,
     read_catalog,
 )
 from .dryrun import dry_run, extract_before_values, skip_reason_for_status
@@ -46,19 +47,23 @@ class SqlDiscovery:
             with contextlib.suppress(Exception):
                 self._catalog = read_catalog(sandbox)
 
-        # Ensure snapshot exists before dry run if sandbox supports it
+        # One snapshot for all dry runs (S4-A-03):
+        # If caller already snapshotted the sandbox (e.g. pipeline.py:133), do not duplicate
+        already_snapshotted = getattr(sandbox, "_snapshot_state", None) is not None or getattr(
+            sandbox, "_has_snapshot", False
+        )
         has_snap = False
-        if hasattr(sandbox, "snapshot"):
+        if not already_snapshotted and hasattr(sandbox, "snapshot"):
             with contextlib.suppress(Exception):
                 sandbox.snapshot()
                 has_snap = True
 
-        traces = dry_run(sandbox, routes)
+        traces = dry_run(sandbox, routes, catalog=self._catalog)
 
         # Two-pass before values extraction from snapshot
         self._before_values = extract_before_values(sandbox, traces, catalog=self._catalog)
 
-        # Restore after reading before-values
+        # Restore after reading before-values ONLY if we took the snapshot ourselves
         if has_snap and hasattr(sandbox, "restore"):
             with contextlib.suppress(Exception):
                 sandbox.restore()
@@ -118,6 +123,7 @@ __all__ = [
     "build_body_from_schema",
     "build_path_params",
     "build_request_body",
+    "clear_catalog_cache",
     "dry_run",
     "extract_before_values",
     "fetch_openapi",

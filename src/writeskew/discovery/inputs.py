@@ -93,10 +93,12 @@ def resolve_fk_value(
     sandbox: Sandbox | Any,
     field_name: str,
     cache: dict[str, int] | None = None,
+    catalog: Any = None,
 ) -> int:
     """Find the smallest existing primary key for a field named <x>_id or <x>Id.
 
-    Queries information_schema over sandbox.connect() through the database guard.
+    Uses catalog if available (S4-A-03 fast-path) or queries information_schema over
+    sandbox.connect() through the database guard.
     If no such table exists or the database cannot be queried, returns 1.
     """
     base = _extract_fk_base(field_name)
@@ -111,6 +113,18 @@ def resolve_fk_value(
             if cand in cache:
                 return cache[cand]
 
+    # Fast-path from catalog metadata (avoids 2 information_schema queries)
+    target_table = None
+    pk_col = "id"
+    if catalog is not None and hasattr(catalog, "table"):
+        for cand in candidates:
+            tbl_meta = catalog.table(cand)
+            if tbl_meta is not None:
+                target_table = tbl_meta.name
+                if tbl_meta.primary_key:
+                    pk_col = tbl_meta.primary_key[0]
+                break
+
     connect_fn = getattr(sandbox, "connect", None)
     if not callable(connect_fn):
         if callable(sandbox):
@@ -123,41 +137,41 @@ def resolve_fk_value(
             cur_ctx = conn.cursor()
             cur = cur_ctx.__enter__() if hasattr(cur_ctx, "__enter__") else cur_ctx
             try:
-                cur.execute(
-                    """
-                    SELECT table_name
-                    FROM information_schema.tables
-                    WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
-                    """
-                )
-                existing_tables = {row[0].lower(): row[0] for row in cur.fetchall()}
+                if target_table is None:
+                    cur.execute(
+                        """
+                        SELECT table_name
+                        FROM information_schema.tables
+                        WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
+                        """
+                    )
+                    existing_tables = {row[0].lower(): row[0] for row in cur.fetchall()}
 
-                target_table = None
-                for cand in candidates:
-                    if cand in existing_tables:
-                        target_table = existing_tables[cand]
-                        break
+                    for cand in candidates:
+                        if cand in existing_tables:
+                            target_table = existing_tables[cand]
+                            break
 
-                if not target_table:
-                    return 1
+                    if not target_table:
+                        return 1
 
-                cur.execute(
-                    """
-                    SELECT kcu.column_name
-                    FROM information_schema.table_constraints tc
-                    JOIN information_schema.key_column_usage kcu
-                        ON tc.constraint_name = kcu.constraint_name
-                        AND tc.table_schema = kcu.table_schema
-                    WHERE tc.constraint_type = 'PRIMARY KEY'
-                        AND tc.table_schema = 'public'
-                        AND tc.table_name = %s
-                    ORDER BY kcu.ordinal_position
-                    LIMIT 1;
-                    """,
-                    (target_table,),
-                )
-                row = cur.fetchone()
-                pk_col = row[0] if row else "id"
+                    cur.execute(
+                        """
+                        SELECT kcu.column_name
+                        FROM information_schema.table_constraints tc
+                        JOIN information_schema.key_column_usage kcu
+                            ON tc.constraint_name = kcu.constraint_name
+                            AND tc.table_schema = kcu.table_schema
+                        WHERE tc.constraint_type = 'PRIMARY KEY'
+                            AND tc.table_schema = 'public'
+                            AND tc.table_name = %s
+                        ORDER BY kcu.ordinal_position
+                        LIMIT 1;
+                        """,
+                        (target_table,),
+                    )
+                    row = cur.fetchone()
+                    pk_col = row[0] if row else "id"
 
                 query = sql.SQL("SELECT min({}) FROM {}").format(
                     sql.Identifier(pk_col),
@@ -198,6 +212,7 @@ def generate_sample_value(
     prop_name: str,
     sandbox: Sandbox | Any = None,
     fk_cache: dict[str, int] | None = None,
+    catalog: Any = None,
 ) -> Any:
     """Generate a sample value adhering to OpenAPI schema constraints and keywords."""
     if not isinstance(prop_schema, dict):
@@ -224,9 +239,13 @@ def generate_sample_value(
 
     # 3. anyOf / oneOf / allOf
     if prop_schema.get("anyOf"):
-        return generate_sample_value(prop_schema["anyOf"][0], prop_name, sandbox, fk_cache)
+        return generate_sample_value(
+            prop_schema["anyOf"][0], prop_name, sandbox, fk_cache, catalog=catalog
+        )
     if prop_schema.get("oneOf"):
-        return generate_sample_value(prop_schema["oneOf"][0], prop_name, sandbox, fk_cache)
+        return generate_sample_value(
+            prop_schema["oneOf"][0], prop_name, sandbox, fk_cache, catalog=catalog
+        )
     if prop_schema.get("allOf"):
         merged: dict[str, Any] = {}
         for sub in prop_schema["allOf"]:
@@ -236,7 +255,7 @@ def generate_sample_value(
                     merged.setdefault("properties", {}).update(sub["properties"])
                 if "required" in sub:
                     merged.setdefault("required", []).extend(sub["required"])
-        return generate_sample_value(merged, prop_name, sandbox, fk_cache)
+        return generate_sample_value(merged, prop_name, sandbox, fk_cache, catalog=catalog)
 
     prop_type = prop_schema.get("type")
 
@@ -244,7 +263,7 @@ def generate_sample_value(
     if (prop_type in {"integer", "number"} or prop_type is None) and _extract_fk_base(
         prop_name
     ) is not None:
-        return resolve_fk_value(sandbox, prop_name, fk_cache)
+        return resolve_fk_value(sandbox, prop_name, fk_cache, catalog=catalog)
 
     # 5. String type & formats
     if prop_type == "string":
@@ -351,6 +370,7 @@ def build_body_from_schema(
     schema: dict[str, Any],
     sandbox: Sandbox | Any = None,
     fk_cache: dict[str, int] | None = None,
+    catalog: Any = None,
 ) -> dict[str, Any]:
     """Construct minimal payload for required fields defined in schema."""
     if not isinstance(schema, dict):
@@ -360,9 +380,9 @@ def build_body_from_schema(
         return dict(schema["example"])
 
     if "anyOf" in schema and schema["anyOf"] and isinstance(schema["anyOf"][0], dict):
-        return build_body_from_schema(schema["anyOf"][0], sandbox, fk_cache)
+        return build_body_from_schema(schema["anyOf"][0], sandbox, fk_cache, catalog=catalog)
     if "oneOf" in schema and schema["oneOf"] and isinstance(schema["oneOf"][0], dict):
-        return build_body_from_schema(schema["oneOf"][0], sandbox, fk_cache)
+        return build_body_from_schema(schema["oneOf"][0], sandbox, fk_cache, catalog=catalog)
 
     if schema.get("allOf"):
         merged_props: dict[str, Any] = {}
@@ -381,7 +401,7 @@ def build_body_from_schema(
         if merged_req:
             merged_schema["required"] = list(dict.fromkeys(merged_req))
         if merged_props:
-            return build_body_from_schema(merged_schema, sandbox, fk_cache)
+            return build_body_from_schema(merged_schema, sandbox, fk_cache, catalog=catalog)
 
     properties = schema.get("properties", {})
     required = schema.get("required", [])
@@ -390,7 +410,9 @@ def build_body_from_schema(
     body: dict[str, Any] = {}
     for field_name in fields:
         prop_schema = properties.get(field_name, {})
-        body[field_name] = generate_sample_value(prop_schema, field_name, sandbox, fk_cache)
+        body[field_name] = generate_sample_value(
+            prop_schema, field_name, sandbox, fk_cache, catalog=catalog
+        )
 
     return body
 
@@ -399,13 +421,14 @@ def build_request_body(
     route: Route,
     sandbox: Sandbox | Any = None,
     fk_cache: dict[str, int] | None = None,
+    catalog: Any = None,
 ) -> dict[str, Any] | None:
     """Build the request body using example_body or required schema fields."""
     if route.example_body is not None:
         return dict(route.example_body)
 
     if route.request_schema:
-        return build_body_from_schema(route.request_schema, sandbox, fk_cache)
+        return build_body_from_schema(route.request_schema, sandbox, fk_cache, catalog=catalog)
 
     return None
 
@@ -414,6 +437,7 @@ def build_path_params(
     route: Route,
     sandbox: Sandbox | Any = None,
     fk_cache: dict[str, int] | None = None,
+    catalog: Any = None,
 ) -> dict[str, Any]:
     """Resolve path parameters for a route using the database FK heuristic."""
     params: dict[str, Any] = {}
@@ -426,18 +450,18 @@ def build_path_params(
         if param in route.path_params:
             val = route.path_params[param]
             if isinstance(val, dict):
-                val = generate_sample_value(val, param, sandbox, fk_cache)
+                val = generate_sample_value(val, param, sandbox, fk_cache, catalog=catalog)
             params[param] = val
             continue
 
         base = _extract_fk_base(param)
         if base:
-            val = resolve_fk_value(sandbox, param, fk_cache)
+            val = resolve_fk_value(sandbox, param, fk_cache, catalog=catalog)
         elif param.lower() in {"id", "pk"}:
             segments = [s for s in path.split(f"{{{param}}}")[0].split("/") if s]
             if segments:
                 preceding = segments[-1]
-                val = resolve_fk_value(sandbox, f"{preceding}_id", fk_cache)
+                val = resolve_fk_value(sandbox, f"{preceding}_id", fk_cache, catalog=catalog)
             else:
                 val = 1
         else:

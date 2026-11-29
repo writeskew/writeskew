@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S4-A-03: Discovery speed budget optimizations: in-memory catalog caching across passes, single snapshot reuse across dry runs, concurrent dry-run execution on independent route groups, single-pass trace file indexing, and fast-path catalog metadata lookup for input generation (src/writeskew/discovery/, tests/discovery/test_speed_budget.py).
 - S4-A-04: Target reason in plain words: Target.reason contract field, generate_target_reason() following Lane E writing rules, and reason display for Suspected findings (src/writeskew/core/models.py, src/writeskew/discovery/targets.py, src/writeskew/pipeline.py, tests/discovery/test_target_reason.py).
 - S4-A-05: Data dictionary defining all data stores, data flows, and core models across DFD Level 0, Level 1, and Level 2 (course/report/05b-data-dictionary.md, tests/discovery/test_data_dictionary.py).
 - S4-E-03: report polish and WCAG 2.1 AA audit on all RaceBench scans: the findings table no longer collapses its evidence cell on wide screens and on paper, a clean scan says "0 races found" with what was checked, region names are unique per finding, long routes and paths wrap, and no `aria-label` sits on a plain element.
