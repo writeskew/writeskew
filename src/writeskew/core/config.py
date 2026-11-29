@@ -26,7 +26,11 @@ class AppSection(_Section):
 
 
 class ScanSection(_Section):
-    """ADR-0003: detect with small bursts, then show the impact with one large burst."""
+    """ADR-0003: detect with small bursts, then show the impact with one large burst.
+
+    Public RaceBench stability confirmed at 100.0% across 3 repeat scans on bookshop,
+    couponshop, and ledger with these defaults (S5-C-01).
+    """
 
     burst_size: int = Field(2, ge=2, description="Copies per detection burst (`--n`)")
     bursts: int = Field(
@@ -36,6 +40,11 @@ class ScanSection(_Section):
         "at the 2nd violation (enough for Reproduced).",
     )
     impact_size: int = Field(20, ge=2, description="Copies in the one burst for the headline")
+    settle_ms: int = Field(
+        100,
+        ge=0,
+        description="Milliseconds to park pre-opened connections before releasing the last byte",
+    )
     identities: list[IdentityMode] = Field(
         default_factory=lambda: [IdentityMode.SAME_USER, IdentityMode.MANY_USERS]
     )

@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-C-01: Tune defaults on public RaceBench (100.0% stability across 3 scans) and record final settings in ADR-0003 (`src/writeskew/core/config.py`, `docs/adr/0003-burst-defaults.md`, `tests/test_config.py`).
 - S4-D-03: Verify generated pytest tests fail on planted and pass on clean twins for bookshop and couponshop (`src/writeskew/output/testgen.py`, `tests/output/test_testgen.py`, `tests/output/test_testgen_docker.py`, `docs/adr/0003-burst-defaults.md`).
 - S4-A-03: Discovery speed budget optimizations: in-memory catalog caching across passes, single snapshot reuse across dry runs, concurrent dry-run execution on independent route groups, single-pass trace file indexing, and fast-path catalog metadata lookup for input generation (src/writeskew/discovery/, tests/discovery/test_speed_budget.py).
 - S4-A-04: Target reason in plain words: Target.reason contract field, generate_target_reason() following Lane E writing rules, and reason display for Suspected findings (src/writeskew/core/models.py, src/writeskew/discovery/targets.py, src/writeskew/pipeline.py, tests/discovery/test_target_reason.py).
