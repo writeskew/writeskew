@@ -138,6 +138,9 @@ class Target(_Model):
         default_factory=list, description="Columns read, then written (e.g. books.stock)"
     )
     risk: int = Field(default=0, description="Higher first. FR-5 ranking (P1, stretch)")
+    reason: str = Field(
+        default="", description="One sentence on why this is a target (FR-4, S4-A-04)"
+    )
 
 
 # --------------------------------------------------------------------------
