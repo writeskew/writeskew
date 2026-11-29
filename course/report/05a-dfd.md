@@ -69,8 +69,8 @@ The Level 1 diagram decomposes `Process 0` into the five sequential and cooperat
   File-based append store mounted into the sandbox container. The in-app SQLAlchemy listener logs structured JSONL events (`SqlEvent`) capturing statement text, bound parameters, execution duration, and caller source code lines (`call_site`).
 - **D2 — Database Snapshot Store (`PostgreSQL ws_snap_<table>`):**
   Fast, zero-copy database table clones maintained within PostgreSQL (`CREATE TABLE ws_snap_x AS TABLE x WITH DATA`). Used to snapshot pre-burst state and instantaneously restore state between test trials without restarting database containers.
-- **D3 — Findings & Report Store (`.writeskew/writeskew-findings.json`, `.writeskew/writeskew-verify.json`):**
-  Persistent storage for verified `ScanReport` and `Finding` payloads, containing serialized finding models, verify states, reproduction statistics, interleaved timelines, and route skip logs conforming to `docs/report.schema.json`.
+- **D3 — Findings & Report Store (`.writeskew/report.json`):**
+  Persistent storage for verified `ScanReport` payloads, containing serialized `Finding` models, reproduction statistics, interleaved timelines, and route skip logs conforming to `docs/report.schema.json`.
 - **D4 — Configuration Store (`writeskew.toml` / CLI Options):**
   In-memory and file-based configuration store capturing user-defined worker counts, burst concurrency sizes ($N$), network timeouts, and target route inclusions/exclusions.
 
