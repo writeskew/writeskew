@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from writeskew.core.models import (
+    Boundary,
     BugClass,
     Difference,
     EvidenceLevel,
@@ -260,3 +261,237 @@ plugin.DockerSandbox = FakeDockerSandbox
     assert "3 of 3 bursts" in proc.stdout
     counts = json.loads(lifecycle_file.read_text(encoding="utf-8"))
     assert counts == {"up": 1, "down": 1, "snapshots": 1, "runs": 4}
+
+
+def _bookshop_and_couponshop_findings() -> tuple[tuple[str, Finding, str, str, str], ...]:
+    return (
+        (
+            "bookshop",
+            WS001.model_copy(update={"n": 2}),
+            "sandbox_db.seed(books=[{'id': 7, 'stock': 1}])",
+            "request = ('POST', '/checkout', {'book_id': 7, 'qty': 1})",
+            "compare=['orders.count', 'orders.qty.sum', 'orders.total_paise.sum']",
+        ),
+        (
+            "bookshop",
+            Finding(
+                id="WS-002",
+                route="POST /signup",
+                bug_class=BugClass.DUPLICATE_CREATION,
+                level=EvidenceLevel.REPRODUCED,
+                rate=Rate(violations=2, bursts=2),
+                n=2,
+                identity=IdentityMode.SAME_USER,
+                boundary=[],
+                serial=NormalizedState(metrics={"users.count": 51, "users.email.dupes": 0}),
+                worst_burst=NormalizedState(metrics={"users.count": 52, "users.email.dupes": 1}),
+                differences=[
+                    Difference(metric="users.count", serial=51, burst=52),
+                    Difference(metric="users.email.dupes", serial=0, burst=1),
+                ],
+                headline="2 requests at once.",
+            ),
+            "sandbox_db.seed()",
+            (
+                "request = ('POST', '/signup', "
+                "{'email': 'ws-generated@example.com', 'name': 'writeskew'})"
+            ),
+            "compare=['users.count', 'users.email.dupes']",
+        ),
+        (
+            "bookshop",
+            Finding(
+                id="WS-003",
+                route="POST /wallet/deposit",
+                bug_class=BugClass.LOST_UPDATE,
+                level=EvidenceLevel.REPRODUCED,
+                rate=Rate(violations=2, bursts=2),
+                n=2,
+                identity=IdentityMode.SAME_USER,
+                boundary=[Boundary(table="wallets", where={"user_id": 1}, set={"balance": 100})],
+                serial=NormalizedState(metrics={"wallets.balance.sum": 200}),
+                worst_burst=NormalizedState(metrics={"wallets.balance.sum": 150}),
+                differences=[Difference(metric="wallets.balance.sum", serial=200, burst=150)],
+                headline="2 deposits at once.",
+            ),
+            "sandbox_db.seed(wallets=[{'user_id': 1, 'balance': 100}])",
+            "request = ('POST', '/wallet/deposit', {'amount': 50})",
+            "compare=['wallets.balance.sum']",
+        ),
+        (
+            "couponshop",
+            Finding(
+                id="WS-001",
+                route="POST /coupons/redeem",
+                bug_class=BugClass.LIMIT_OVERRUN,
+                level=EvidenceLevel.REPRODUCED,
+                rate=Rate(violations=2, bursts=2),
+                n=2,
+                identity=IdentityMode.SAME_USER,
+                boundary=[
+                    Boundary(table="coupons", where={"code": "WS-COUPON-01"}, set={"used": False})
+                ],
+                serial=NormalizedState(metrics={"redemptions.count": 1}),
+                worst_burst=NormalizedState(metrics={"redemptions.count": 2}),
+                differences=[Difference(metric="redemptions.count", serial=1, burst=2)],
+                headline="1 coupon, 2 buyers at once.",
+            ),
+            "sandbox_db.seed(coupons=[{'code': 'WS-COUPON-01', 'used': False}])",
+            "request = ('POST', '/coupons/redeem', {'code': 'WS-COUPON-01'})",
+            "compare=['redemptions.count']",
+        ),
+        (
+            "couponshop",
+            Finding(
+                id="WS-002",
+                route="POST /payments",
+                bug_class=BugClass.RETRY_DUPLICATION,
+                level=EvidenceLevel.REPRODUCED,
+                rate=Rate(violations=2, bursts=2),
+                n=2,
+                identity=IdentityMode.SAME_USER,
+                boundary=[],
+                serial=NormalizedState(metrics={"stub.payments.calls": 1}),
+                worst_burst=NormalizedState(metrics={"stub.payments.calls": 2}),
+                differences=[Difference(metric="stub.payments.calls", serial=1, burst=2)],
+                headline="2 retries at once.",
+            ),
+            "sandbox_db.seed()",
+            (
+                "request = ('POST', '/payments', {'amount': 1000, 'currency': 'usd'}, "
+                "{'Idempotency-Key': 'ws-retry-post-payments'})"
+            ),
+            "compare=['stub.payments.calls']",
+        ),
+        (
+            "couponshop",
+            Finding(
+                id="WS-003",
+                route="POST /points/add",
+                bug_class=BugClass.LOST_UPDATE,
+                level=EvidenceLevel.REPRODUCED,
+                rate=Rate(violations=2, bursts=2),
+                n=2,
+                identity=IdentityMode.SAME_USER,
+                boundary=[Boundary(table="accounts", where={"id": 1}, set={"points": 100})],
+                serial=NormalizedState(metrics={"accounts.points.sum": 150}),
+                worst_burst=NormalizedState(metrics={"accounts.points.sum": 125}),
+                differences=[Difference(metric="accounts.points.sum", serial=150, burst=125)],
+                headline="2 updates at once.",
+            ),
+            "sandbox_db.seed(accounts=[{'id': 1, 'points': 100}])",
+            "request = ('POST', '/points/add', {'points': 25})",
+            "compare=['accounts.points.sum']",
+        ),
+    )
+
+
+def test_infer_request_for_all_bookshop_and_couponshop_planted_bugs() -> None:
+    """Generated tests infer valid seed, request payload, and metrics for all 6 planted bugs."""
+    for (
+        _app,
+        finding,
+        expected_seed,
+        expected_req,
+        expected_compare,
+    ) in _bookshop_and_couponshop_findings():
+        source = render_test(finding, attempts=10, n=2)
+        compile(source, test_path_for(finding), "exec")
+        assert expected_seed in source
+        assert expected_req in source
+        assert expected_compare in source
+        assert "n=2, db=sandbox_db, attempts=10" in source
+
+
+def test_generated_matrix_planted_fails_and_clean_passes_three_runs(tmp_path: Path) -> None:
+    """Verify the 6-bug x 2-twin x 3-run matrix via writeskew.pytest_plugin."""
+    for app_name in ("bookshop", "couponshop"):
+        entries = [row for row in _bookshop_and_couponshop_findings() if row[0] == app_name]
+        app_root = tmp_path / app_name
+        app_dir = app_root / "app"
+        app_dir.mkdir(parents=True)
+        tests_dir = app_root / "tests"
+        tests_dir.mkdir()
+
+        test_paths: list[Path] = []
+        for _app, finding, _seed, _req, _cmp in entries:
+            test_paths.append(write_test(finding, app_root, attempts=10, n=2))
+
+        serial_by_path = {
+            f.route.split()[1]: f.serial.model_dump(mode="json") for _, f, _, _, _ in entries
+        }
+        burst_by_path = {
+            f.route.split()[1]: f.worst_burst.model_dump(mode="json") for _, f, _, _, _ in entries
+        }
+
+        (tests_dir / "conftest.py").write_text(
+            f"""
+import json
+import os
+import subprocess
+from pathlib import Path
+import writeskew.pytest_plugin as plugin
+from writeskew.core.models import NormalizedState
+from writeskew.testing import _DriverRunOutput
+
+SERIAL_BY_PATH = {serial_by_path!r}
+BURST_BY_PATH = {burst_by_path!r}
+
+class FakeMatrixDockerSandbox:
+    def __init__(self, app_dir, config):
+        self.app_dir = Path(app_dir)
+        self.config = config
+        self.out_dir = self.app_dir / ".writeskew"
+        self.trace_dir = self.out_dir / "trace"
+        self.db_dsn = "postgresql://app:app@db:5432/app"
+        self.allowed_hosts = frozenset({{"db"}})
+        self.host_port = ("api", 8000)
+        self.base_url = "http://api:8000"
+
+    def up(self):
+        return None
+
+    def down(self):
+        return None
+
+    def exec_in_driver(self, cmd, check=True):
+        if cmd[-1] == "snapshot":
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        inp = json.loads((self.out_dir / "testing-input.json").read_text())
+        path = inp["path"]
+        twin = os.environ["WRITESKEW_TEST_TWIN"]
+        if inp["action"] == "serial":
+            states = [NormalizedState.model_validate(SERIAL_BY_PATH[path])]
+        else:
+            raw = BURST_BY_PATH[path] if twin == "planted" else SERIAL_BY_PATH[path]
+            states = [NormalizedState.model_validate(raw)] * inp["attempts"]
+        (self.out_dir / "testing-output.json").write_text(
+            _DriverRunOutput(states=states).model_dump_json()
+        )
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+plugin.DockerSandbox = FakeMatrixDockerSandbox
+""",
+            encoding="utf-8",
+        )
+
+        for twin, expected_rc in (("planted", 1), ("clean", 0)):
+            env = {
+                **os.environ,
+                "WRITESKEW_APP_DIR": str(app_dir),
+                "WRITESKEW_TEST_TWIN": twin,
+            }
+            for _run in range(3):
+                proc = subprocess.run(
+                    [sys.executable, "-m", "pytest", *[str(p) for p in test_paths], "-v"],
+                    cwd=app_root,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                assert proc.returncode == expected_rc, proc.stdout + proc.stderr
+                expected_word = "FAILED" if twin == "planted" else "PASSED"
+                for p in test_paths:
+                    assert f"{p.name}::" in proc.stdout
+                    assert expected_word in proc.stdout
