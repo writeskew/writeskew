@@ -8,6 +8,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ### Added
 - S4-A-03: Discovery speed budget optimizations: in-memory catalog caching across passes, single snapshot reuse across dry runs, concurrent dry-run execution on independent route groups, single-pass trace file indexing, and fast-path catalog metadata lookup for input generation (src/writeskew/discovery/, tests/discovery/test_speed_budget.py).
+- S4-A-05: Data dictionary defining all data stores, data flows, and core models across DFD Level 0, Level 1, and Level 2 (course/report/05b-data-dictionary.md, tests/discovery/test_data_dictionary.py).
 - S4-E-03: report polish and WCAG 2.1 AA audit on all RaceBench scans: the findings table no longer collapses its evidence cell on wide screens and on paper, a clean scan says "0 races found" with what was checked, region names are unique per finding, long routes and paths wrap, and no `aria-label` sits on a plain element.
 - S4-B-90: GitHub Action composite action (`action.yml`) running `writeskew scan` with `--changed` support and artifact upload for single-file HTML reports and JSON findings (FR-27) (`action.yml`, `.github/workflows/ci.yml`, `tests/sandbox/test_action_unit.py`).
 - S4-D-02: Added the Claude Code skill (`skills/writeskew/SKILL.md`), updated `docs/agents.md` with Claude Code and Cursor MCP setup snippets, and recorded the 0-intervention bookshop agent loop reaching `fix_verified` (`0 of 50 bursts`) across all 3 bugs (`tests/mcp/test_skill_and_docs.py`).
