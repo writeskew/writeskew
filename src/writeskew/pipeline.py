@@ -119,6 +119,8 @@ def scan_inside(
     *,
     app: AppInfo,
     routes: Sequence[str] = (),
+    changed_lines: dict[str, list[tuple[int, int]]] | None = None,
+    app_dir: Path | None = None,
     on_finding: Callable[[Finding, SeedPlan, list[HttpRequest]], None] | None = None,
 ) -> ScanReport:
     """Every step that needs the running app. The caller starts and stops the sandbox.
@@ -137,6 +139,10 @@ def scan_inside(
     if routes:
         allowed_keys = {r.key for r in selected_routes}
         targets = [t for t in targets if t.route.key in allowed_keys]
+    if changed_lines is not None:
+        from writeskew.discovery.changed import filter_targets_by_changed
+
+        targets = filter_targets_by_changed(targets, traces, changed_lines, app_dir=app_dir)
 
     position = {route.key: i for i, route in enumerate(all_routes)}
     trace_of = {trace.route: trace for trace in traces}

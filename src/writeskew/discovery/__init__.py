@@ -19,6 +19,12 @@ from .catalog import (
     clear_catalog_cache,
     read_catalog,
 )
+from .changed import (
+    changed_line_ranges,
+    filter_targets_by_changed,
+    parse_unified_diff_ranges,
+    resolve_merge_base,
+)
 from .dryrun import dry_run, extract_before_values, skip_reason_for_status
 from .inputs import (
     build_body_from_schema,
@@ -123,15 +129,19 @@ __all__ = [
     "build_body_from_schema",
     "build_path_params",
     "build_request_body",
+    "changed_line_ranges",
     "clear_catalog_cache",
     "dry_run",
     "extract_before_values",
     "fetch_openapi",
+    "filter_targets_by_changed",
     "find_targets",
     "generate_sample_value",
     "generate_target_reason",
+    "parse_unified_diff_ranges",
     "read_catalog",
     "resolve_fk_value",
+    "resolve_merge_base",
     "routes_from_openapi",
     "skip_reason_for_status",
 ]
