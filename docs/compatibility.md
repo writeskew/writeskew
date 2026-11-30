@@ -10,9 +10,9 @@ This document outlines supported technologies, known caveats, and features plann
 
 | Layer | Supported in v0.1 | Status & Notes |
 |---|---|---|
-| **Web Framework** | **FastAPI** (0.100+) | Full support. OpenAPI 3.0 and 3.1 specifications; route mapping; request body generation; nested Pydantic models; path parameter resolution. |
-| **Database** | **PostgreSQL** (14, 15, 16) | Full support. Catalog metadata introspection (`pg_catalog`); table copy snapshots (`ws_snap_*`); check constraints; unique & partial indexes. |
-| **ORM / Query Layer** | **SQLAlchemy** (2.0+) | Full support. Both synchronous (`Session`) and asynchronous (`AsyncSession`) engines. SQL event tracing with statement interception and call site attribution. |
+| **Web Framework** | **FastAPI** (0.100+) | Full support. OpenAPI 3.0 and 3.1 specifications; route mapping; request body generation; nested Pydantic models; UUID/string path parameter resolution from live DB rows. |
+| **Database** | **PostgreSQL** (14, 15, 16) | Full support. Catalog metadata introspection (`pg_catalog`); table copy snapshots (`ws_snap_*`); check constraints; unique & partial indexes; UUID and integer primary keys. |
+| **ORM / Query Layer** | **SQLAlchemy** (2.0+) | Full support. Both synchronous (`Session`) and asynchronous (`AsyncSession`) engines. SQL event tracing (including unhashable ORM models defining `__eq__`), `SELECT`→`UPDATE`/`INSERT`/`DELETE` check-then-write detection, and call site attribution. |
 | **Data Models** | **SQLModel** (0.0.14+) | Full support. Built on SQLAlchemy 2 and Pydantic; schema inheritance (`allOf`) supported. |
 | **Raw SQL** | **SQLAlchemy `text()`** | Full support. Parameterized raw SQL executed through SQLAlchemy connections is traced and classified by kind. |
 | **Migrations** | **Alembic** | Full support. writeskew inspects the live database catalog; it does not require importing Python ORM `Base.metadata`. |
