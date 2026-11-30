@@ -90,33 +90,34 @@
         </div>
         </div>
         <figure class="term" aria-labelledby="term-cap">
-          <div class="term-bar" aria-hidden="true"><span>~/racebench/apps/bookshop/planted · 16 Nov 2026</span><span class="exit">exit 1</span></div>
+          <div class="term-bar" aria-hidden="true"><span>~/racebench/apps/bookshop/planted · 30 Nov 2026</span><span class="exit">exit 1</span></div>
           <pre class="term-out" tabindex="0" aria-label="Terminal output of writeskew scan"><code><span class="p">$</span> writeskew scan racebench/apps/bookshop/planted --bursts 10
 <span class="m">writeskew 0.0.1.dev0   planted   FastAPI, SQLAlchemy 2, PostgreSQL</span>
 <span class="m">Mapped 6 routes. 4 change data. 3 read, then write, the same table.</span>
 
-<span class="fail">FAIL</span> <b>WS-001 POST /checkout        </b>   limit overrun        <b>Reproduced 10 of 10 bursts</b>
-     books.stock = 1, 2 requests at once.
-     One at a time: 1 row in orders. At once: <b>2 rows</b>.
+<span class="fail">FAIL</span> <b>WS-001 POST /checkout</b>         limit overrun   <b>Reproduced 10 of 10 bursts</b>
+     books.stock = 1, 20 requests at once.
+     One at a time: 1 row in orders. At once: <b>3 rows</b>.
      <span class="m">read </span>  app/checkout.py:23   <span class="m">SELECT books.id AS books_id, … FROM books WHERE books.id = …</span>
-     <span class="m">write</span>  app/checkout.py:37   <span class="m">UPDATE books SET stock=%(stock)s::INTEGER WHERE books.id = …</span>
+     <span class="m">write</span>  app/checkout.py:29   <span class="m">UPDATE books SET stock=%(stock)s::INTEGER WHERE books.id = …</span>
 
-<span class="fail">FAIL</span> <b>WS-002 POST /signup          </b>   duplicate creation   <b>Reproduced 10 of 10 bursts</b>
+<span class="fail">FAIL</span> <b>WS-002 POST /signup</b>           duplicate creation   <b>Reproduced 10 of 10 bursts</b>
      20 requests at once.
      One at a time: 51 rows in users. At once: <b>52 rows</b>.
-     <span class="m">read </span>  app/signup.py:21     <span class="m">SELECT id FROM users WHERE email = %(email)s</span>
-     <span class="m">write</span>  app/signup.py:25     <span class="m">INSERT INTO users (name, email) VALUES (%(name)s, %(email)s) …</span>
+     <span class="m">read </span>  app/signup.py:21   <span class="m">SELECT id FROM users WHERE email = %(email)s</span>
+     <span class="m">write</span>  app/signup.py:25   <span class="m">INSERT INTO users (name, email) VALUES (%(name)s, %(email)s) …</span>
 
-<span class="fail">FAIL</span> <b>WS-003 POST /wallet/deposit  </b>   lost update          <b>Reproduced 9 of 10 bursts</b>
+<span class="fail">FAIL</span> <b>WS-003 POST /wallet/deposit</b>   lost update   <b>Reproduced 10 of 10 bursts</b>
      20 requests at once.
-     One at a time: wallets.balance.sum = 5020. At once: <b>5003</b>.
-     <span class="m">read </span>  app/wallet.py:22     <span class="m">SELECT balance FROM wallets WHERE user_id = %(uid)s</span>
-     <span class="m">write</span>  app/wallet.py:27     <span class="m">UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s</span>
+     One at a time: wallets.balance.sum = 5020. At once: <b>5004</b>.
+     <span class="m">read </span>  app/wallet.py:22   <span class="m">SELECT balance FROM wallets WHERE user_id = %(uid)s</span>
+     <span class="m">write</span>  app/wallet.py:27   <span class="m">UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s</span>
 
 0 routes passed. Exit code 1.</code></pre>
-          <!-- source: a real scan of racebench/apps/bookshop/planted, run on 16 Nov 2026 at 16:49 IST with
-               `uv run writeskew scan racebench/apps/bookshop/planted --bursts 10` (Docker Desktop 29.7.2, Apple silicon,
-               10 CPUs). Exit code 1. Only the long SQL lines are cut with "…"; every other character is as printed. -->
+          <!-- source: a real scan of a fresh copy of racebench/apps/bookshop/planted, run on 30 Nov 2026 at 18:25 IST
+               with `uv run writeskew scan <copy>/planted --bursts 10` (Docker 29.9.3, Apple silicon, 10 CPUs), after the
+               S5-C-01 defaults. 18.9 s wall-clock, exit code 1. Only the long SQL lines are cut with "…"; every other
+               character is as printed. The count at once changes from run to run (design/demo/storyboard.md). -->
           <figcaption id="term-cap">A real scan of the bookshop app in our benchmark, which has three races planted in it. Long SQL lines are cut.</figcaption>
           <!-- source: racebench/apps/bookshop/planted and the scan above (WS-001 to WS-003: limit overrun,
                duplicate creation, lost update). -->
@@ -244,11 +245,16 @@
           </ul>
           <!-- source: PRD "Bug classes and evidence", the evidence levels table; the stamps from the report design
                (design/report-mock/, S2-E-01). -->
-          <p class="proof-line">On the bookshop app with three races planted, writeskew reproduced all three, in 10, 10 and 9 of 10 bursts. On its clean twin, where each one is fixed (a row lock, a unique rule, an update in one step), it found nothing.</p>
-          <!-- source: two real scans on 16 Nov 2026 with --bursts 10: planted (16:49 IST) WS-001 10 of 10, WS-002 10 of 10,
-               WS-003 9 of 10, exit 1; clean (16:51 IST) "0 read, then write, the same table", exit 0. The clean twin's
+          <p class="proof-line">On the bookshop app with three races planted, writeskew reproduced all three, each in 10 of 10 bursts. On its clean twin, where each one is fixed (a row lock, a unique rule, an update in one step), it found nothing.</p>
+          <!-- source: two real scans on 30 Nov 2026 with --bursts 10: planted (18:25 IST) WS-001, WS-002 and WS-003 each
+               10 of 10, exit 1; clean (18:27 IST) "0 read, then write, the same table", exit 0. The clean twin's
                fixes, from diff -r of the two app/ folders: SELECT ... FOR UPDATE on the book, a unique index on
                users.email, and UPDATE wallets SET balance = balance + :amount. -->
+          <p class="proof-line">We also measured it on four apps we never tuned on, with the code frozen first: it found 6 of the 8 races planted in them, raised no false alarm on their clean twins, and pointed to the right read and write lines every time. A scan took 33 seconds on average. The two it missed, a limit overrun and a duplicate, are the next fixes.</p>
+          <!-- source: racebench/results/2026-11-30-heldout.md (S5-B-01): held-out set of 4 apps, frozen commit ef3eb79,
+               recall 75.0% (6/8), 0 false alarms on 4 clean twins, attribution 100.0% (6/6), stability 100.0%, mean scan
+               33.2 s; missed: one limit_overrun and one duplicate_creation. The held-out apps are private, so the page
+               names none of them. -->
         </div>
       </div>
     </div>
@@ -312,12 +318,16 @@
       <div class="rail" data-lanes="apart" aria-hidden="true"><svg viewBox="0 0 40 100" preserveAspectRatio="none" focusable="false"><path class="la" d="M10 0V100"/><path class="lb" d="M30 0V100"/></svg></div>
       <div class="body split">
         <div>
-          <p class="kicker"><span class="no">06</span> AI agents <span class="badge">Planned for 0.1</span></p>
-          <!-- source: scrum task S4-D-01 (MCP server), not built yet -->
+          <p class="kicker"><span class="no">06</span> AI agents <span class="badge">In 0.1</span></p>
+          <!-- source: scrum tasks S4-D-01 (MCP server, merged in #182) and S4-D-02 (agent skill and loop, #184) -->
           <h2 id="h-agents">Let your coding agent check its own handlers.</h2>
           <p>Coding agents test one request at a time too. writeskew gives them an MCP server, so an agent can scan the routes it changed, read a finding, fix the code and check the fix, without you in the loop.</p>
           <!-- source: PRD "Problem" (agents check one request at a time); PRD FR-26 (MCP server); PRD "Success metrics",
                agent loop (a goal, not a result: say "can", never "does" until it is measured on RaceBench). -->
+          <p>On our bookshop app, Claude Code got one prompt, "check this app for race conditions and fix what you find". It found all three planted races, fixed them, and proved each fix in 50 bursts, with no help, in 104 seconds.</p>
+          <!-- source: docs/agents.md "Recorded agent loop on the RaceBench bookshop" (24 Nov 2026): 0 human interventions,
+               104.27 s, all 3 bugs fix_verified (0 of 50 bursts). One recorded run on one benchmark app, so the page says
+               what happened there, not what always happens. -->
         </div>
         <table class="tools">
           <caption class="visually-hidden">MCP tools</caption>

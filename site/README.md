@@ -22,9 +22,22 @@ Buyer A (magenta) and buyer B (orange) run down the page margin as one time axis
 
 The lanes are decoration (`aria-hidden`). Every word on the page reads without them, and without JavaScript.
 
-## Checked on 16 November 2026
+## Checked
 
-Lighthouse 13.6.0 on `python -m http.server`: mobile 99 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance, accessibility, best practices, SEO). The hero terminal is a real scan from the same day; its source comment says how it was run. Re-run both before 6 December.
+- **16 November 2026.** Lighthouse 13.6.0 on `python -m http.server`: mobile 99 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance, accessibility, best practices, SEO).
+- **30 November 2026 (S5-E-02).** The hero terminal and the proof line are real scans from that day; their source comments say how they were run. axe-core 4.13 (WCAG 2.1 A and AA, and best practice) at 360 and 1280 px, light and dark: 0 violations, no sideways scroll, no request outside the page. Lighthouse was not run again: it is not installed on the machine used. Run it on the live URL before 6 December.
+
+## Deploy
+
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes this folder to GitHub Pages on every push to `main` that touches `site/`. It uploads the folder as it is (no build), minus the wireframe files and this README.
+
+Before it can run, a repository admin has to:
+
+1. **Allow Pages for the repository.** It is private, and GitHub Pages on a private repository needs a paid plan; on the free plan the repository must be public first. That is a team decision.
+2. **Set Settings, Pages, Source to "GitHub Actions".**
+3. **If a domain is bought:** add `site/CNAME` with the bare domain (for example `writeskew.dev`), point the domain's DNS at GitHub Pages, and tick "Enforce HTTPS".
+
+Until then the URL would be `https://writeskew.github.io/writeskew/`. Every link on the page is relative, so it works under that path and on a domain.
 
 ## The figures
 
