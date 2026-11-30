@@ -7,7 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
-- S5-A-01 (day 1 of 2): Bug hunt on public FastAPI applications (local copies only): evaluated App 1 event ticket reservation service, verified target discovery of check-then-write limit overrun vulnerability and safe row-lock twin, and prepared private disclosure draft (tests/discovery/test_bug_hunt_real_world.py).
+- S5-A-01: Bug hunt on 2 public FastAPI applications (local copies only): evaluated App 1 (event ticket reservation limit overrun) and App 2 (wallet credits lost update & UUID-keyed routes), verified row-lock & conditional-update safety rules, prepared private disclosure drafts, and triaged Lane A tool gaps (#197, #198, #199) (tests/discovery/test_bug_hunt_real_world.py).
 - S5-A-05: Consistency review across requirements, DFDs, sequence diagram, data dictionary, and system architecture (course/report/05e-consistency-review.md, tests/discovery/test_consistency_review.py).
 - S5-E-01 (day 1): the 30-second README recording, `design/demo/readme.gif` (0.17 MB), made from real terminal recordings of a bookshop scan and verify (`design/demo/record/`).
 - S5-B-01: Held-out RaceBench measurement results at frozen commit `ef3eb79` (75.0% overall recall, 0 false alarms, 100.0% attribution, 100.0% stability, 33.2s mean scan time) published in `racebench/results/2026-11-30-heldout.md` and summarized in `README.md` (`racebench/results/2026-11-30-heldout.md`, `README.md`, `racebench/README.md`, `tests/sandbox/test_heldout_results_unit.py`).

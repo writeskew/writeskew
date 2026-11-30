@@ -348,3 +348,219 @@ def test_app1_protected_with_for_update_emits_no_targets() -> None:
 
     targets = find_targets([trace], [reserve_route], catalog)
     assert len(targets) == 0, "Protected row lock must not be flagged as a target"
+
+
+# ---------------------------------------------------------------------------
+# App 2: Billing & Wallet Credits Microservice (Anonymized Public Service)
+# Pattern: FastAPI + SQLAlchemy 2 + PostgreSQL (UUID PKs)
+# Check-then-write race: POST /wallets/{wallet_id}/debit reads wallet balance
+# and writes updated balance without lock or WHERE condition (LOST_UPDATE).
+# Also surfaces UUID path parameter & SELECT->DELETE gaps (#198, #199).
+# ---------------------------------------------------------------------------
+
+APP2_BILLING_OPENAPI_SPEC: dict[str, Any] = {
+    "openapi": "3.1.0",
+    "info": {"title": "Billing Credits Service", "version": "1.2.0"},
+    "paths": {
+        "/api/v1/wallets/{wallet_id}/debit": {
+            "post": {
+                "operationId": "debit_wallet",
+                "summary": "Debit credits from a user wallet",
+                "parameters": [
+                    {
+                        "name": "wallet_id",
+                        "in": "path",
+                        "required": True,
+                        "schema": {"type": "string", "format": "uuid"},
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/DebitRequest"}
+                        }
+                    },
+                    "required": True,
+                },
+                "responses": {"200": {"description": "Debited"}},
+            }
+        },
+        "/api/v1/sessions/{session_id}": {
+            "delete": {
+                "operationId": "revoke_session",
+                "summary": "Revoke active session token",
+                "parameters": [
+                    {
+                        "name": "session_id",
+                        "in": "path",
+                        "required": True,
+                        "schema": {"type": "string", "format": "uuid"},
+                    }
+                ],
+                "responses": {"200": {"description": "Revoked"}},
+            }
+        },
+    },
+    "components": {
+        "schemas": {
+            "DebitRequest": {
+                "type": "object",
+                "properties": {
+                    "amount_cents": {"type": "integer", "minimum": 1, "example": 500},
+                    "reason": {"type": "string", "example": "usage_charge"},
+                },
+                "required": ["amount_cents"],
+            }
+        }
+    },
+}
+
+
+def build_app2_catalog() -> Catalog:
+    """Build relational database catalog for App 2."""
+    return Catalog(
+        tables={
+            "wallets": TableCatalog(
+                name="wallets",
+                columns={
+                    "id": ColumnInfo(name="id", type_name="uuid", nullable=False),
+                    "owner_id": ColumnInfo(name="owner_id", type_name="uuid", nullable=False),
+                    "balance_cents": ColumnInfo(
+                        name="balance_cents", type_name="integer", nullable=False
+                    ),
+                },
+                primary_key=["id"],
+                foreign_keys=[],
+                unique_indexes=[UniqueIndex(name="wallets_pkey", columns=["id"])],
+                check_constraints=[
+                    {"name": "wallets_balance_non_negative", "sqltext": "balance_cents >= 0"}
+                ],
+            ),
+            "sessions": TableCatalog(
+                name="sessions",
+                columns={
+                    "id": ColumnInfo(name="id", type_name="uuid", nullable=False),
+                    "user_id": ColumnInfo(name="user_id", type_name="uuid", nullable=False),
+                },
+                primary_key=["id"],
+                foreign_keys=[],
+                unique_indexes=[UniqueIndex(name="sessions_pkey", columns=["id"])],
+                check_constraints=[],
+            ),
+        }
+    )
+
+
+def test_app2_route_extraction_and_uuid_schemas() -> None:
+    """App 2: Validates route mapping for UUID-keyed debit and session endpoints."""
+    routes = routes_from_openapi(APP2_BILLING_OPENAPI_SPEC)
+    assert len(routes) == 2
+    assert all(r.changes_data for r in routes)
+
+    debit_route = next(r for r in routes if r.path == "/api/v1/wallets/{wallet_id}/debit")
+    params = build_path_params(debit_route)
+    assert "wallet_id" in params and isinstance(params["wallet_id"], str)
+    body = build_request_body(debit_route)
+    assert body is not None and body["amount_cents"] == 500
+
+
+def test_app2_wallet_debit_lost_update_detection() -> None:
+    """App 2: Detects read-then-write balance corruption on POST /wallets/{id}/debit."""
+    routes = routes_from_openapi(APP2_BILLING_OPENAPI_SPEC)
+    debit_route = next(r for r in routes if r.path == "/api/v1/wallets/{wallet_id}/debit")
+    catalog = build_app2_catalog()
+
+    trace = RequestTrace(
+        request_id="app2-probe-01",
+        route=debit_route.key,
+        status_code=200,
+        events=[
+            SqlEvent(
+                ts_ns=1000,
+                pid=202,
+                request_id="app2-probe-01",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.SELECT,
+                statement="SELECT balance_cents FROM wallets WHERE id = %(wallet_id)s",
+                parameters={"wallet_id": "11111111-1111-1111-1111-111111111111"},
+                tables=["wallets"],
+                for_update=False,
+                call_site=CallSite(file="app/api/wallets.py", line=41, function="debit_wallet"),
+            ),
+            SqlEvent(
+                ts_ns=2000,
+                pid=202,
+                request_id="app2-probe-01",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.UPDATE,
+                statement=(
+                    "UPDATE wallets SET balance_cents = %(new_balance)s WHERE id = %(wallet_id)s"
+                ),
+                parameters={
+                    "new_balance": 500,
+                    "wallet_id": "11111111-1111-1111-1111-111111111111",
+                },
+                tables=["wallets"],
+                for_update=False,
+                call_site=CallSite(file="app/api/wallets.py", line=47, function="debit_wallet"),
+            ),
+        ],
+    )
+
+    targets = find_targets([trace], [debit_route], catalog)
+    assert len(targets) == 1
+    t = targets[0]
+    assert t.table == "wallets"
+    assert t.likely_class == BugClass.LOST_UPDATE
+    assert "wallets.balance_cents" in t.checked_columns
+    assert t.read_site is not None and t.read_site.line == 41
+    assert t.write_site is not None and t.write_site.line == 47
+
+
+def test_app2_conditional_atomic_update_protected() -> None:
+    """App 2: Conditional atomic debit (balance >= amount) emits zero false targets."""
+    routes = routes_from_openapi(APP2_BILLING_OPENAPI_SPEC)
+    debit_route = next(r for r in routes if r.path == "/api/v1/wallets/{wallet_id}/debit")
+    catalog = build_app2_catalog()
+
+    trace = RequestTrace(
+        request_id="app2-probe-safe",
+        route=debit_route.key,
+        status_code=200,
+        events=[
+            SqlEvent(
+                ts_ns=1000,
+                pid=202,
+                request_id="app2-probe-safe",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.SELECT,
+                statement="SELECT balance_cents FROM wallets WHERE id = %(wallet_id)s",
+                parameters={"wallet_id": "11111111-1111-1111-1111-111111111111"},
+                tables=["wallets"],
+                for_update=False,
+                call_site=CallSite(file="app/api/wallets.py", line=41, function="debit_wallet"),
+            ),
+            SqlEvent(
+                ts_ns=2000,
+                pid=202,
+                request_id="app2-probe-safe",
+                connection_id=1,
+                txn_seq=1,
+                kind=SqlKind.UPDATE,
+                statement=(
+                    "UPDATE wallets SET balance_cents = balance_cents - %(amt)s "
+                    "WHERE id = %(wallet_id)s AND balance_cents >= %(amt)s"
+                ),
+                parameters={"amt": 500, "wallet_id": "11111111-1111-1111-1111-111111111111"},
+                tables=["wallets"],
+                for_update=False,
+                call_site=CallSite(file="app/api/wallets.py", line=45, function="debit_wallet"),
+            ),
+        ],
+    )
+
+    targets = find_targets([trace], [debit_route], catalog)
+    assert len(targets) == 0, "Atomic conditional update must be protected"
