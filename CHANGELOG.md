@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-E-04: the 6 December demo deck, 8 slides that follow the storyboard, as HTML, PDF and PPTX (`design/demo/slides/`).
 - S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
 - S5-A-05: Consistency review across requirements, DFDs, sequence diagram, data dictionary, and system architecture (course/report/05e-consistency-review.md, tests/discovery/test_consistency_review.py).
 - S5-E-01 (day 1): the 30-second README recording, `design/demo/readme.gif` (0.17 MB), made from real terminal recordings of a bookshop scan and verify (`design/demo/record/`).
