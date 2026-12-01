@@ -5,7 +5,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from writeskew import __version__
-from writeskew.cli import NOT_BUILT, SCAN_ERROR, app
+from writeskew.cli import SCAN_ERROR, app
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 runner = CliRunner()
@@ -17,10 +17,10 @@ def test_version() -> None:
     assert __version__ in result.output
 
 
-def test_stub_commands_name_their_task() -> None:
-    result = runner.invoke(app, ["scan", "--changed"])
-    assert result.exit_code == NOT_BUILT
-    assert "S4-A-90" in result.output
+def test_scan_changed_is_built_and_checks_compose(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["scan", str(tmp_path), "--changed"])
+    assert result.exit_code == SCAN_ERROR
+    assert "docker-compose.yml" in result.output
 
 
 def test_init_on_bookshop_writes_exact_auth_block(tmp_path: Path) -> None:
