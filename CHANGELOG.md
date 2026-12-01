@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-A-02: Fixed discovery hunt bugs: safe weak-identity tracking for unhashable ORM models in the SQL hook (#197), live DB primary/foreign key resolution for UUID path and body parameters (#198), and `SELECT` → `DELETE` check-then-delete TOCTOU target detection (#199), plus updated compatibility notes (`src/writeskew/agent/hook.py`, `src/writeskew/discovery/`, `docs/compatibility.md`, `tests/agent/test_hook_unhashable.py`, `tests/discovery/test_hunt_fixes.py`).
 - S4-D-04: `writeskew init` detects the Compose file, API service, and auth requirements, writing only needed overrides to `writeskew.toml` (`src/writeskew/cli.py`, `tests/test_cli.py`).
 - S5-A-05: Consistency review across requirements, DFDs, sequence diagram, data dictionary, and system architecture (course/report/05e-consistency-review.md, tests/discovery/test_consistency_review.py).
 - S5-E-01 (day 1): the 30-second README recording, `design/demo/readme.gif` (0.17 MB), made from real terminal recordings of a bookshop scan and verify (`design/demo/record/`).

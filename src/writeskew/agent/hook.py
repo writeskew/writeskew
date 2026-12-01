@@ -35,11 +35,63 @@ _current_flushing_session: contextvars.ContextVar[Any | None] = contextvars.Cont
     "writeskew_flushing_session", default=None
 )
 
-# WeakKeyDictionary for attribute set sites: instance -> {attr_name: call_site} (S3-A-03)
-_attr_sites: weakref.WeakKeyDictionary[Any, dict[str, dict[str, Any]]] = weakref.WeakKeyDictionary()
 
-# WeakKeyDictionary for session.add() sites: instance -> call_site (S3-A-03)
-_add_sites: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
+class _WeakIdentityMap:
+    """Weak identity-keyed map safe for unhashable ORM model instances (#197)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._data: dict[int, tuple[weakref.ref[Any] | None, Any]] = {}
+
+    def _evict(self, obj_id: int, dead_ref: weakref.ref[Any]) -> None:
+        with self._lock:
+            entry = self._data.get(obj_id)
+            if entry is not None and entry[0] is dead_ref:
+                del self._data[obj_id]
+
+    def _make_ref(self, obj: Any, obj_id: int) -> weakref.ref[Any] | None:
+        try:
+            return weakref.ref(obj, lambda r: self._evict(obj_id, r))
+        except TypeError:
+            return None
+
+    def get(self, obj: Any, default: Any = None) -> Any:
+        obj_id = id(obj)
+        with self._lock:
+            entry = self._data.get(obj_id)
+            if entry is None:
+                return default
+            ref, val = entry
+            if ref is not None and ref() is not obj:
+                return default
+            return val
+
+    def set(self, obj: Any, value: Any) -> None:
+        obj_id = id(obj)
+        ref = self._make_ref(obj, obj_id)
+        with self._lock:
+            self._data[obj_id] = (ref, value)
+
+    def setdefault_dict(self, obj: Any) -> dict[str, dict[str, Any]]:
+        obj_id = id(obj)
+        with self._lock:
+            entry = self._data.get(obj_id)
+            if entry is not None:
+                ref, val = entry
+                if ref is None or ref() is obj:
+                    return val
+            d: dict[str, dict[str, Any]] = {}
+            self._data[obj_id] = (self._make_ref(obj, obj_id), d)
+            return d
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+
+
+# Identity maps for attribute set sites & session.add() sites (S3-A-03, #197)
+_attr_sites = _WeakIdentityMap()
+_add_sites = _WeakIdentityMap()
 
 # Lock for thread-safe writing to the trace file
 _trace_lock = threading.Lock()
@@ -322,9 +374,7 @@ def _on_attribute_set(target: Any, value: Any, oldvalue: Any, initiator: Any) ->
         if site is not None:
             key = getattr(initiator, "key", None)
             if key is not None:
-                if target not in _attr_sites:
-                    _attr_sites[target] = {}
-                _attr_sites[target][key] = site
+                _attr_sites.setdefault_dict(target)[key] = site
     except Exception:
         pass
 
@@ -336,7 +386,7 @@ def _on_before_attach(session: Any, instance: Any) -> None:
         app_root = Path(app_root_str).resolve() if app_root_str else Path.cwd().resolve()
         site = _find_call_site(app_root)
         if site is not None:
-            _add_sites[instance] = site
+            _add_sites.set(instance, site)
     except Exception:
         pass
 
@@ -393,37 +443,40 @@ def _before_cursor_execute(
 
         flushing_sess = _current_flushing_session.get()
         if flushing_sess is not None:
-            table = tables[0] if tables else ""
-            if kind == "update":
-                matching_objs = [
-                    obj
-                    for obj in getattr(flushing_sess, "dirty", ())
-                    if getattr(getattr(obj, "__table__", None), "name", "").lower() == table.lower()
-                ]
-                target_obj = None
-                if len(matching_objs) == 1:
-                    target_obj = matching_objs[0]
-                elif len(matching_objs) > 1:
-                    param_vals = set()
-                    if hasattr(context, "compiled_parameters") and context.compiled_parameters:
-                        for pdict in context.compiled_parameters:
-                            if isinstance(pdict, dict):
-                                param_vals.update(pdict.values())
-                    for obj in matching_objs:
-                        try:
-                            from sqlalchemy import inspect
-
-                            state = inspect(obj)
-                            if state.identity and any(val in param_vals for val in state.identity):
-                                target_obj = obj
-                                break
-                        except Exception:
-                            pass
-                    if target_obj is None:
+            try:
+                table = tables[0] if tables else ""
+                if kind == "update":
+                    matching_objs = [
+                        obj
+                        for obj in getattr(flushing_sess, "dirty", ())
+                        if getattr(getattr(obj, "__table__", None), "name", "").lower()
+                        == table.lower()
+                    ]
+                    target_obj = None
+                    if len(matching_objs) == 1:
                         target_obj = matching_objs[0]
+                    elif len(matching_objs) > 1:
+                        param_vals = set()
+                        if hasattr(context, "compiled_parameters") and context.compiled_parameters:
+                            for pdict in context.compiled_parameters:
+                                if isinstance(pdict, dict):
+                                    param_vals.update(pdict.values())
+                        for obj in matching_objs:
+                            try:
+                                from sqlalchemy import inspect
 
-                if target_obj is not None:
-                    try:
+                                state = inspect(obj)
+                                if state.identity and any(
+                                    val in param_vals for val in state.identity
+                                ):
+                                    target_obj = obj
+                                    break
+                            except Exception:
+                                pass
+                        if target_obj is None:
+                            target_obj = matching_objs[0]
+
+                    if target_obj is not None:
                         from sqlalchemy import inspect
 
                         state = inspect(target_obj)
@@ -432,20 +485,21 @@ def _before_cursor_execute(
                             if a.history.has_changes() and a.key in obj_sites:
                                 call_site = obj_sites[a.key]
                                 break
-                    except Exception:
-                        pass
 
-            elif kind == "insert":
-                matching_objs = [
-                    obj
-                    for obj in getattr(flushing_sess, "new", ())
-                    if getattr(getattr(obj, "__table__", None), "name", "").lower() == table.lower()
-                ]
-                for obj in matching_objs:
-                    site = _add_sites.get(obj)
-                    if site is not None:
-                        call_site = site
-                        break
+                elif kind == "insert":
+                    matching_objs = [
+                        obj
+                        for obj in getattr(flushing_sess, "new", ())
+                        if getattr(getattr(obj, "__table__", None), "name", "").lower()
+                        == table.lower()
+                    ]
+                    for obj in matching_objs:
+                        site = _add_sites.get(obj)
+                        if site is not None:
+                            call_site = site
+                            break
+            except Exception as err:
+                sys.stderr.write(f"writeskew hook warning (call site): {err}\n")
 
         if call_site is None:
             call_site = _find_call_site(app_root)
