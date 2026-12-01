@@ -1,0 +1,39 @@
+# Publish the landing page (site/) to GitHub Pages from main (task S5-E-02).
+# The site is static HTML with no build step, so this only uploads the folder.
+# One-time setup by a repository admin: Settings, Pages, Source: "GitHub Actions".
+# If a domain is bought, add site/CNAME with the bare domain name; Pages then serves HTTPS for it.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leave out the files the page does not need
+        run: rm -rf site/wireframe site/wireframe.html site/wireframe.md site/fonts.py site/README.md
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
