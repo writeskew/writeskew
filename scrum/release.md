@@ -10,17 +10,17 @@ Everything here uses GitHub Actions OIDC Trusted Publishing (`.github/workflows/
 
 | Check | Requirement | Owner | Status |
 |---|---|---|---|
-| CI green | All `ci.yml` jobs green on `main` | Pawan | [ ] |
-| Held-out results published | `racebench/results/2026-11-30-heldout.md` merged with frozen SHA | Pawan | [ ] |
-| Zero clean false alarms | 0 Reproduced findings on clean RaceBench twins | Pawan | [ ] |
-| Clean install < 5 min | `install check (clean machine)` passes under 300s | Pawan | [ ] |
-| Docs site build | `uv run --group docs mkdocs build --strict` exits 0 | Javeria | [ ] |
-| README final | Final numbers, 30s recording, install steps merged | Rafi / Javeria | [ ] |
-| Landing page live | Site deployed from `main` | Javeria | [ ] |
-| No release blockers | Open v0.1 blockers closed or deferred to v0.2 | Rafi | [ ] |
-| Tag protection active | Only `Mustaqeem-Rafi` and `Pawanrudupa` can push `v*` tags (`scrum/github-setup.md` §4.1) | Rafi / Pawan | [ ] |
+| CI green | All `ci.yml` jobs green on `main` (`ea62351`, run `46716090983`: 7/7 jobs `success`) | Pawan | [x] |
+| Held-out results published | `racebench/results/2026-11-30-heldout.md` merged with frozen SHA `ef3eb79` | Pawan | [x] |
+| Zero clean false alarms | 0 Reproduced findings on 4 held-out and 3 public clean RaceBench twins | Pawan | [x] |
+| Clean install < 5 min | `install check (clean machine)` passes under 300s (`success` in `46716090983`) | Pawan | [x] |
+| Docs site build | `uv run --group docs mkdocs build --strict` exits 0 (`success` in `46716090983`) | Javeria | [x] |
+| README final | Final numbers, 30s recording, install steps merged (pending README indentation fix PR `#223`) | Rafi / Javeria | [ ] |
+| Landing page live | Site deployed from `main` (blocked: `writeskew/writeskew` is private; `gh api repos/writeskew/writeskew/pages` returns `404` until repo is public and Pages Source is set to GitHub Actions) | Javeria | [ ] |
+| No release blockers | Open v0.1 blockers closed or deferred to v0.2 (`#200`–`#204` to move to a `v0.2` milestone; Sprint 5 tasks `#81`, `#85`, `#87`, `#89`, `#152` remaining) | Rafi | [ ] |
+| Tag protection active | Only `Mustaqeem-Rafi` and `Pawanrudupa` can push `v*` tags (`scrum/github-setup.md` §4.1; blocked: `rulesets` API returns HTTP `403` while repo is private on free plan) | Rafi / Pawan | [ ] |
 
-**Decision:** _pending (go / no-go)_
+**Decision:** **NO-GO** as of 2026-12-02 (conditional — ready to flip to **GO** at Thursday 3 December 18:00 IST code freeze once: (1) README indentation fix PR `#223` merges, (2) `writeskew/writeskew` is made public so GitHub Pages and `v*` tag protection rulesets enable, (3) open triage issues `#200`–`#204` are moved to a `v0.2` milestone, and (4) Thursday's clean-machine demo integration run passes).
 
 ---
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "writeskew"
-version = "0.0.1.dev0"
+version = "0.1.0"
 description = "Find data-corruption bugs that only appear when requests arrive at the same moment, and prove them against the real database."
 readme = "README.md"
 license = "Apache-2.0"
@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "The writeskew authors" }]
 keywords = ["race-condition", "concurrency", "fastapi", "sqlalchemy", "postgresql", "testing", "mcp"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Framework :: FastAPI",
   "Intended Audience :: Developers",
