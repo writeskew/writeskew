@@ -6,7 +6,10 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ## Unreleased
 
+## [0.1.0] — 2026-12-04
+
 ### Added
+- S5-D-03: Prepared v0.1.0 release freeze (`pyproject.toml`, `src/writeskew/__init__.py`, `CHANGELOG.md`, `scrum/release.md` Go/No-Go checklist).
 - S5-E-02: the landing page with a fresh real scan, the held-out RaceBench results and the measured agent loop, and a GitHub Pages workflow that publishes `site/` from `main` (`site/index.html`, `site/README.md`, `.github/workflows/pages.yml`).
 - S5-E-04: the 6 December demo deck, 8 slides that follow the storyboard, as HTML, PDF and PPTX (`design/demo/slides/`).
 - S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
@@ -14,7 +17,6 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 - S3-A-90: Ranked race targets by risk (`FR-5`) from column names (`balance`, `amount`, `price`, `stock`, `quota`, `seats`, `used`, `count`), numeric types, unique-intent columns without constraints, and third-party stub calls, and wired `--max-targets` in `writeskew scan` (`src/writeskew/discovery/targets.py`, `src/writeskew/pipeline.py`, `src/writeskew/cli.py`, `tests/discovery/test_risk_ranking.py`, `tests/test_cli_scan.py`).
 - S5-E-03: launch images for X, LinkedIn, Reddit, dev.to and community groups, and an A3 poster with a QR code to the site, all led by the real report timeline (`design/launch/`).
 - S4-A-90: Implemented `writeskew scan --changed` (FR-6) filtering targets via git diff merge-base line ranges, AST enclosing handler resolution, and dry-run SQL call sites (`src/writeskew/discovery/changed.py`, `src/writeskew/cli.py`, `src/writeskew/pipeline.py`, `tests/discovery/test_changed.py`, `tests/test_cli_scan.py`).
-- S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
 - S5-A-03: Documented v0.1 limitations ("what writeskew can't see yet") covering queues/background jobs, multi-DB setups, raw drivers without SQLAlchemy, stored procedures, `SERIALIZABLE` apps, and timing-based tests (`docs/limitations.md`, `mkdocs.yml`).
 - S5-B-03: Production PyPI release routing in `.github/workflows/release.yml` for non-`rc` `v*` tags (with `rc` tags staying on TestPyPI), SHA-256 checksums (`SHA256SUMS.txt`) and attestation verification notes in GitHub Release bodies, tag protection rules (`refs/tags/v*` restricted to Rafi and Pawan) in `scrum/github-setup.md`, and the release runbook + Go/No-Go checklist in `scrum/release.md` (`.github/workflows/release.yml`, `scrum/github-setup.md`, `scrum/release.md`, `tests/sandbox/test_release_workflow.py`).
 - S5-A-01: Bug hunt on 2 public FastAPI applications (local copies only): evaluated App 1 (event ticket reservation limit overrun) and App 2 (wallet credits lost update & UUID-keyed routes), verified row-lock & conditional-update safety rules, prepared private disclosure drafts, and triaged Lane A tool gaps (#197, #198, #199) (tests/discovery/test_bug_hunt_real_world.py).
