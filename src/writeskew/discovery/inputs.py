@@ -89,33 +89,63 @@ def _extract_fk_base(field_name: str) -> str | None:
     return base if base else None
 
 
-def resolve_fk_value(
+_UUID_LIKE_TYPES = frozenset({"uuid", "character varying", "varchar", "text", "char"})
+_SKIP_PATH_SEGMENTS = frozenset({"api", "v1", "v2", "v3", "public", "rest"})
+
+
+def _candidate_tables_for(field_name: str, path_segments: tuple[str, ...] = ()) -> list[str]:
+    """Build ordered candidate table names from an FK/PK field or preceding URL segments."""
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def _add_base(base: str) -> None:
+        bl = base.lower()
+        for cand in (f"{bl}s", f"{bl}es", bl):
+            if cand not in seen:
+                seen.add(cand)
+                candidates.append(cand)
+
+    base = _extract_fk_base(field_name)
+    if base:
+        _add_base(base)
+
+    for seg in reversed(path_segments):
+        seg_clean = seg.strip().lower()
+        if not seg_clean or seg_clean.startswith("{") or seg_clean in _SKIP_PATH_SEGMENTS:
+            continue
+        _add_base(seg_clean)
+        if seg_clean.endswith("s") and seg_clean not in seen:
+            seen.add(seg_clean)
+            candidates.append(seg_clean)
+
+    return candidates
+
+
+def resolve_existing_pk(
     sandbox: Sandbox | Any,
     field_name: str,
-    cache: dict[str, int] | None = None,
+    cache: dict[str, int | str] | None = None,
     catalog: Any = None,
-) -> int:
-    """Find the smallest existing primary key for a field named <x>_id or <x>Id.
+    path_segments: tuple[str, ...] = (),
+) -> int | str | None:
+    """Find an existing primary key (int or UUID/str) for a field or path resource (#198).
 
     Uses catalog if available (S4-A-03 fast-path) or queries information_schema over
     sandbox.connect() through the database guard.
-    If no such table exists or the database cannot be queried, returns 1.
+    Returns None if no matching table or row exists.
     """
-    base = _extract_fk_base(field_name)
-    if not base:
-        return 1
-
-    base_lower = base.lower()
-    candidates = [f"{base_lower}s", f"{base_lower}es", base_lower]
+    candidates = _candidate_tables_for(field_name, path_segments)
+    if not candidates:
+        return None
 
     if cache is not None:
         for cand in candidates:
             if cand in cache:
                 return cache[cand]
 
-    # Fast-path from catalog metadata (avoids 2 information_schema queries)
     target_table = None
     pk_col = "id"
+    pk_is_text_or_uuid = False
     if catalog is not None and hasattr(catalog, "table"):
         for cand in candidates:
             tbl_meta = catalog.table(cand)
@@ -123,6 +153,20 @@ def resolve_fk_value(
                 target_table = tbl_meta.name
                 if tbl_meta.primary_key:
                     pk_col = tbl_meta.primary_key[0]
+                cols = getattr(tbl_meta, "columns", None)
+                col_info = (
+                    cols.get(pk_col)
+                    if isinstance(cols, dict)
+                    else next(
+                        (c for c in (cols or []) if getattr(c, "name", "") == pk_col),
+                        None,
+                    )
+                )
+                if (
+                    col_info is not None
+                    and getattr(col_info, "type_name", "").lower() in _UUID_LIKE_TYPES
+                ):
+                    pk_is_text_or_uuid = True
                 break
 
     connect_fn = getattr(sandbox, "connect", None)
@@ -130,7 +174,7 @@ def resolve_fk_value(
         if callable(sandbox):
             connect_fn = sandbox
         else:
-            return 1
+            return None
 
     try:
         with connect_fn() as conn:
@@ -153,7 +197,7 @@ def resolve_fk_value(
                             break
 
                     if not target_table:
-                        return 1
+                        return None
 
                     cur.execute(
                         """
@@ -173,14 +217,30 @@ def resolve_fk_value(
                     row = cur.fetchone()
                     pk_col = row[0] if row else "id"
 
-                query = sql.SQL("SELECT min({}) FROM {}").format(
-                    sql.Identifier(pk_col),
-                    sql.Identifier(target_table),
-                )
-                cur.execute(query)
-                res = cur.fetchone()
+                res = None
+                if not pk_is_text_or_uuid:
+                    try:
+                        query = sql.SQL("SELECT min({}) FROM {}").format(
+                            sql.Identifier(pk_col),
+                            sql.Identifier(target_table),
+                        )
+                        cur.execute(query)
+                        res = cur.fetchone()
+                    except Exception:
+                        res = None
+                if res is None:
+                    query = sql.SQL("SELECT {} FROM {} LIMIT 1").format(
+                        sql.Identifier(pk_col),
+                        sql.Identifier(target_table),
+                    )
+                    cur.execute(query)
+                    res = cur.fetchone()
+
                 if res and res[0] is not None:
-                    val = int(res[0])
+                    raw = res[0]
+                    val: int | str = (
+                        int(raw) if isinstance(raw, int) and not isinstance(raw, bool) else str(raw)
+                    )
                     if cache is not None:
                         cache[target_table.lower()] = val
                     return val
@@ -192,7 +252,23 @@ def resolve_fk_value(
     except Exception:
         pass
 
-    return 1
+    return None
+
+
+def resolve_fk_value(
+    sandbox: Sandbox | Any,
+    field_name: str,
+    cache: dict[str, int | str] | None = None,
+    catalog: Any = None,
+) -> int | str:
+    """Find the smallest existing primary key for a field named <x>_id or <x>Id.
+
+    Uses catalog if available (S4-A-03 fast-path) or queries information_schema over
+    sandbox.connect() through the database guard.
+    If no such table or row exists, returns 1.
+    """
+    found = resolve_existing_pk(sandbox, field_name, cache=cache, catalog=catalog)
+    return found if found is not None else 1
 
 
 def _generate_for_pattern(pattern: str) -> str | None:
@@ -271,6 +347,10 @@ def generate_sample_value(
         if fmt == "email":
             return _EMAIL_DEFAULT
         if fmt == "uuid":
+            if sandbox is not None and _extract_fk_base(prop_name) is not None:
+                found = resolve_existing_pk(sandbox, prop_name, fk_cache, catalog=catalog)
+                if found is not None:
+                    return str(found)
             return _UUID_DEFAULT
         if fmt == "date-time":
             return _DATETIME_DEFAULT
@@ -352,12 +432,12 @@ def generate_sample_value(
     if prop_type == "array":
         items = prop_schema.get("items", {})
         min_items = prop_schema.get("minItems", 1)
-        item = generate_sample_value(items, f"{prop_name}_item", sandbox, fk_cache)
+        item = generate_sample_value(items, f"{prop_name}_item", sandbox, fk_cache, catalog=catalog)
         return [item] * max(1, min_items)
 
     # 9. Object
     if prop_type == "object":
-        return build_body_from_schema(prop_schema, sandbox, fk_cache)
+        return build_body_from_schema(prop_schema, sandbox, fk_cache, catalog=catalog)
 
     # 10. Null / None
     if prop_type == "null":
@@ -436,10 +516,10 @@ def build_request_body(
 def build_path_params(
     route: Route,
     sandbox: Sandbox | Any = None,
-    fk_cache: dict[str, int] | None = None,
+    fk_cache: dict[str, int | str] | None = None,
     catalog: Any = None,
 ) -> dict[str, Any]:
-    """Resolve path parameters for a route using the database FK heuristic."""
+    """Resolve path parameters for a route using DB primary-key / FK lookup (#198)."""
     params: dict[str, Any] = {}
     path = route.path
     if "{" not in path:
@@ -447,26 +527,28 @@ def build_path_params(
 
     raw_params = re.findall(r"\{([^}]+)\}", path)
     for param in raw_params:
+        segments = tuple(s for s in path.split(f"{{{param}}}")[0].split("/") if s)
         if param in route.path_params:
             val = route.path_params[param]
             if isinstance(val, dict):
-                val = generate_sample_value(val, param, sandbox, fk_cache, catalog=catalog)
+                found = (
+                    resolve_existing_pk(
+                        sandbox, param, fk_cache, catalog=catalog, path_segments=segments
+                    )
+                    if sandbox is not None
+                    else None
+                )
+                if found is not None:
+                    val = str(found) if val.get("type") == "string" else found
+                else:
+                    val = generate_sample_value(val, param, sandbox, fk_cache, catalog=catalog)
             params[param] = val
             continue
 
-        base = _extract_fk_base(param)
-        if base:
-            val = resolve_fk_value(sandbox, param, fk_cache, catalog=catalog)
-        elif param.lower() in {"id", "pk"}:
-            segments = [s for s in path.split(f"{{{param}}}")[0].split("/") if s]
-            if segments:
-                preceding = segments[-1]
-                val = resolve_fk_value(sandbox, f"{preceding}_id", fk_cache, catalog=catalog)
-            else:
-                val = 1
-        else:
-            val = 1
-        params[param] = val
+        found = resolve_existing_pk(
+            sandbox, param, fk_cache, catalog=catalog, path_segments=segments
+        )
+        params[param] = found if found is not None else 1
 
     return params
 
@@ -476,5 +558,6 @@ __all__ = [
     "build_path_params",
     "build_request_body",
     "generate_sample_value",
+    "resolve_existing_pk",
     "resolve_fk_value",
 ]
