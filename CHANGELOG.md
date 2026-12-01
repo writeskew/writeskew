@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-D-02: Bug hunt on 2 anonymized public FastAPI app patterns (promo redemption limit overrun and invoice billing retry duplication / org member duplicate creation), verifying discovery and Lane D terminal, HTML, JSON, and pytest output pipelines (`tests/output/test_bug_hunt_output.py`).
 - S5-E-02: the landing page with a fresh real scan, the held-out RaceBench results and the measured agent loop, and a GitHub Pages workflow that publishes `site/` from `main` (`site/index.html`, `site/README.md`, `.github/workflows/pages.yml`).
 - S5-E-04: the 6 December demo deck, 8 slides that follow the storyboard, as HTML, PDF and PPTX (`design/demo/slides/`).
 - S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
