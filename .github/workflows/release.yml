@@ -46,16 +46,53 @@ jobs:
           if [[ "$TAG" =~ ^v[0-9] ]]; then
             VERSION="${TAG#v}"
             echo "Setting package version to $VERSION from tag $TAG"
-            python3 -c "import re, pathlib; p = pathlib.Path('pyproject.toml'); p.write_text(re.sub(r'(?m)^version\s*=\s*\".*\"', f'version = \"$VERSION\"', p.read_text(encoding='utf-8')), encoding='utf-8')"
+            python3 -c '
+          import pathlib, re, sys
+          ver = sys.argv[1]
+          pyproject = pathlib.Path("pyproject.toml")
+          pyproject.write_text(
+              re.sub(r"(?m)^version\s*=\s*\".*\"", f"version = \"{ver}\"", pyproject.read_text(encoding="utf-8"), count=1),
+              encoding="utf-8",
+          )
+          init_py = pathlib.Path("src/writeskew/__init__.py")
+          init_py.write_text(
+              re.sub(r"(?m)^__version__\s*=\s*\".*\"", f"__version__ = \"{ver}\"", init_py.read_text(encoding="utf-8"), count=1),
+              encoding="utf-8",
+          )
+          ' "$VERSION"
           fi
 
       - name: build sdist and wheel
         run: uv build
 
       - name: generate build provenance attestation
+        id: attest
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: "dist/*"
+
+      - name: generate checksums and release notes
+        run: |
+          mkdir -p release-meta
+          (cd dist && sha256sum *) > release-meta/SHA256SUMS.txt
+          {
+            echo "### Artifact Checksums (SHA-256)"
+            echo ""
+            echo '```text'
+            cat release-meta/SHA256SUMS.txt
+            echo '```'
+            echo ""
+            if [ -n "${{ steps.attest.outputs.attestation-url }}" ]; then
+              echo "Build provenance attestation: ${{ steps.attest.outputs.attestation-url }}"
+              echo ""
+            fi
+            echo "Verify locally with GitHub CLI:"
+            echo '```bash'
+            echo "gh attestation verify dist/*.whl --owner writeskew"
+            echo '```'
+            echo ""
+          } > release-meta/release-body.md
+          cat release-meta/release-body.md
 
       - name: upload dist artifacts
         uses: actions/upload-artifact@v4
@@ -64,10 +101,19 @@ jobs:
           path: dist/
           retention-days: 7
 
+      - name: upload release metadata artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-meta
+          path: release-meta/
+          retention-days: 7
+
   publish-testpypi:
     name: publish to testpypi
     needs: build
-    if: ${{ github.event.inputs.target != 'pypi' }}
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'testpypi') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, 'rc'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -82,6 +128,11 @@ jobs:
           name: dist
           path: dist/
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-meta
+          path: release-meta/
+
       - name: publish to testpypi with trusted publishing
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
@@ -92,14 +143,19 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*
+            release-meta/SHA256SUMS.txt
+          body_path: release-meta/release-body.md
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'dev') || contains(github.ref_name, 'a') || contains(github.ref_name, 'b') }}
+          prerelease: true
 
   publish-pypi:
     name: publish to pypi (production)
     needs: build
-    if: ${{ github.event.inputs.target == 'pypi' }}
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'pypi') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, 'rc'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -114,6 +170,11 @@ jobs:
           name: dist
           path: dist/
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-meta
+          path: release-meta/
+
       - name: publish to pypi with trusted publishing
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
@@ -123,6 +184,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*
+            release-meta/SHA256SUMS.txt
+          body_path: release-meta/release-body.md
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'dev') || contains(github.ref_name, 'a') || contains(github.ref_name, 'b') }}
+          prerelease: false
