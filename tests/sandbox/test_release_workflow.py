@@ -1,4 +1,4 @@
-"""Unit tests for clean-machine install check and release workflow (S4-B-04)."""
+"""Unit tests for clean-machine install check and release workflow (S4-B-04, S5-B-03)."""
 
 from pathlib import Path
 
@@ -79,13 +79,22 @@ def test_release_workflow_structure() -> None:
     build_steps = build_job.get("steps", [])
     build_step_uses = [s.get("uses", "") for s in build_steps if "uses" in s]
     build_step_runs = [s.get("run", "") for s in build_steps if "run" in s]
+    combined_build_runs = "\n".join(build_step_runs)
     assert any("uv build" in r for r in build_step_runs)
     assert any("actions/attest-build-provenance" in u for u in build_step_uses)
+    assert "src/writeskew/__init__.py" in combined_build_runs
+    assert "sha256sum" in combined_build_runs
+    assert "SHA256SUMS.txt" in combined_build_runs
+    assert "gh attestation verify" in combined_build_runs
 
-    # TestPyPI publish job
+    # TestPyPI publish job (rc tags + manual testpypi dispatch)
     testpypi_job = jobs["publish-testpypi"]
     assert testpypi_job.get("needs") == "build"
     assert testpypi_job.get("environment", {}).get("name") == "testpypi"
+    testpypi_if = testpypi_job.get("if", "")
+    assert "contains(github.ref_name, 'rc')" in testpypi_if
+    assert "!contains(github.ref_name, 'rc')" not in testpypi_if
+    assert "github.event.inputs.target == 'testpypi'" in testpypi_if
     testpypi_perms = testpypi_job.get("permissions", {})
     assert testpypi_perms.get("id-token") == "write"
 
@@ -100,10 +109,20 @@ def test_release_workflow_structure() -> None:
     )
     assert testpypi_publish_step.get("with", {}).get("attestations") is True
 
-    # PyPI production publish job
+    testpypi_gh_rel = next(
+        (s for s in testpypi_steps if "softprops/action-gh-release" in s.get("uses", "")), None
+    )
+    assert testpypi_gh_rel is not None
+    assert testpypi_gh_rel.get("with", {}).get("body_path") == "release-meta/release-body.md"
+    assert testpypi_gh_rel.get("with", {}).get("generate_release_notes") is True
+
+    # PyPI production publish job (non-rc v* tags + manual pypi dispatch)
     pypi_job = jobs["publish-pypi"]
     assert pypi_job.get("needs") == "build"
     assert pypi_job.get("environment", {}).get("name") == "pypi"
+    pypi_if = pypi_job.get("if", "")
+    assert "!contains(github.ref_name, 'rc')" in pypi_if
+    assert "github.event.inputs.target == 'pypi'" in pypi_if
     pypi_perms = pypi_job.get("permissions", {})
     assert pypi_perms.get("id-token") == "write"
 
@@ -113,6 +132,14 @@ def test_release_workflow_structure() -> None:
     )
     assert pypi_publish_step is not None
     assert pypi_publish_step.get("with", {}).get("attestations") is True
+
+    pypi_gh_rel = next(
+        (s for s in pypi_steps if "softprops/action-gh-release" in s.get("uses", "")), None
+    )
+    assert pypi_gh_rel is not None
+    assert pypi_gh_rel.get("with", {}).get("body_path") == "release-meta/release-body.md"
+    assert pypi_gh_rel.get("with", {}).get("generate_release_notes") is True
+    assert pypi_gh_rel.get("with", {}).get("prerelease") is False
 
 
 def test_github_setup_instructions() -> None:
@@ -126,3 +153,20 @@ def test_github_setup_instructions() -> None:
     assert "id-token: write" in content
     assert "release.yml" in content
     assert "writeskew==0.1.0rc1" in content
+    # S5-B-03 tag protection rule
+    assert "refs/tags/v*" in content
+    assert "Mustaqeem-Rafi" in content
+    assert "Pawanrudupa" in content
+
+
+def test_release_runbook_exists_and_complete() -> None:
+    doc_path = REPO_ROOT / "scrum" / "release.md"
+    assert doc_path.is_file(), f"release.md not found at {doc_path}"
+
+    content = doc_path.read_text(encoding="utf-8")
+    assert "v0.1.0rc2" in content
+    assert "v0.1.0" in content
+    assert "pipx install" in content
+    assert "SHA256SUMS.txt" in content
+    assert "gh attestation verify" in content
+    assert "Go / No-Go" in content
