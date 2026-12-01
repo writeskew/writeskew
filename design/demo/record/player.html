@@ -50,6 +50,9 @@ html, body { margin: 0; background: #888; }
 .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; align-items: center; gap: 16px; padding: 0 26px; background: var(--ink); color: var(--paper); }
 .cap svg { flex: none; width: 36px; height: 36px; }
 .cap p { margin: 0; font: 800 29px/1.15 var(--sans); letter-spacing: -0.01em; }
+/* backup clips (clips.cjs): the terminal alone, as the live demo shows it; no caption */
+#stage.clip .scene { inset: 0; }
+#stage.clip .cap { display: none; }
 </style>
 </head>
 <body>
@@ -120,6 +123,24 @@ function render(t) {
   s.draw(t - s.a);
 }
 window.render = render;
+
+// A backup clip of one command at real speed (clips.cjs): the command is typed in `typing` seconds,
+// then the output appears at the times the cast recorded it, and the clock counts real seconds.
+function renderLive(name, t, typing) {
+  const cast = DATA[name];
+  document.getElementById("stage").classList.add("clip");
+  show("s-term");
+  const head = `<span class="prompt">$ </span>${esc(typed(cast.typed, t / typing))}`;
+  const clock = document.getElementById("clock");
+  const run = t - typing - 0.4;
+  if (run < 0) { clock.textContent = ""; document.getElementById("screen").innerHTML = head + '<span class="cursor"></span>'; return; }
+  const shown = cast.events.filter((e) => e[0] <= run).map((e) => e[1]).join("");
+  const done = run >= cast.duration;
+  clock.textContent = `${Math.min(run, cast.duration).toFixed(1)} s`;
+  const body = shown ? ansi(shown.replace(/\r/g, "").split("\n").map(cut).join("\n")) : "";
+  document.getElementById("screen").innerHTML = head + "\n" + body + (done ? '<span class="prompt">$ </span><span class="cursor"></span>' : (body ? "" : '<span class="cursor"></span>'));
+}
+window.renderLive = renderLive;
 </script>
 </body>
 </html>

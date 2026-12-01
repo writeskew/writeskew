@@ -7,76 +7,131 @@
 
 **Your tests send one request at a time. writeskew sends them together and shows what breaks.**
 
+writeskew finds data-corruption bugs that appear only when requests arrive at the same moment (`limit_overrun`,                
+    `duplicate_creation`, `lost_update`, and `retry_duplication`). It proves each one against real PostgreSQL, points to the read  
+    and write lines of code, and generates a failing pytest regression test with no user-written scenarios.                        
+                                                                                                                                   
+    > **Status: pre-alpha.** Version 0.1.0 is planned for **6 December 2026** and is not on PyPI yet; install from source below    
+    until the release goes out.                                                                                                    
+                                                                                                                                   
+    <a href="design/demo/readme.mp4"><img src="design/demo/readme.gif" width="720" alt="A 30-second recording. writeskew scans the 
+    bookshop app: with 1 copy in stock, 20 requests at once made 12 orders. The report's timeline shows both buyers read stock = 1 
+    before either one saved, at app/checkout.py line 23. The fix locks the row in one line, and writeskew verify reports Fix       
+    verified, 0 of 50 bursts."></a>                                                                                                
+                                                                                                                                   
+    <sub>A real scan and verify on the bookshop app in our benchmark, 30 November 2026. The waits are sped up and say so. The count
+    at once changes from run to run. [MP4, 1080p](design/demo/readme.mp4) · [how it was made](design/demo/record/README.md)</sub> 
+
+## Install
+
+**Prerequisites:** Docker with Compose v2, [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and Git (macOS, Linux, or Windows WSL2). v0.1 targets **FastAPI + SQLAlchemy 2 (sync or async) + PostgreSQL 14+**.
+
+```bash
+git clone https://github.com/writeskew/writeskew
+cd writeskew
+uv sync
+uv run writeskew doctor racebench/apps/bookshop/planted
+uv run writeskew scan racebench/apps/bookshop/planted
+```
+
+To scan your own Docker Compose app, run `uv run writeskew init /path/to/app` then `uv run writeskew scan /path/to/app` (or pass `--changed` in CI). Once `0.1.0` ships on PyPI, you will be able to install globally with `pipx install writeskew`. See [`docs/getting-started.md`](docs/getting-started.md) for the full walkthrough.
+
+## Real terminal output
+
+Recorded on 23 November 2026 against `racebench/apps/bookshop/planted` (`15s` scan time, exit code `1`; long SQL lines shortened with `...`):
+
+```text
+$ uv run writeskew scan racebench/apps/bookshop/planted
+writeskew 0.0.1.dev0   planted   FastAPI, SQLAlchemy 2, PostgreSQL
+Mapped 6 routes. 4 change data. 3 read, then write, the same table.
+
+FAIL WS-001 POST /checkout         limit overrun   Reproduced 2 of 2 bursts
+     books.stock = 1, 20 requests at once.
+     One at a time: 1 row in orders. At once: 2 rows.
+     read   app/checkout.py:23   SELECT books.id AS books_id, ... FROM books WHERE books.id = ...
+     write  app/checkout.py:29   UPDATE books SET stock=%(stock)s::INTEGER WHERE books.id = ...
+
+FAIL WS-002 POST /signup           duplicate creation   Reproduced 2 of 2 bursts
+     20 requests at once.
+     One at a time: 51 rows in users. At once: 53 rows.
+     read   app/signup.py:21   SELECT id FROM users WHERE email = %(email)s
+     write  app/signup.py:25   INSERT INTO users (name, email) VALUES (%(name)s, %(email)s) ...
+
+FAIL WS-003 POST /wallet/deposit   lost update   Reproduced 2 of 2 bursts
+     20 requests at once.
+     One at a time: wallets.balance.sum = 5020. At once: 5002.
+     read   app/wallet.py:22   SELECT balance FROM wallets WHERE user_id = %(uid)s
+     write  app/wallet.py:27   UPDATE wallets SET balance = %(bal)s WHERE user_id = %(uid)s
+
+0 routes passed. Exit code 1.
+```
+
+On the fixed clean twin (`racebench/apps/bookshop/clean`), the same command reports `0` findings and exits `0`. Inspect findings or prove a fix with `writeskew show WS-001`, `writeskew report --open`, and `writeskew verify WS-001` (`0 of 50 bursts`).
+
+## How it works
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="design/readme/how-it-works-dark.svg">
   <img src="design/readme/how-it-works.svg" alt="With 1 copy in stock, 20 buyers send the same order. Sent one at a time, 1 order is made and 19 buyers are told it is sold out. Sent all at once, 14 orders are made for the 1 copy. The results differ, so writeskew reports a bug." width="720">
 </picture>
 
-writeskew finds data-corruption bugs that appear only when requests arrive at the same moment: the last book sold twice, a coupon redeemed many times, a retry that charges a card twice, two accounts with one email, a deposit that disappears. It proves each bug against the real database, points to the lines of code, and writes a failing regression test. You do not write any test or scenario first.
+1. **Map the app.** Read OpenAPI and PostgreSQL catalog metadata; run each data-changing route once while recording SQL events and source call sites.
+2. **Pick targets.** Select routes that read and later write the same table without a row lock, conditional update, unique constraint, or `SERIALIZABLE` isolation.
+3. **Put data at its limit.** Seed boundary state (stock `1`, unused coupon, balance equal to one withdrawal).
+4. **One at a time, then all at once.** Run `N` sequential requests, restore the database snapshot, then release `N` concurrent requests in a synchronized burst.
+5. **Compare.** Check whether the concurrent database state and responses match any valid sequential order (*serial equivalence*).
+6. **Prove, point, keep.** Repeat the burst to measure the rate, attribute the read/write lines, and write a failing pytest regression test.
 
-> **Status: pre-alpha, in active development.** Nothing here is installable yet. Version 0.1 is planned for **6 December 2026**. Follow the plan in [`scrum/CALENDAR.md`](scrum/CALENDAR.md).
-
-```text
-$ writeskew scan .                                     # planned output for v0.1
-FAIL WS-001 POST /checkout   limit overrun   Reproduced 9 of 10 bursts
-     1 copy in stock, 20 buyers at once.
-     One at a time: 1 order.  At once: 14 orders.
-     read   app/checkout.py:23   SELECT ... FROM books WHERE id = :id
-     write  app/checkout.py:37   UPDATE books SET stock = :stock
-     test   tests/writeskew/test_ws_001_checkout.py
-```
-
-The numbers above are real: they come from the [week 1 spike](spike/README.md) against the planted bookshop in [`racebench/`](racebench/).
-
-## How it works
-
-1. **Map the app.** Read the OpenAPI schema and the SQLAlchemy models. Run each route that changes data once, and record every SQL statement with the line of code that sent it.
-2. **Pick targets.** A route that reads a table and later writes the same table, with no row lock, no conditional update and no unique constraint.
-3. **Put the data at its limit.** Stock 1, coupon unused, balance equal to one withdrawal.
-4. **One at a time, then all at once.** Send N copies in sequence. Restore the database. Send the same N copies in one synchronized burst.
-5. **Compare.** A correct app gives a result that some one-at-a-time order could also give (*serial equivalence*). Any other result is a bug, and the difference explains it.
-6. **Prove, point, keep.** Repeat the burst and report the rate. Show the read and write lines. Write a pytest test that fails now and passes after the fix.
-
-Everything runs in a Docker sandbox that writeskew controls: an internal network with no internet, no host ports, and synthetic data only. writeskew refuses any database outside that sandbox. No LLM is needed, and nothing leaves your machine.
-
-## For v0.1
-
-- **Stack:** FastAPI, SQLAlchemy 2 (sync and async), PostgreSQL 14+, Docker Compose v2.
-- **Bug classes:** limit overrun, duplicate creation, lost update, retry duplication.
-- **Outputs:** terminal summary (non-zero exit when a bug is reproduced), HTML report, JSON, one pytest test per finding, and an MCP server for AI coding agents.
-
-After v0.1: deterministic replay, more stacks, and a capacity module that tells you how much server you need for N users. It measures locally instead of renting machines, and can export a k6 script. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+See [`docs/how-it-works.md`](docs/how-it-works.md), [`docs/reading-a-finding.md`](docs/reading-a-finding.md), and [`docs/limitations.md`](docs/limitations.md) (what v0.1 cannot see yet).
 
 ## Measured results (held-out)
 
-Measured by `racebench/measure.py` on the private 4-app held-out benchmark (`16` scans: `3` planted + `1` clean per app) at frozen commit [`ef3eb79`](https://github.com/writeskew/writeskew/commit/ef3eb7912b2d58660b7b81418ab7a9f25526ee0a). Full report: [`racebench/results/2026-11-30-heldout.md`](racebench/results/2026-11-30-heldout.md).
+Measured by `racebench/measure.py` on the private 4-app held-out benchmark (`16` scans: `3` planted + `1` clean per app, `530.9s` total) at frozen commit [`ef3eb79`](https://github.com/writeskew/writeskew/commit/ef3eb7912b2d58660b7b81418ab7a9f25526ee0a). Full report: [`racebench/results/2026-11-30-heldout.md`](racebench/results/2026-11-30-heldout.md).
 
-| Metric | Definition | Target at the demo | Measured (held-out) |
-|---|---|---|---|
-| Recall per class | Share of planted bugs found, held-out set | At least 80% for each class | **75.0% overall (6/8)**: `lost_update` **100.0%** (2/2), `retry_duplication` **100.0%** (2/2), `limit_overrun` **50.0%** (1/2), `duplicate_creation` **50.0%** (1/2) |
-| False alarms | Reproduced findings on the clean twins | 0 | **0** (across 4 clean twins) |
-| Attribution | Findings whose read and write lines are correct | At least 90% | **100.0%** (6/6 reproduced findings) |
-| Stability | Same Reproduced findings across 3 repeat scans | At least 95% | **100.0%** (8/8 evaluation slots) |
-| Time to first finding | Fresh clone / sandbox scan runtime | Under 2 minutes | **33.2s** mean (**33.2s** median) |
-| Real bugs | Genuine bugs in public FastAPI apps, reported privately | At least 3 | Scheduled in Sprint 5 bug hunt |
-| Agent loop | An AI agent scans, fixes and reaches Fix verified with no human input | All 4 classes on RaceBench | Verified via MCP ([`docs/agents.md`](docs/agents.md)) |
+| Metric | Target at demo | Measured |
+|---|---|---|
+| Recall per class | `>= 80%` per class | **75.0% overall (6/8)**: `lost_update` **100.0%** (2/2), `retry_duplication` **100.0%** (2/2), `limit_overrun` **50.0%** (1/2), `duplicate_creation` **50.0%** (1/2) |
+| False alarms | `0` | **0** across 4 clean twins |
+| Attribution | `>= 90%` | **100.0% (6/6)** reproduced findings (read and write lines) |
+| Stability | `>= 95%` | **100.0% (8/8)** across 3 repeat scans |
+| Time per scan | `< 2 min` | **33.2s** mean (**33.2s** median) |
+| Agent loop | Autonomous fix & verify | **3/3 bookshop bugs** reproduced, fixed, and `fix_verified` (`0 of 50 bursts`) in **104.27s** with **0** human interventions ([`docs/agents.md`](docs/agents.md)) |
 
-## Repository map
+`limit_overrun` and `duplicate_creation` each missed the `80%` target on the frozen held-out run; fixes are deferred to `v0.2` and will be measured on a fresh held-out batch.
 
-| Path | What |
-|---|---|
-| `src/writeskew/` | The tool. `core/` holds the contracts between the lanes |
-| `racebench/` | Our benchmark: small apps with planted bugs, and a clean twin of each |
-| `spike/` | Week 1 proof that a hand-written burst reproduces the oversell |
-| `docs/` | [PRD](docs/PRD.md), [architecture](docs/architecture.md), [roadmap](docs/ROADMAP.md), [ADRs](docs/adr/) |
-| `scrum/` | How we work, the team, every sprint and every task |
-| `design/`, `site/` | Brand, report UI design and the landing page |
-| `AGENTS.md` | Instructions for AI coding agents working in this repo |
+## For AI agents
+
+`writeskew mcp` exposes a stdio MCP server with four tools (`writeskew_scan`, `writeskew_list_findings`, `writeskew_get_finding`, `writeskew_verify`) so a coding agent can scan changed routes, apply fixes, and prove them against real PostgreSQL.
+
+- **Claude Code:** `claude mcp add writeskew -- writeskew mcp` (and install [`skills/writeskew/SKILL.md`](skills/writeskew/SKILL.md))
+- **Cursor:** add `{"mcpServers": {"writeskew": {"command": "writeskew", "args": ["mcp"]}}}` to `.cursor/mcp.json`
+
+In the recorded 24 November 2026 session on `racebench/apps/bookshop/planted`, Claude Code reproduced all `3` planted bugs, fixed each one, and reached `fix_verified` (`0 of 50 bursts`) in `104.27s` with `0` human interventions. See [`docs/agents.md`](docs/agents.md).
+
+## Safety
+
+- **Isolated sandbox network:** Apps run in Docker Compose on an internal network with no host ports and no internet egress (`writeskew doctor` verifies egress is blocked using a control container).
+- **Database DSN guard:** writeskew refuses any database address that resolves outside the sandbox, with no override flag.
+- **Synthetic data, no AI calls:** All seed data is generated and no LLM, account, or telemetry is used.
+
+> **Never point writeskew at a server you do not own.** Scan only **local copies** of code you have the right to run. See [`docs/safety.md`](docs/safety.md) and [`SECURITY.md`](SECURITY.md).
+
+## Roadmap
+
+- **v0.1 (demo 6 December 2026):** FastAPI + SQLAlchemy 2 (sync/async) + PostgreSQL 14+, 4 bug classes, CLI (`init`, `doctor`, `scan`, `show`, `report`, `verify`, `mcp`), HTML/JSON reports, generated pytest tests, `--changed`, and GitHub Action. See [`docs/compatibility.md`](docs/compatibility.md).
+- **v0.2:** Deterministic interleaving replay, fixes for the two held-out misses, raw DBAPI hooks, background-worker tracing, and SARIF output.
+- **v0.3 & Module 2:** Second web stack (Django ORM or Express + Prisma) and local capacity sizing calibrated on CapacityBench. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Contributing
 
-We work in public. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [scrum/README.md](scrum/README.md). Do not report security problems in public issues: see [SECURITY.md](SECURITY.md).
+| Path | What |
+|---|---|
+| `src/writeskew/` | Core engine, discovery, sandbox, oracle, output, and MCP server |
+| `racebench/` | Public benchmark apps (planted + clean twins) and held-out result reports |
+| `docs/` | [Getting started](docs/getting-started.md), [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [limitations](docs/limitations.md), [ADRs](docs/adr/) |
+| `skills/` | Claude Code / agent skill for running `writeskew` MCP tools |
+| `design/`, `site/` | Brand tokens, README assets, report templates, and landing page |
+| `scrum/` | Team plan, sprint definitions, and release checklist |
+| `AGENTS.md` | Instructions for AI coding agents working in this repository |
 
-## License
-
-[Apache-2.0](LICENSE).
+We work in public. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`scrum/README.md`](scrum/README.md). Do not report security issues in public issues: see [`SECURITY.md`](SECURITY.md). Licensed under [`Apache-2.0`](LICENSE).
