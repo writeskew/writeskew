@@ -6,13 +6,15 @@ teammate (or their agent) never mistakes a stub for a broken feature.
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 import tomllib
 import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 import typer
 from pydantic import BaseModel
@@ -91,10 +93,161 @@ def _main(
         raise typer.Exit()
 
 
+_COMPOSE_CANDIDATES = ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")
+_DB_SERVICE_NAMES = frozenset({"db", "database", "postgres", "postgresql", "redis"})
+_SKIP_DIRS = frozenset({".venv", "venv", ".writeskew", "tests", "__pycache__", ".git"})
+_BEARER_PREFIX_RE = re.compile(
+    r"""(?:removeprefix|startswith)\(\s*["']([A-Za-z0-9_.-]+)["']\s*\)"""
+)
+
+
+def _find_compose_file(app_dir: Path) -> str:
+    for candidate in _COMPOSE_CANDIDATES:
+        if (app_dir / candidate).is_file():
+            return candidate
+    raise ValueError(f"no docker-compose.yml in {app_dir}")
+
+
+def _is_db_service(name: str, svc: Any) -> bool:
+    if name.lower() in _DB_SERVICE_NAMES:
+        return True
+    if isinstance(svc, dict):
+        image = str(svc.get("image") or "").lower()
+        if "postgres" in image:
+            return True
+    return False
+
+
+def _has_database_url(svc: Any) -> bool:
+    if not isinstance(svc, dict):
+        return False
+    env = svc.get("environment")
+    if isinstance(env, dict):
+        return "DATABASE_URL" in env
+    if isinstance(env, list):
+        return any(isinstance(item, str) and item.startswith("DATABASE_URL=") for item in env)
+    return False
+
+
+def _detect_api_service(compose_path: Path) -> str:
+    import yaml
+
+    data = yaml.safe_load(compose_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{compose_path}: invalid compose YAML")
+    services = data.get("services")
+    if not isinstance(services, dict) or not services:
+        raise ValueError(f"{compose_path}: no services defined")
+
+    if "api" in services and not _is_db_service("api", services["api"]):
+        return "api"
+    for name, svc in services.items():
+        if not _is_db_service(name, svc) and _has_database_url(svc):
+            return str(name)
+    for name, svc in services.items():
+        if not _is_db_service(name, svc) and isinstance(svc, dict) and "build" in svc:
+            return str(name)
+    for name, svc in services.items():
+        if not _is_db_service(name, svc):
+            return str(name)
+    return str(next(iter(services)))
+
+
+def _detect_auth_override(app_dir: Path) -> tuple[str, str] | None:
+    from writeskew.sandbox.auth_detect import (
+        DetectedAuthKind,
+        inspect_openapi_auth,
+        load_env_example_keys,
+        pick_api_key_value,
+    )
+
+    openapi_path = app_dir / "openapi.json"
+    if openapi_path.is_file():
+        try:
+            spec = json.loads(openapi_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            spec = None
+        if isinstance(spec, dict):
+            detected = inspect_openapi_auth(spec, "http://api:8000")
+            if detected.kind in (DetectedAuthKind.NONE, DetectedAuthKind.OAUTH2_PASSWORD):
+                return None
+            if detected.kind == DetectedAuthKind.API_KEY and detected.api_key_header:
+                env_keys = load_env_example_keys(app_dir)
+                if pick_api_key_value(detected.api_key_header, env_keys) is not None:
+                    return None
+
+    py_files: list[Path] = []
+    for py_path in sorted(app_dir.rglob("*.py")):
+        rel_parts = set(py_path.relative_to(app_dir).parts)
+        if rel_parts & _SKIP_DIRS:
+            continue
+        py_files.append(py_path)
+
+    for py_path in py_files:
+        text = py_path.read_text(encoding="utf-8", errors="replace")
+        if "OAuth2PasswordBearer" in text:
+            return None
+
+    for py_path in py_files:
+        text = py_path.read_text(encoding="utf-8", errors="replace")
+        lowered = text.lower()
+        if "header(" not in lowered or ("authorization" not in lowered and "bearer" not in lowered):
+            continue
+        match = _BEARER_PREFIX_RE.search(text)
+        if match:
+            prefix = match.group(1)
+            return (f"Authorization: Bearer {prefix}{{id}}", "SELECT id FROM users ORDER BY id")
+
+    return None
+
+
+def render_init_toml(app_dir: Path) -> str:
+    """Detect Compose file, API service, and auth overrides; render minimal writeskew.toml."""
+    compose_name = _find_compose_file(app_dir)
+    service_name = _detect_api_service(app_dir / compose_name)
+    auth = _detect_auth_override(app_dir)
+
+    blocks: list[str] = []
+    app_lines: list[str] = []
+    if compose_name != "docker-compose.yml":
+        app_lines.append(f"compose = {json.dumps(compose_name)}")
+    if service_name != "api":
+        app_lines.append(f"service = {json.dumps(service_name)}")
+    if app_lines:
+        blocks.append("\n".join(["[app]", *app_lines]))
+
+    if auth is not None:
+        header, users = auth
+        blocks.append(
+            "\n".join(
+                [
+                    "[auth]",
+                    f"header = {json.dumps(header)}",
+                    f"users = {json.dumps(users)}",
+                ]
+            )
+        )
+
+    if not blocks:
+        return "# No overrides needed (all defaults apply).\n"
+
+    text = "\n\n".join(blocks) + "\n"
+    Config.model_validate(tomllib.loads(text))
+    return text
+
+
 @app.command()
 def init(path: Path = typer.Argument(Path("."), help="App repo root")) -> None:
     """Detect the stack and write writeskew.toml (overrides only)."""
-    _todo("init", "S4-D-04")
+    app_dir = path.resolve()
+    try:
+        content = render_init_toml(app_dir)
+        out_path = app_dir / CONFIG_FILE
+        out_path.write_text(content, encoding="utf-8")
+    except (ValueError, OSError) as err:
+        typer.secho(f"writeskew init: {err}", fg="red", err=True)
+        raise typer.Exit(SCAN_ERROR) from None
+    typer.echo(str(out_path))
 
 
 @app.command()
