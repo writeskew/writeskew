@@ -136,6 +136,16 @@ def test_scan_route_option_is_written_to_scan_input_and_exits_with_report(
     assert handed.routes == ["POST /checkout"]
 
 
+def test_scan_max_targets_option_is_written_to_scan_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("writeskew.sandbox.DockerSandbox", lambda d, c: HostSandbox(d))
+    result = runner.invoke(app, ["scan", str(_scan_dir(tmp_path)), "--max-targets", "2"])
+    assert result.exit_code == 1
+    handed = ScanInput.model_validate_json((tmp_path / ".writeskew" / SCAN_INPUT).read_text())
+    assert handed.max_targets == 2
+
+
 def test_a_burst_of_one_copy_is_refused() -> None:
     """A burst needs at least 2 copies to race (ScanSection: burst_size >= 2)."""
     with pytest.raises(ValidationError, match="burst_size"):
