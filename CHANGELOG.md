@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S3-A-90: Ranked race targets by risk (`FR-5`) from column names (`balance`, `amount`, `price`, `stock`, `quota`, `seats`, `used`, `count`), numeric types, unique-intent columns without constraints, and third-party stub calls, and wired `--max-targets` in `writeskew scan` (`src/writeskew/discovery/targets.py`, `src/writeskew/pipeline.py`, `src/writeskew/cli.py`, `tests/discovery/test_risk_ranking.py`, `tests/test_cli_scan.py`).
 - S5-E-03: launch images for X, LinkedIn, Reddit, dev.to and community groups, and an A3 poster with a QR code to the site, all led by the real report timeline (`design/launch/`).
 - S4-A-90: Implemented `writeskew scan --changed` (FR-6) filtering targets via git diff merge-base line ranges, AST enclosing handler resolution, and dry-run SQL call sites (`src/writeskew/discovery/changed.py`, `src/writeskew/cli.py`, `src/writeskew/pipeline.py`, `tests/discovery/test_changed.py`, `tests/test_cli_scan.py`).
 - S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).

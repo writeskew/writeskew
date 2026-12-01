@@ -34,7 +34,7 @@ from .inputs import (
     resolve_fk_value,
 )
 from .openapi import fetch_openapi, routes_from_openapi
-from .targets import find_targets, generate_target_reason
+from .targets import find_targets, generate_target_reason, score_target_risk
 
 
 class SqlDiscovery:
@@ -143,5 +143,6 @@ __all__ = [
     "resolve_fk_value",
     "resolve_merge_base",
     "routes_from_openapi",
+    "score_target_risk",
     "skip_reason_for_status",
 ]
