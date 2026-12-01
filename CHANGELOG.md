@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
 - S5-A-03: Documented v0.1 limitations ("what writeskew can't see yet") covering queues/background jobs, multi-DB setups, raw drivers without SQLAlchemy, stored procedures, `SERIALIZABLE` apps, and timing-based tests (`docs/limitations.md`, `mkdocs.yml`).
 - S5-B-03: Production PyPI release routing in `.github/workflows/release.yml` for non-`rc` `v*` tags (with `rc` tags staying on TestPyPI), SHA-256 checksums (`SHA256SUMS.txt`) and attestation verification notes in GitHub Release bodies, tag protection rules (`refs/tags/v*` restricted to Rafi and Pawan) in `scrum/github-setup.md`, and the release runbook + Go/No-Go checklist in `scrum/release.md` (`.github/workflows/release.yml`, `scrum/github-setup.md`, `scrum/release.md`, `tests/sandbox/test_release_workflow.py`).
 - S5-A-01: Bug hunt on 2 public FastAPI applications (local copies only): evaluated App 1 (event ticket reservation limit overrun) and App 2 (wallet credits lost update & UUID-keyed routes), verified row-lock & conditional-update safety rules, prepared private disclosure drafts, and triaged Lane A tool gaps (#197, #198, #199) (tests/discovery/test_bug_hunt_real_world.py).
