@@ -7,6 +7,7 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-E-03: launch images for X, LinkedIn, Reddit, dev.to and community groups, and an A3 poster with a QR code to the site, all led by the real report timeline (`design/launch/`).
 - S4-A-90: Implemented `writeskew scan --changed` (FR-6) filtering targets via git diff merge-base line ranges, AST enclosing handler resolution, and dry-run SQL call sites (`src/writeskew/discovery/changed.py`, `src/writeskew/cli.py`, `src/writeskew/pipeline.py`, `tests/discovery/test_changed.py`, `tests/test_cli_scan.py`).
 - S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
 - S5-A-03: Documented v0.1 limitations ("what writeskew can't see yet") covering queues/background jobs, multi-DB setups, raw drivers without SQLAlchemy, stored procedures, `SERIALIZABLE` apps, and timing-based tests (`docs/limitations.md`, `mkdocs.yml`).
