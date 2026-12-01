@@ -505,6 +505,62 @@ def find_targets(
                                 )
                             )
 
+                    elif write_ev.kind == SqlKind.DELETE:
+                        # Check-then-delete TOCTOU on common tables (#199)
+                        common_tables = set(read_ev.tables) & set(write_ev.tables)
+                        for table in common_tables:
+                            target_key = (route.key, table)
+                            if target_key in seen_targets:
+                                continue
+
+                            # Protection 9: Earlier exclusive lock on table or parent table
+                            if _is_protected_by_earlier_exclusive_lock(events, i, table, catalog):
+                                continue
+
+                            # Protection 10: Read and delete filter on disjoint rows
+                            if _are_disjoint_rows(read_ev, write_ev, table):
+                                continue
+
+                            # Protection 8: SKIP LOCKED on write prevents concurrent deletes
+                            if _RE_SKIP_LOCKED.search(write_ev.statement):
+                                continue
+
+                            del_where = _extract_where_columns(write_ev.statement, table)
+                            read_cols = _extract_select_columns(read_ev.statement, table)
+                            checked_cols_set = read_cols | del_where
+                            if catalog is not None:
+                                tbl_cat = catalog.table(table)
+                                if tbl_cat is not None:
+                                    actual = {
+                                        c for c in checked_cols_set if c in tbl_cat.column_names
+                                    }
+                                    if actual:
+                                        checked_cols_set = actual
+
+                            checked_columns = [f"{table}.{c}" for c in sorted(checked_cols_set)]
+                            seen_targets.add(target_key)
+                            reason = generate_target_reason(
+                                table=table,
+                                likely_class=BugClass.LOST_UPDATE,
+                                checked_columns=checked_columns,
+                                read_site=read_ev.call_site,
+                                write_site=write_ev.call_site,
+                            )
+                            targets.append(
+                                Target(
+                                    route=route,
+                                    table=table,
+                                    likely_class=BugClass.LOST_UPDATE,
+                                    read_sql=read_ev.statement,
+                                    write_sql=write_ev.statement,
+                                    read_site=read_ev.call_site,
+                                    write_site=write_ev.call_site,
+                                    checked_columns=checked_columns,
+                                    risk=0,
+                                    reason=reason,
+                                )
+                            )
+
                 # Check for idempotency key checked (SELECT) but never stored
                 is_idempotency_read = (
                     "idempotency" in read_ev.statement.lower()
