@@ -41,6 +41,7 @@ class ScanInput(BaseModel):
     config: Config
     app: AppInfo
     routes: list[str] = []
+    changed_lines: dict[str, list[tuple[int, int]]] | None = None  # S4-A-90
     verify: str | None = None  # a finding id: rerun it 50 times instead of scanning (S4-C-01)
 
 
@@ -258,8 +259,6 @@ def scan(
     bursts: int | None = typer.Option(None, "--bursts", help="Bursts per target"),
 ) -> None:
     """Find, prove and report race bugs."""
-    if changed:
-        _todo("scan --changed", "S4-A-90")
     app_dir = path.resolve()
     try:
         config = with_overrides(load(app_dir), burst_size=burst_size, bursts=bursts)
@@ -271,10 +270,40 @@ def scan(
     if not (app_dir / config.app.compose).exists():
         _fail(f"no {config.app.compose} in {app_dir}")
 
+    changed_lines: dict[str, list[tuple[int, int]]] | None = None
+    if changed:
+        from writeskew.discovery.changed import changed_line_ranges
+
+        changed_lines = changed_line_ranges(app_dir)
+        if not changed_lines:
+            from datetime import UTC, datetime
+
+            empty_report = ScanReport(
+                tool_version=__version__,
+                app=app_info(app_dir),
+                started_at=datetime.now(UTC),
+                duration_s=0.0,
+                routes_total=0,
+                routes_changing_data=0,
+                targets=0,
+            )
+            out_dir = app_dir / ".writeskew"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            json_report.write(empty_report, out_dir)
+            color = use_color(os.environ, is_tty=sys.stdout.isatty())
+            typer.echo(render(empty_report, color=color), nl=False, color=color)
+            raise typer.Exit(empty_report.exit_code)
+
     from writeskew.sandbox import DockerSandbox
 
     try:
-        report = scan_on_host(app_dir, config, DockerSandbox(app_dir, config), routes=route)
+        report = scan_on_host(
+            app_dir,
+            config,
+            DockerSandbox(app_dir, config),
+            routes=route,
+            changed_lines=changed_lines,
+        )
     except InnerScanError as err:
         typer.secho(f"writeskew scan: {err}", fg="red", err=True)
         raise typer.Exit(err.exit_code) from None
@@ -303,6 +332,7 @@ def scan_on_host(
     sandbox: DockerSandbox,
     *,
     routes: Sequence[str] = (),
+    changed_lines: dict[str, list[tuple[int, int]]] | None = None,
     verify: str | None = None,
 ) -> ScanReport:
     """The host half: up, hand off, run `writeskew _inner` in the driver, read, always down.
@@ -316,6 +346,8 @@ def scan_on_host(
         sandbox.up()
         write_handoff(sandbox)
         extra: dict[str, object] = {"routes": list(routes)} if routes else {}
+        if changed_lines is not None:
+            extra["changed_lines"] = changed_lines
         if verify:
             extra["verify"] = verify
         handed = ScanInput(config=config, app=app_info(app_dir), **extra)
@@ -395,6 +427,8 @@ def inner(
             oracle,
             app=handed.app,
             routes=handed.routes,
+            changed_lines=handed.changed_lines,
+            app_dir=getattr(sandbox, "app_dir", None),
             on_finding=collector(records),
         )
     json_report.write(report, out)
