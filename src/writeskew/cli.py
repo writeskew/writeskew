@@ -42,6 +42,7 @@ class ScanInput(BaseModel):
     app: AppInfo
     routes: list[str] = []
     changed_lines: dict[str, list[tuple[int, int]]] | None = None  # S4-A-90
+    max_targets: int | None = None  # S3-A-90 (FR-5)
     verify: str | None = None  # a finding id: rerun it 50 times instead of scanning (S4-C-01)
 
 
@@ -255,6 +256,9 @@ def scan(
     path: Path = typer.Argument(Path("."), help="App repo root (has docker-compose.yml)"),
     route: list[str] = typer.Option([], "--route", help="Only this route, e.g. 'POST /checkout'"),
     changed: bool = typer.Option(False, "--changed", help="Only routes changed in this branch"),
+    max_targets: int | None = typer.Option(
+        None, "--max-targets", min=1, help="Only test the top N riskiest targets (FR-5)"
+    ),
     burst_size: int | None = typer.Option(None, "--n", help="Copies per burst"),
     bursts: int | None = typer.Option(None, "--bursts", help="Bursts per target"),
 ) -> None:
@@ -303,6 +307,7 @@ def scan(
             DockerSandbox(app_dir, config),
             routes=route,
             changed_lines=changed_lines,
+            max_targets=max_targets,
         )
     except InnerScanError as err:
         typer.secho(f"writeskew scan: {err}", fg="red", err=True)
@@ -333,6 +338,7 @@ def scan_on_host(
     *,
     routes: Sequence[str] = (),
     changed_lines: dict[str, list[tuple[int, int]]] | None = None,
+    max_targets: int | None = None,
     verify: str | None = None,
 ) -> ScanReport:
     """The host half: up, hand off, run `writeskew _inner` in the driver, read, always down.
@@ -348,6 +354,8 @@ def scan_on_host(
         extra: dict[str, object] = {"routes": list(routes)} if routes else {}
         if changed_lines is not None:
             extra["changed_lines"] = changed_lines
+        if max_targets is not None:
+            extra["max_targets"] = max_targets
         if verify:
             extra["verify"] = verify
         handed = ScanInput(config=config, app=app_info(app_dir), **extra)
@@ -429,6 +437,7 @@ def inner(
             routes=handed.routes,
             changed_lines=handed.changed_lines,
             app_dir=getattr(sandbox, "app_dir", None),
+            max_targets=handed.max_targets,
             on_finding=collector(records),
         )
     json_report.write(report, out)

@@ -7,13 +7,20 @@
 
 **Your tests send one request at a time. writeskew sends them together and shows what breaks.**
 
-writeskew finds data-corruption bugs that appear only when requests arrive at the same moment (`limit_overrun`, `duplicate_creation`, `lost_update`, and `retry_duplication`). It proves each one against real PostgreSQL, points to the read and write lines of code, and generates a failing pytest regression test with no user-written scenarios.
-
-> **Status: pre-alpha.** Version 0.1.0 is planned for **6 December 2026** and is not on PyPI yet; install from source below until the release goes out.
-
-<img src="design/demo/readme.gif" width="720" alt="A 30-second recording of writeskew scanning the bookshop app: 20 concurrent checkout requests create multiple orders for 1 book in stock, the report timeline points to app/checkout.py line 23, a one-line row lock fixes it, and writeskew verify reports Fix verified (0 of 50 bursts).">
-
-<sub>Real scan and <code>writeskew verify</code> on <code>racebench/apps/bookshop/planted</code> (30 s, 0.17 MB GIF; waits sped up and marked; <a href="design/demo/record/README.md">how it was made</a>).</sub>
+writeskew finds data-corruption bugs that appear only when requests arrive at the same moment (`limit_overrun`,                
+    `duplicate_creation`, `lost_update`, and `retry_duplication`). It proves each one against real PostgreSQL, points to the read  
+    and write lines of code, and generates a failing pytest regression test with no user-written scenarios.                        
+                                                                                                                                   
+    > **Status: pre-alpha.** Version 0.1.0 is planned for **6 December 2026** and is not on PyPI yet; install from source below    
+    until the release goes out.                                                                                                    
+                                                                                                                                   
+    <a href="design/demo/readme.mp4"><img src="design/demo/readme.gif" width="720" alt="A 30-second recording. writeskew scans the 
+    bookshop app: with 1 copy in stock, 20 requests at once made 12 orders. The report's timeline shows both buyers read stock = 1 
+    before either one saved, at app/checkout.py line 23. The fix locks the row in one line, and writeskew verify reports Fix       
+    verified, 0 of 50 bursts."></a>                                                                                                
+                                                                                                                                   
+    <sub>A real scan and verify on the bookshop app in our benchmark, 30 November 2026. The waits are sped up and say so. The count
+    at once changes from run to run. [MP4, 1080p](design/demo/readme.mp4) · [how it was made](design/demo/record/README.md)</sub> 
 
 ## Install
 

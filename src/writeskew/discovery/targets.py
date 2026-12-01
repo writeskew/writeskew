@@ -322,6 +322,77 @@ def generate_target_reason(
     return f"reads {target_what}{middle} {protection}"
 
 
+_HIGH_RISK_COLUMNS = frozenset(
+    {
+        "balance",
+        "amount",
+        "price",
+        "stock",
+        "quota",
+        "seats",
+        "used",
+        "count",
+        "credits",
+        "cents",
+        "paise",
+        "wallet",
+        "limit",
+    }
+)
+_UNIQUE_INTENT_COLUMNS = frozenset({"email", "code", "slug", "username", "token", "sku"})
+_CLASS_RISK = {
+    BugClass.LIMIT_OVERRUN: 30,
+    BugClass.RETRY_DUPLICATION: 20,
+    BugClass.LOST_UPDATE: 15,
+    BugClass.DUPLICATE_CREATION: 10,
+}
+
+
+def _matches_col_keyword(col: str, keywords: frozenset[str]) -> bool:
+    name = col.split(".")[-1].lower()
+    return name in keywords or any(
+        name.endswith(f"_{kw}") or name.startswith(f"{kw}_") for kw in keywords
+    )
+
+
+def score_target_risk(
+    *,
+    table: str,
+    likely_class: BugClass,
+    checked_columns: list[str],
+    trace: RequestTrace | None = None,
+    catalog: Catalog | None = None,
+) -> int:
+    """Score Target risk (0–100) from column names, types, uniqueness, and stubs (FR-5, S3-A-90)."""
+    score = _CLASS_RISK.get(likely_class, 10)
+
+    if any(_matches_col_keyword(col, _HIGH_RISK_COLUMNS) for col in checked_columns):
+        score += 40
+
+    tbl_cat = catalog.table(table) if catalog is not None else None
+    if any(_matches_col_keyword(col, _UNIQUE_INTENT_COLUMNS) for col in checked_columns):
+        bare_cols = {col.split(".")[-1].lower() for col in checked_columns}
+        is_unique = tbl_cat.is_unique(bare_cols, allow_superkey=True) if tbl_cat else False
+        if not is_unique:
+            score += 25
+
+    if tbl_cat is not None:
+        cols_iter = (
+            tbl_cat.columns.values() if isinstance(tbl_cat.columns, dict) else tbl_cat.columns
+        )
+        col_map = {c.name.lower(): c for c in cols_iter if hasattr(c, "name")}
+        if any(
+            (info := col_map.get(col.split(".")[-1].lower())) is not None and info.is_numeric
+            for col in checked_columns
+        ):
+            score += 15
+
+    if trace is not None and getattr(trace, "stub_calls", 0) > 0:
+        score += 20
+
+    return min(100, score)
+
+
 def find_targets(
     traces: list[RequestTrace],
     routes: list[Route],
@@ -427,6 +498,13 @@ def find_targets(
                                 read_site=read_ev.call_site,
                                 write_site=write_ev.call_site,
                             )
+                            risk = score_target_risk(
+                                table=table,
+                                likely_class=likely_class,
+                                checked_columns=checked_columns,
+                                trace=trace,
+                                catalog=catalog,
+                            )
                             targets.append(
                                 Target(
                                     route=route,
@@ -437,7 +515,7 @@ def find_targets(
                                     read_site=read_ev.call_site,
                                     write_site=write_ev.call_site,
                                     checked_columns=checked_columns,
-                                    risk=0,
+                                    risk=risk,
                                     reason=reason,
                                 )
                             )
@@ -490,6 +568,13 @@ def find_targets(
                                 read_site=read_ev.call_site,
                                 write_site=write_ev.call_site,
                             )
+                            risk = score_target_risk(
+                                table=table,
+                                likely_class=likely_class,
+                                checked_columns=checked_columns,
+                                trace=trace,
+                                catalog=catalog,
+                            )
                             targets.append(
                                 Target(
                                     route=route,
@@ -500,7 +585,7 @@ def find_targets(
                                     read_site=read_ev.call_site,
                                     write_site=write_ev.call_site,
                                     checked_columns=checked_columns,
-                                    risk=0,
+                                    risk=risk,
                                     reason=reason,
                                 )
                             )
@@ -546,6 +631,13 @@ def find_targets(
                                 read_site=read_ev.call_site,
                                 write_site=write_ev.call_site,
                             )
+                            risk = score_target_risk(
+                                table=table,
+                                likely_class=BugClass.LOST_UPDATE,
+                                checked_columns=checked_columns,
+                                trace=trace,
+                                catalog=catalog,
+                            )
                             targets.append(
                                 Target(
                                     route=route,
@@ -556,7 +648,7 @@ def find_targets(
                                     read_site=read_ev.call_site,
                                     write_site=write_ev.call_site,
                                     checked_columns=checked_columns,
-                                    risk=0,
+                                    risk=risk,
                                     reason=reason,
                                 )
                             )
@@ -605,6 +697,13 @@ def find_targets(
                                         read_site=read_ev.call_site,
                                         write_site=write_ev.call_site,
                                     )
+                                    risk = score_target_risk(
+                                        table=target_table,
+                                        likely_class=BugClass.RETRY_DUPLICATION,
+                                        checked_columns=checked_cols,
+                                        trace=trace,
+                                        catalog=catalog,
+                                    )
                                     targets.append(
                                         Target(
                                             route=route,
@@ -615,10 +714,11 @@ def find_targets(
                                             read_site=read_ev.call_site,
                                             write_site=write_ev.call_site,
                                             checked_columns=checked_cols,
-                                            risk=0,
+                                            risk=risk,
                                             reason=reason,
                                         )
                                     )
                                     break
 
+    targets.sort(key=lambda t: t.risk, reverse=True)
     return targets

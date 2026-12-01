@@ -5,7 +5,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from writeskew import __version__
-from writeskew.cli import NOT_BUILT, SCAN_ERROR, app
+from writeskew.cli import NOT_BUILT, SCAN_ERROR, _todo, app
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 runner = CliRunner()
@@ -17,10 +17,14 @@ def test_version() -> None:
     assert __version__ in result.output
 
 
-def test_stub_commands_name_their_task() -> None:
-    result = runner.invoke(app, ["scan", "--changed"])
-    assert result.exit_code == NOT_BUILT
-    assert "S4-A-90" in result.output
+def test_stub_helper_names_its_task(capsys: object) -> None:
+    import pytest
+    import typer
+
+    with pytest.raises(typer.Exit) as raised:
+        _todo("demo", "S4-A-90")
+    assert raised.value.exit_code == NOT_BUILT
+    assert "S4-A-90" in capsys.readouterr().err  # type: ignore[attr-defined]
 
 
 def test_init_on_bookshop_writes_exact_auth_block(tmp_path: Path) -> None:
