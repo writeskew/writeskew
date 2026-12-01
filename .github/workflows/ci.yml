@@ -16,6 +16,7 @@ concurrency:
 jobs:
   check:
     name: check (py${{ matrix.python }})
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -45,6 +46,7 @@ jobs:
   docs:
     # S4-E-01: the docs site must build with no warnings (broken links, missing pages).
     name: docs (mkdocs --strict)
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,6 +63,7 @@ jobs:
     # into an isolated environment on the runner (not repo's .venv), then verifies
     # writeskew doctor and a bookshop scan under 5 minutes (PRD).
     name: install check (clean machine)
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -131,6 +134,7 @@ jobs:
   action-check:
     # S4-B-90 (FR-27): test writeskew GitHub Action on bookshop test repo
     name: action check (bookshop)
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -162,6 +166,7 @@ jobs:
     # Week 1 gate on a real Docker host: the sandbox blocks egress, the server runs
     # 4 workers, and a hand-written burst reproduces the oversell (and not on the twin).
     name: spike gate (docker)
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -193,6 +198,7 @@ jobs:
     # End-to-end scan of RaceBench bookshop planted (exit 1, 3 findings) and clean (exit 0).
     # Exit codes: 0 = no findings, 1 = Reproduced findings, 2 = scan error (Docker, bad config, or crash).
     name: e2e
+    if: github.event_name != 'pull_request' || github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
