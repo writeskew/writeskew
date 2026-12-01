@@ -119,6 +119,9 @@ def scan_inside(
     *,
     app: AppInfo,
     routes: Sequence[str] = (),
+    changed_lines: dict[str, list[tuple[int, int]]] | None = None,
+    app_dir: Path | None = None,
+    max_targets: int | None = None,
     on_finding: Callable[[Finding, SeedPlan, list[HttpRequest]], None] | None = None,
 ) -> ScanReport:
     """Every step that needs the running app. The caller starts and stops the sandbox.
@@ -137,6 +140,10 @@ def scan_inside(
     if routes:
         allowed_keys = {r.key for r in selected_routes}
         targets = [t for t in targets if t.route.key in allowed_keys]
+    if changed_lines is not None:
+        from writeskew.discovery.changed import filter_targets_by_changed
+
+        targets = filter_targets_by_changed(targets, traces, changed_lines, app_dir=app_dir)
 
     position = {route.key: i for i, route in enumerate(all_routes)}
     trace_of = {trace.route: trace for trace in traces}
@@ -158,7 +165,14 @@ def scan_inside(
             if reason:
                 skipped[t.route] = reason
 
-    for target in sorted(targets, key=lambda t: position.get(t.route.key, len(position))):
+    ordered_targets = sorted(
+        targets,
+        key=lambda t: (-t.risk, position.get(t.route.key, len(position))),
+    )
+    if max_targets is not None:
+        ordered_targets = ordered_targets[:max_targets]
+
+    for target in ordered_targets:
         if target.route.key not in trace_of:
             raise ValueError(f"{target.route.key}: discovery returned a target without a dry run")
         outcome = _check(
@@ -186,7 +200,7 @@ def scan_inside(
         duration_s=round(time.monotonic() - clock, 3),
         routes_total=len(all_routes),
         routes_changing_data=sum(1 for route in all_routes if route.changes_data),
-        targets=len(targets),
+        targets=len(ordered_targets),
         findings=findings,
         passed=passed,
         nondeterministic=nondeterministic,
