@@ -7,6 +7,8 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 ## Unreleased
 
 ### Added
+- S5-E-04: the 6 December demo deck, 8 slides that follow the storyboard, as HTML, PDF and PPTX (`design/demo/slides/`).
+- S5-E-05: the CCA presentation, 16 slides with a speaker on each, as HTML, PDF and an editable PPTX (`course/presentation/`), built from one content file by a new deck builder (`design/deck/build.cjs`).
 - S5-E-01 (day 2): the README recording as a 1080p MP4 (`design/demo/readme.mp4`), the GIF at the top of the README, a fresh take recorded after the S4-E-03 report fixes, and the 1080p backup clips for the demo (`design/demo/clips/`), encoded with AVFoundation by `design/demo/record/mp4.swift`.
 - S3-A-90: Ranked race targets by risk (`FR-5`) from column names (`balance`, `amount`, `price`, `stock`, `quota`, `seats`, `used`, `count`), numeric types, unique-intent columns without constraints, and third-party stub calls, and wired `--max-targets` in `writeskew scan` (`src/writeskew/discovery/targets.py`, `src/writeskew/pipeline.py`, `src/writeskew/cli.py`, `tests/discovery/test_risk_ranking.py`, `tests/test_cli_scan.py`).
 - S5-E-03: launch images for X, LinkedIn, Reddit, dev.to and community groups, and an A3 poster with a QR code to the site, all led by the real report timeline (`design/launch/`).
