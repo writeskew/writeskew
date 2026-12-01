@@ -45,6 +45,18 @@ Settings → Rules → Rulesets → New branch ruleset, target `main`:
 - Block force pushes · Require linear history
 - Allow merge method: **squash only** (Settings → General → Pull Requests: untick merge commits and rebase; tick "Default to PR title for squash merge commits")
 
+### 4.1 Tag protection (`v*` release tags)
+
+Settings → Rules → Rulesets → New tag ruleset:
+
+- **Ruleset name:** `protect-release-tags`
+- **Target tags:** `refs/tags/v*`
+- **Rules:**
+  - Restrict creations
+  - Restrict updates (block tag overwrite / force-push)
+  - Restrict deletions
+- **Bypass list:** add **only** Rafi (`Mustaqeem-Rafi`) and Pawan (`Pawanrudupa`) (explicitly exclude Tejas, Javeria, and deploy keys) so only the release owner and product owner can push `v*` tags that trigger `.github/workflows/release.yml`.
+
 ## 5. Repo settings
 
 - Settings → General → Features: Issues on, Discussions on, Wiki off, Projects off (Jira is the board).

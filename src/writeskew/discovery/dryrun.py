@@ -321,22 +321,24 @@ def dry_run(
     def _execute_group(
         group_routes: list[tuple[int, Route]],
     ) -> list[tuple[int, Route, str, int, int]]:
-        group_fk_cache: dict[str, int] = {}
+        group_fk_cache: dict[str, int | str] = {}
         res = []
         for idx, route in group_routes:
-            res.append(
-                _execute_single_route(
-                    idx=idx,
-                    route=route,
-                    sandbox=sandbox,
-                    run_id=run_id,
-                    auth_headers=auth_headers,
-                    host=host,
-                    port=port,
-                    catalog=catalog,
-                    fk_cache=group_fk_cache,
-                )
+            item = _execute_single_route(
+                idx=idx,
+                route=route,
+                sandbox=sandbox,
+                run_id=run_id,
+                auth_headers=auth_headers,
+                host=host,
+                port=port,
+                catalog=catalog,
+                fk_cache=group_fk_cache,
             )
+            res.append(item)
+            # Invalidate FK cache when a POST succeeds so subsequent PATCH/DELETE see new rows
+            if route.method.upper() == "POST" and 200 <= item[3] < 300:
+                group_fk_cache.clear()
         return res
 
     if len(groups) <= 1:
