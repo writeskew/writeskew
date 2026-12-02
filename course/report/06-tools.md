@@ -1,6 +1,6 @@
 # 6. Tools, collaboration and contribution evidence
 
-The team used one source of truth for each kind of information ([ADR-0002](../../docs/adr/0002-tracking-github-linear-notion.md), [ADR-0008](../../docs/adr/0008-jira-replaces-linear.md)): the plan lives in the repository, the state of every task lives on GitHub, and Jira is the planning view. This section describes each tool, shows the evidence (figures 6.1 to 6.10, in [`course/evidence/`](../evidence/)), and counts who did what (table 6.1).
+The team used one source of truth for each kind of information ([ADR-0002](../../docs/adr/0002-tracking-github-linear-notion.md), [ADR-0008](../../docs/adr/0008-jira-replaces-linear.md)): the plan lives in the repository, the state of every task lives on GitHub, and Jira is the planning view. This section describes each tool, shows the evidence (figures 6.1 to 6.11, in [`course/evidence/`](../evidence/)), and counts who did what (table 6.1).
 
 ## 6.1 The tools
 
@@ -43,26 +43,21 @@ How to take each screenshot, and its caption, is in [`course/evidence/README.md`
 
 ## 6.3 Contribution
 
-Table 6.1. Contribution by member. GitHub counts were taken from the GitHub API on 26 November 2026 at 09:40 UTC. Tasks are counted from `scrum/sprints/*.yaml` (planned) and the commits on `main` that carry the task ID (done), which is the rule `scripts/scrum.py` uses for task status.
+Table 6.1. Contribution by member. GitHub PR and review counts were taken from the GitHub API on 2 December 2026 (`gh pr list` and GraphQL `reviews`). Tasks are counted from `scrum/sprints/*.yaml` (scheduled + stretch) and commits on `origin/main` that carry the task ID (done), which is the rule `scripts/scrum.py` uses for task status.
 
 | Member | GitHub | Lanes | Tasks planned | Tasks done | PRs opened | PRs merged | Reviews given |
 |---|---|---|---|---|---|---|---|
-| Shaik Mohammed Mustaqeem Rafi | `Mustaqeem-Rafi` | C Execution and oracle, D Output and agents | 26 | 18 | 31 | 31 | 55 (on 48 PRs) |
-| Tejas | `theo-73` | A Discovery | 24 | 16 | 17 | 16 | 3 |
-| Pawan | `Pawanrudupa` | B Sandbox, CI and RaceBench | 24 | 18 | 22 | 21 | 0 |
-| Javeria Taj | `Javeria-taj` | E Experience | 23 | 14 | 16 | 14 | 1 |
-| **Team** | | | **97** | **66** | **86** | **82** | **59** |
+| Shaik Mohammed Mustaqeem Rafi | `Mustaqeem-Rafi` | C Execution and oracle, D Output and agents | 28 (26 + 2 stretch) | 27 | 42 | 41 | 77 (on 70 PRs) |
+| Tejas | `theo-73` | A Discovery | 26 (24 + 2 stretch) | 25 | 26 | 25 | 3 |
+| Pawan | `Pawanrudupa` | B Sandbox, CI and RaceBench | 25 (24 + 1 stretch) | 23 | 25 | 25 | 0 |
+| Javeria Taj | `Javeria-taj` | E Experience | 23 (23 + 0 stretch) | 22 | 23 | 23 | 1 |
+| **Team** | | | **102 (97 + 5 stretch)** | **97** | **116** | **114** | **81** |
 
-- "Reviews given" counts formal GitHub reviews (approve, comment or request changes) on other members' PRs. Comments without a review are not counted.
-- "Tasks done" counts tasks merged by 26 November. Sprint 5 runs until 6 December.
-- **Jira numbers are still to be added** (issues completed per assignee, from the Jira sprint reports): see [`course/evidence/README.md`](../evidence/README.md).
-
-<!-- How the numbers were made (re-run before the final PDF, S5-D-05):
-     gh pr list --state all --limit 1000 --json number,state,author     (PRs opened and merged per author)
-     gh api graphql ... pullRequests { reviews { author state } }       (reviews on PRs by someone else)
-     tasks: scrum/sprints/*.yaml owner + "[<task id>]" in `git log origin/main --format=%s` -->
+- "Reviews given" counts formal GitHub reviews (approve, comment or request changes) on other members' PRs (excluding automated bot reviews). Comments without a review are not counted.
+- "Tasks done" counts commits carrying `[<task id>]` merged on `origin/main` as of 2 December 2026 (prior to `S5-D-05`). Note that `S5-B-05` (`#151`) is closed on GitHub; remaining open Sprint 5 items are tracked in [`scrum/reports/sprint-5.md`](../../scrum/reports/sprint-5.md).
+- **Jira numbers:** live Sprint board, timeline, and sprint reports are hosted on Jira (`SKEW`, board 1); `scripts/scrum.py` and GitHub remain the canonical task-state record ([`scrum/jira-setup.md`](../../scrum/jira-setup.md)).
 
 ## 6.4 Links
 
-- Jira board: `https://smrafi405.atlassian.net/jira/software/projects/SKEW/boards` (the site and project key are in [`scrum/jira-setup.md`](../../scrum/jira-setup.md); check the board number before the PDF is assembled)
+- Jira board: [https://smrafi405.atlassian.net/jira/software/projects/SKEW/boards/1](https://smrafi405.atlassian.net/jira/software/projects/SKEW/boards/1)
 - Repository: [https://github.com/writeskew/writeskew](https://github.com/writeskew/writeskew)

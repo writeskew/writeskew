@@ -115,6 +115,22 @@ In the recorded 24 November 2026 session on `racebench/apps/bookshop/planted`, C
 - **v0.2:** Deterministic interleaving replay, fixes for the two held-out misses, raw DBAPI hooks, background-worker tracing, and SARIF output.
 - **v0.3 & Module 2:** Second web stack (Django ORM or Express + Prisma) and local capacity sizing calibrated on CapacityBench. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Team
+
+| Member | GitHub | Roles | Lanes |
+|---|---|---|---|
+| **Shaik Mohammed Mustaqeem Rafi** | [`@Mustaqeem-Rafi`](https://github.com/Mustaqeem-Rafi) | Product Owner, Maintainer | C Execution and oracle, D Output and agents |
+| **Tejas** | [`@theo-73`](https://github.com/theo-73) | Maintainer | A Discovery |
+| **Pawan** | [`@Pawanrudupa`](https://github.com/Pawanrudupa) | Maintainer, Held-Out Author | B Sandbox, CI and RaceBench |
+| **Javeria Taj** | [`@Javeria-taj`](https://github.com/Javeria-taj) | Lead Designer, Maintainer | E Experience |
+
+## Tools
+
+- **Jira (planning):** [Writeskew `SKEW` board](https://smrafi405.atlassian.net/jira/software/projects/SKEW/boards/1) — sprint board, timeline (Gantt), and burndown charts ([`scrum/jira-setup.md`](scrum/jira-setup.md)).
+- **GitHub (code, issues, review):** [`github.com/writeskew/writeskew`](https://github.com/writeskew/writeskew) — YAML task specs in [`scrum/sprints/`](scrum/sprints/) synced via `scripts/scrum.py`, branch-per-task PRs with `Closes #<issue>` and `SKEW-<n>`, and cross-lane peer review ([`scrum/team.yaml`](scrum/team.yaml)).
+- **CI, Release & Pages (GitHub Actions):** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`make check`, `mkdocs build --strict`, clean install, Docker e2e), [`.github/workflows/release.yml`](.github/workflows/release.yml) (PyPI Trusted Publishing via OIDC + Sigstore build provenance), and [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (landing page deployment).
+- **Course deliverables (CCA):** [`course/README.md`](course/README.md), [`course/report/writeskew-cca-report.pdf`](course/report/writeskew-cca-report.pdf), and [`course/presentation/writeskew-cca.pdf`](course/presentation/writeskew-cca.pdf).
+
 ## Contributing
 
 | Path | What |
