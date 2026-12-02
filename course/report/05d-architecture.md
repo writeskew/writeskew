@@ -8,8 +8,8 @@
 
 The system is architected around three foundational design principles established across the project's Architecture Decision Records:
 1. **Contracts-First Layered Architecture ([ADR-0004](../../docs/adr/0004-contracts-first-lanes.md)):** Strict separation of concerns across five sprint lanes (`A` Discovery, `B` Sandbox & CI, `C` Execution & Oracle, `D` Output & MCP, and `E` Experience). Subsystems communicate solely across frozen Pydantic contracts defined in [`src/writeskew/core/models.py`](../../src/writeskew/core/models.py) and interfaces in [`interfaces.py`](../../src/writeskew/core/interfaces.py).
-2. **Hermetic Containerized Sandbox Isolation ([ADR-0001](../../docs/adr/0001-docker-sandbox-no-cloud.md), [ADR-0002](../../docs/adr/0002-internal-network-no-ports.md)):** The application under test, its relational database, third-party mock stubs, and the burst driver run entirely inside an internal Docker network (`ws_sandbox`) with zero egress to the public internet and zero published host ports.
-3. **In-Sandbox Synchronization ([ADR-0003](../../docs/adr/0003-small-bursts-driver-in-sandbox.md)):** Bursts are dispatched by a dedicated driver container running adjacent to the target application inside the virtual bridge network, eliminating host port-forwarding latency and scheduling jitter.
+2. **Hermetic Containerized Sandbox Isolation ([`docs/architecture.md`](../../docs/architecture.md), [`docs/safety.md`](../../docs/safety.md)):** The application under test, its relational database, third-party mock stubs, and the burst driver run entirely inside an internal Docker network (`ws_sandbox`) with zero egress to the public internet and zero published host ports.
+3. **In-Sandbox Synchronization ([ADR-0003](../../docs/adr/0003-burst-defaults.md)):** Bursts are dispatched by a dedicated driver container running adjacent to the target application inside the virtual bridge network, eliminating host port-forwarding latency and scheduling jitter.
 
 ---
 
@@ -118,11 +118,10 @@ Understanding the operational boundaries of writeskew is vital for proper deploy
 
 ### 5.4.7 Traceability to Architecture Decision Records (ADRs)
 
-The architecture and deployment design directly implements the decisions documented in the project's ADR repository:
-- **ADR-0001 (Docker Sandbox over Cloud Emulators):** Mandates local Docker Compose execution to guarantee 100% offline reproducibility without cloud billing or rate limits.
-- **ADR-0002 (Internal Bridge Network with Zero Host Ports):** Enforces network security by blocking public egress and eliminating port collisions on host machines.
-- **ADR-0003 (In-Sandbox Driver Container):** Places the burst engine on the internal network alongside the API container to achieve microsecond-grade release synchronization.
-- **ADR-0004 (Contracts-First Parallel Lanes):** Formalizes the separation between Presentation (L1), Pipeline (L2), Storage (L3), and Sandbox (L4) via frozen Pydantic models.
-- **ADR-0005 (In-App Hook Attribution):** Intercepts SQL execution directly within SQLAlchemy engines and session flushes to attribute race conditions to exact source lines.
-- **ADR-0007 (Fast Table Snapshot Restores):** Replaces container restarts with zero-copy `ws_snap_*` table cloning for sub-5ms state resets.
-- **ADR-0008 (PyPI Trusted Publishing via OIDC):** Implements secretless GitHub Actions release publishing using cryptographic OpenID Connect claims.
+The architecture and deployment design directly implements the decisions documented in [`docs/architecture.md`](../../docs/architecture.md), [`docs/safety.md`](../../docs/safety.md), and the project's ADR repository ([`docs/adr/`](../../docs/adr/)):
+- **[ADR-0001 (Apache-2.0 License)](../../docs/adr/0001-license-apache-2.md):** Establishes permissive open-source licensing for the CLI, benchmarks, and CI distribution.
+- **[ADR-0003 (Burst Defaults and In-Sandbox Synchronization)](../../docs/adr/0003-burst-defaults.md):** Defines warm-up bursts, `N = 2` detection trials, early stopping after 2 violations, and running the burst driver inside the sandbox network.
+- **[ADR-0004 (Contracts-First Parallel Lanes)](../../docs/adr/0004-contracts-first-lanes.md):** Formalizes the separation between Presentation (L1), Pipeline (L2), Storage (L3), and Sandbox (L4) via frozen Pydantic models.
+- **[ADR-0006 (Fast Table Snapshot Restores)](../../docs/adr/0006-snapshot-method.md):** Replaces container restarts with zero-copy `ws_snap_*` table cloning for sub-5ms state resets.
+- **[ADR-0007 (Synthesized Test Identities)](../../docs/adr/0007-identities.md):** Standardizes single-user and multi-user authentication modes across sandbox runs.
+- **Hermetic Sandbox & OIDC Release Topology ([`docs/safety.md`](../../docs/safety.md), [`scrum/release.md`](../../scrum/release.md)):** Enforces internal Docker networking with blocked egress, DSN refusal guards, and secretless PyPI Trusted Publishing via OIDC.
