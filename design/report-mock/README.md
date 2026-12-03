@@ -109,7 +109,7 @@ Underscores become spaces, and the first letter is upper case. A `.sum` row is l
 | Marks | `action` | Read is a dot, write a square, save a tick that ends the bar, response a ring. Shape, not only colour |
 | Label | `detail` | As is. `commit` is always shown as "saved", the approved word |
 | Code line | `call_site` | Only on hover, focus or tap, on events that have one. Escape hides it |
-| Caption | `n` and the number of lanes | "Showing 2 of the 20 buyers in the burst" |
+| Caption | The number of lanes. Not `n`: that is the size of the detection bursts, and the timeline is from the impact burst | "Showing 2 buyers from the burst" |
 | Axis | the last `t_ms` | About four round values from 0, so it fits microseconds and hundreds of milliseconds |
 
 A label takes a free slot above or below its bar. If neither is free it is not drawn on the lane, and the words stay in the list for screen readers and on the phone layout. Times to scale need width, so the phone layout lists the same events in order and is not to scale. The timeline has no animation, so there is nothing to turn off for `prefers-reduced-motion`.

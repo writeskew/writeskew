@@ -156,7 +156,7 @@
             {%- endfor %}
           </ol>
         </div>
-        <figcaption>{% if ns.lanes|length == f.n %}Showing {{ 'both' if f.n == 2 else 'all ' ~ f.n }} buyers in the burst.{% else %}Showing {{ ns.lanes|length }} of the {{ f.n }} buyers in the burst.{% endif %} Times are from the first read. Select a read or a write to see its line of code.</figcaption>
+        <figcaption>Showing {{ ns.lanes|length }} buyer{{ '' if ns.lanes|length == 1 else 's' }} from the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
       </figure>
 {%- endmacro -%}
 {%- macro fixes(f) -%}
@@ -1322,7 +1322,7 @@ footer {
               {%- endfor %}
               <div>
                 <dt>Buyers</dt>
-                <dd>{% if f.identity == 'many-users' %}{{ f.n }} different users, one per request{% else %}{{ f.n }} requests from one user{% endif %} <code>{{ f.identity }}</code></dd>
+                <dd>{% if f.identity == 'many-users' %}A different user for each request{% else %}One user sends every request{% endif %} <code>{{ f.identity }}</code></dd>
               </div>
             </dl>
           </div>

@@ -88,14 +88,16 @@ Every `{placeholder}` maps to a field of `Finding` in [`core/models.py`](../../c
 | `{serial}` | `differences[0].serial` | `1` |
 | `{burst}` | `differences[0].burst` | `14` |
 
+`{n}` is the size of the small detection bursts. `{serial}` and `{burst}` usually come from the larger impact burst, so never put `{n}` in the same sentence as them.
+
 What each template needs:
 
 | Template | Placeholders |
 |---|---|
-| `limit_overrun` | `table`, `column`, `limit`, `n`, `metric`, `serial`, `burst`, `read_line`, `write_line` |
-| `duplicate_creation` | `n`, `metric`, `metric_table`, `metric_column` (a `.dupes` metric), `serial`, `burst`, `read_line`, `write_line` |
-| `lost_update` | `n`, `metric`, `metric_table`, `metric_column` (a `.sum` metric), `serial`, `burst`, `read_line`, `write_line` |
-| `retry_duplication` | `n`, `metric`, `serial`, `burst`, `read_line`, `write_line` |
+| `limit_overrun` | `table`, `column`, `limit`, `metric`, `serial`, `burst`, `read_line`, `write_line` |
+| `duplicate_creation` | `metric`, `metric_table`, `metric_column` (a `.dupes` metric), `serial`, `burst`, `read_line`, `write_line` |
+| `lost_update` | `metric`, `metric_table`, `metric_column` (a `.sum` metric), `serial`, `burst`, `read_line`, `write_line` |
+| `retry_duplication` | `metric`, `serial`, `burst`, `read_line`, `write_line` |
 
 ## Filled by hand: WS-001
 
@@ -103,7 +105,7 @@ The limit-overrun template filled with [`finding_ws001.json`](../../../../tests/
 
 | | Text |
 |---|---|
-| **Template, filled** | Request A and request B both read `books.stock = 1` before either one saves. Each one sees enough, so each one goes ahead. With 20 requests at once, `orders.count` ends at 14, not 1. Between the read at line 23 and the save at line 37, other requests still see the old `stock`. That gap is the race window, and every request in it passes the check. |
+| **Template, filled** | Request A and request B both read `books.stock = 1` before either one saves. Each one sees enough, so each one goes ahead. When they arrive together, `orders.count` ends at 14, not 1. Between the read at line 23 and the save at line 37, other requests still see the old `stock`. That gap is the race window, and every request in it passes the check. |
 | **Fixture today** | Buyer A and buyer B both read stock = 1 before either one saved. Each one saw enough stock, so each one created an order. One copy was sold twice. Stock still shows 0, so the stock column hides the bug: only the order count shows it. |
 
 What each does better:

@@ -109,7 +109,7 @@ def test_ws001_filled_by_hand() -> None:
     assert explain.explanation(WS001) == (
         "Request A and request B both read `books.stock = 1` before either one saves. "
         "Each one sees enough, so each one goes ahead. "
-        "With 20 requests at once, `orders.count` ends at 14, not 1. "
+        "When they arrive together, `orders.count` ends at 14, not 1. "
         "Between the read at line 23 and the save at line 37, other requests still see the "
         "old `stock`. That gap is the race window, and every request in it passes the check."
     )
