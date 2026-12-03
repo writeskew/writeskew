@@ -11,7 +11,7 @@ writeskew finds data-corruption bugs that appear only when requests arrive at th
 
 > **Status: pre-alpha.** Version 0.1.0 is planned for **6 December 2026** and is not on PyPI yet; install from source below until the release goes out.
 
-<a href="design/demo/readme.mp4"><img src="design/demo/readme.gif" width="720" alt="A 30-second recording. writeskew scans the bookshop app: with 1 copy in stock, 20 requests at once made 12 orders. The report's timeline shows both buyers read stock = 1 before either one saved, at app/checkout.py line 23. The fix locks the row in one line, and writeskew verify reports Fix verified, 0 of 50 bursts."></a>
+<a href="design/demo/readme.mp4"><img src="design/demo/readme.gif" width="720" alt="A 30-second recording. writeskew scans the bookshop app: with 1 copy in stock, 20 requests at once made 12 orders. The report's timeline shows two buyers read stock = 1 before either one saved, at app/checkout.py line 23. The fix locks the row in one line, and writeskew verify reports Fix verified, 0 of 50 bursts."></a>
 
 <sub>A real scan and verify on the bookshop app in our benchmark, 30 November 2026. The waits are sped up and say so. The count at once changes from run to run. [MP4, 1080p](design/demo/readme.mp4) · [how it was made](design/demo/record/README.md)</sub>
 

@@ -185,7 +185,7 @@ FAIL WS-001 POST /checkout   limit overrun   Reproduced 2 of 2 bursts
 -&gt; writeskew_verify        Fix verified 0 of 50 bursts, all 3
 
 Human interventions: 0      Wall-clock: 104.27 s</code></pre>
-<p class="e caption" style="left:64.0px;top:439.0px;width:760.0px;height:20.0px">Claude Code over writeskew mcp, on a copy of the bookshop app, 24 November 2026. Tool calls shortened.</p>
+<p class="e caption" style="left:64.0px;top:439.0px;width:760.0px;height:20.0px">A summary of the recorded session of 24 November 2026, not its raw output. The log is in docs/agents.md.</p>
 <ul class="e points s19" style="left:864.0px;top:196.0px;width:352.0px;height:440.0px"><li>Agents test one request at a time too. writeskew gives them an MCP server.</li><li>One prompt. Scan, read each finding, fix the code, verify until every finding says Fix verified.</li><li>B4 is the main clip: play the recording at 2x.</li></ul>
 <div class="foot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
   
@@ -202,7 +202,7 @@ Human interventions: 0      Wall-clock: 104.27 s</code></pre>
 <h2 class="e title" style="left:64.0px;top:76.0px;width:1152.0px;height:104.0px">Measured, including on apps we never tuned on</h2>
 <p class="e lead" style="left:64.0px;top:196.0px;width:1152.0px;height:64.0px">RaceBench: apps with bugs planted on purpose, and a clean twin of each.</p>
 <table class="e table" style="left:64px;top:276px;width:1152px"><colgroup><col style="width:312px"><col style="width:210px"><col style="width:210px"><col style="width:210px"><col style="width:210px"></colgroup><thead><tr><th scope="col"></th><th scope="col">Found</th><th scope="col">False alarms</th><th scope="col">Lines right</th><th scope="col">Time per scan</th></tr></thead><tbody><tr><th scope="row">Public: 3 apps, 12 bugs</th><td>10 of 12 (83.3%)</td><td>0</td><td>10 of 10</td><td>35.3 s median</td></tr><tr><th scope="row">Held-out: 4 private apps, 8 bugs</th><td>6 of 8 (75.0%)</td><td>0</td><td>6 of 6</td><td>33.2 s median</td></tr></tbody></table>
-<ul class="e points s18" style="left:64.0px;top:442.0px;width:1152.0px;height:60.0px"><li>Held-out code was frozen before the run, and nothing was tuned after it.</li><li>Missed on the held-out set: one limit overrun and one duplicate creation. They are the next fixes.</li></ul>
+<ul class="e points s18" style="left:64.0px;top:442.0px;width:1152.0px;height:60.0px"><li>The code was frozen before the held-out run, and nothing was tuned on its results.</li><li>Missed on the held-out set: one limit overrun and one duplicate creation. They are the next fixes.</li></ul>
 <div class="foot"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
   
   <path fill="#1A1D21" d="M117.95 486.08H394.05C444.87 486.08 486.08 444.87 486.08 394.05V117.95C486.08 67.13 444.87 25.92 394.05 25.92H325.97L281.3 193.87Q280.68 196.19 279.22 198.11Q277.76 200.02 275.68 201.22Q273.6 202.43 271.21 202.75Q268.83 203.07 266.5 202.45Q263.36 201.61 261.06 199.31Q258.76 197.01 257.92 193.87L213.25 25.92H117.95C67.13 25.92 25.92 67.13 25.92 117.95V394.05C25.92 444.87 67.13 486.08 117.95 486.08Z"/>

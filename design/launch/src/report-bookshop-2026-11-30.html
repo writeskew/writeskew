@@ -1052,7 +1052,7 @@ footer {
               </div>
               <div>
                 <dt>Buyers</dt>
-                <dd>2 requests from one user <code>same-user</code></dd>
+                <dd>One user sends every request <code>same-user</code></dd>
               </div>
             </dl>
           </div>
@@ -1077,11 +1077,11 @@ footer {
             <li class="ev ev-response ink-a up at-end" style="--t:1.0000;--lane:0"><i class="ev-dot" aria-hidden="true"></i><span class="ev-rail" aria-hidden="true"><i class="ink-a here"></i><i class="ink-b"></i></span><time>20.1 ms</time><span class="ev-text"><span class="ev-who">Buyer A</span> <span class="ev-what">201 Created</span></span></li>
           </ol>
         </div>
-        <figcaption>Showing both buyers in the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
+        <figcaption>Showing 2 buyers from the burst. Times are from the first read. Select a read or a write to see its line of code.</figcaption>
       </figure>
         <section class="prose why" aria-labelledby="ws-001-id ws-001-why">
           <h3 id="ws-001-why">Why it happens</h3>
-          <p>Request A and request B both read `books.stock = 1` before either one saves. Each one sees enough, so each one goes ahead. With 2 requests at once, `orders.count` ends at 12, not 1. Between the read at line 23 and the save at line 29, other requests still see the old `stock`. That gap is the race window, and every request in it passes the check.</p>
+          <p>Request A and request B both read `books.stock = 1` before either one saves. Each one sees enough, so each one goes ahead. When they arrive together, `orders.count` ends at 12, not 1. Between the read at line 23 and the save at line 29, other requests still see the old `stock`. That gap is the race window, and every request in it passes the check.</p>
         </section>
 
         <section class="prose fix" aria-labelledby="ws-001-id ws-001-fix">
