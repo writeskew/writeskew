@@ -8,6 +8,8 @@ import sys
 import zlib
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_DIR = ROOT / "course" / "report"
 CONCLUSION_PATH = REPORT_DIR / "08-conclusion.md"
@@ -17,6 +19,9 @@ README_PATH = ROOT / "README.md"
 
 
 def _load_build_pdf():  # type: ignore[no-untyped-def]
+    # build_pdf.py needs `markdown`, which only the docs group installs. To run this test:
+    # uv run --group docs pytest tests/test_cca_report.py
+    pytest.importorskip("markdown", reason="needs the docs group")
     spec = importlib.util.spec_from_file_location("build_pdf", BUILD_PDF_PATH)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
