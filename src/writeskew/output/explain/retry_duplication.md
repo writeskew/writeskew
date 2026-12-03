@@ -2,7 +2,7 @@
 
 ## What happened
 
-The same request arrives several times at the same moment, as it does when a client retries. Both copies do the work. With {n} copies at once, `{metric}` ends at {burst}, not {serial}.
+The same request arrives several times at the same moment, as it does when a client retries. Both copies do the work. When they arrive together, `{metric}` ends at {burst}, not {serial}.
 
 ## Why
 

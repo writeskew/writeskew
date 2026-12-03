@@ -2,7 +2,7 @@
 
 ## What happened
 
-Request A and request B both look for the same row and find none. Each one creates it. With {n} requests at once, `{metric}` ends at {burst}, not {serial}.
+Request A and request B both look for the same row and find none. Each one creates it. When they arrive together, `{metric}` ends at {burst}, not {serial}.
 
 ## Why
 

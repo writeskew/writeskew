@@ -6,6 +6,9 @@ Add one line under **Unreleased** in every PR that changes behaviour. Start the 
 
 ## Unreleased
 
+### Fixed
+- Report and explanations: stop giving the detection burst's size for the impact burst ("With 2 requests at once, `orders.count` ends at 12", "Showing both buyers in the burst").
+
 ## [0.1.0] — 2026-12-04
 
 ### Added

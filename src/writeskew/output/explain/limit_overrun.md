@@ -2,7 +2,7 @@
 
 ## What happened
 
-Request A and request B both read `{table}.{column} = {limit}` before either one saves. Each one sees enough, so each one goes ahead. With {n} requests at once, `{metric}` ends at {burst}, not {serial}.
+Request A and request B both read `{table}.{column} = {limit}` before either one saves. Each one sees enough, so each one goes ahead. When they arrive together, `{metric}` ends at {burst}, not {serial}.
 
 ## Why
 

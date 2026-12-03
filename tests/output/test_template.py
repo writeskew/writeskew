@@ -12,6 +12,7 @@ import pytest
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from writeskew.core.models import EvidenceLevel, Finding, Rate, ScanReport, TimelineEvent
+from writeskew.output.explain import explanation
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "src" / "writeskew" / "output" / "report" / "templates"
@@ -118,7 +119,7 @@ def test_style_and_script_are_the_mocks(report: ScanReport) -> None:
 def test_timeline_is_the_one_timeline_py_makes(report: ScanReport) -> None:
     finding = report.findings[0]
     raw = [e.model_dump() for e in finding.timeline]
-    assert figure(render(report)) == figure(timeline_py.render(raw, finding.n))
+    assert figure(render(report)) == figure(timeline_py.render(raw))
 
 
 @pytest.mark.parametrize(
@@ -169,7 +170,7 @@ def test_timeline_layout_matches_python_for_other_data(
     timeline = events(rows)
     html = render(with_finding(report, timeline=timeline))
     raw = [e.model_dump() for e in timeline]
-    assert figure(html) == figure(timeline_py.render(raw, report.findings[0].n))
+    assert figure(html) == figure(timeline_py.render(raw))
 
 
 def test_a_clean_scan_passes_and_the_cell_is_whole(report: ScanReport) -> None:
@@ -271,3 +272,19 @@ def test_regions_of_two_findings_have_different_names(report: ScanReport) -> Non
     labels = re.findall(r'<section class="[^"]*" aria-labelledby="([^"]+)"', html)
     assert labels and len(labels) == len(set(labels))
     assert 'aria-labelledby="ws-002-id ws-002-where"' in html
+
+
+def test_the_report_never_gives_the_detection_size_for_the_impact_burst(
+    report: ScanReport,
+) -> None:
+    # Finding.n is the size of the small detection bursts. The difference and the timeline come
+    # from the impact burst (20 requests by default), so "both buyers in the burst" and "2 requests
+    # at once ... ends at 12" were wrong.
+    page = with_finding(report, n=2)
+    finding = page.findings[0]
+    finding.explanation = explanation(finding)
+    text = visible_text(render(page))
+    assert "Showing 2 buyers from the burst." in text
+    assert "both buyers in the burst" not in text
+    assert "2 requests at once" not in text
+    assert "2 different users" not in text and "2 requests from one user" not in text

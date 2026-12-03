@@ -255,7 +255,7 @@ def _five_buyers() -> list[dict[str, Any]]:
 def check_timeline(html: str, report: dict[str, Any]) -> list[str]:
     finding = report["findings"][0]
     errors = []
-    fragment = timeline.render(finding["timeline"], finding["n"])
+    fragment = timeline.render(finding["timeline"])
     if timeline.splice(html, fragment) != html:
         errors.append("the timeline differs from the fixture: run design/report-mock/timeline.py")
     moments = [float(t) for t in re.findall(r'class="ev [^"]*" style="--t:([\d.]+);', html)]
@@ -265,7 +265,7 @@ def check_timeline(html: str, report: dict[str, Any]) -> list[str]:
         errors.append("overlap of two windows is wrong")
     if timeline.overlaps([(0.0, 1.0), (2.0, 3.0)]):
         errors.append("two windows that do not touch must have no overlap")
-    five = timeline.render(_five_buyers(), 20)
+    five = timeline.render(_five_buyers())
     for name in "ABCDE":
         if f'<span class="tl-name" style="--lane:{ord(name) - 65}">Buyer {name}</span>' not in five:
             errors.append(f"five buyers: no lane for Buyer {name}")
