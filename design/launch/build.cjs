@@ -21,8 +21,8 @@ const SITE = URL_ARG > 0 ? process.argv[URL_ARG + 1] : "https://writeskew.github
 const FACT = {
   orders: "12 orders",
   from: "from 1 copy in stock.",
-  burst: "20 requests at once, on a real bookshop app.",
-  why: "Both buyers read stock = 1 before either one saved.",
+  burst: "One burst of 20 requests, on our benchmark bookshop.",
+  why: "Two of the buyers read stock = 1 before either one saved.",
   line: "app/checkout.py:23",
   tagline: ["Your tests send one request at a time.", "writeskew sends them together."],
   stack: "Open source · FastAPI, SQLAlchemy 2, PostgreSQL",
@@ -32,7 +32,7 @@ const FACT = {
 const FORMATS = [
   { name: "x-1600x900", w: 1600, h: 900, layout: "wide", use: "X (Twitter) post" },
   { name: "linkedin-1200x627", w: 1200, h: 627, layout: "wide", use: "LinkedIn link post" },
-  { name: "reddit-1200x900", w: 1200, h: 900, layout: "stack", use: "Reddit image post" },
+  { name: "reddit-1200x900", w: 1200, h: 900, layout: "stack", tight: true, use: "Reddit image post" },
   { name: "devto-1000x420", w: 1000, h: 420, layout: "banner", use: "dev.to cover image" },
   { name: "square-1080x1080", w: 1080, h: 1080, layout: "stack", use: "LinkedIn, Instagram and WhatsApp communities" },
   { name: "poster-square-1080x1080", w: 1080, h: 1080, layout: "poster-square", use: "Community groups, with the QR code" },
@@ -76,16 +76,21 @@ html,body{width:var(--w);height:var(--h);background:var(--paper);color:var(--ink
 .wide .foot{grid-column:1/-1}
 .stack{grid-template-rows:auto auto 1fr auto;align-content:start}
 .stack .big{--hit:13;--from:5.4}
+.tight{padding:calc(var(--u)*4);gap:calc(var(--u)*1.8)}
+.tight .big{--hit:8.4;--from:3.8}
+.tight .card{width:88%}
+.tight .sub.lead{font-size:calc(var(--u)*2.1);margin-top:calc(var(--u)*.9)}
 .stack .card{align-self:center}
+.sub.lead{max-width:none;font-size:calc(var(--u)*2.5);margin-top:calc(var(--u)*1.4)}
 .banner{grid-template-columns:44fr 56fr;align-items:center;padding:calc(var(--u)*4)}
 .banner .text{display:grid;gap:calc(var(--u)*1.6)}
 .banner .big{--hit:6.6;--from:2.9}
 .banner .foot svg{height:calc(var(--u)*3)}
-.poster{grid-template-rows:auto auto auto auto auto auto;align-content:space-between;padding:calc(var(--u)*6);gap:calc(var(--u)*2.6)}
+.poster{grid-template-rows:auto auto auto auto auto auto;align-content:space-between;padding:calc(var(--u)*6);gap:calc(var(--u)*2.2)}
 .poster .lockup svg{height:calc(var(--u)*5.6);width:auto}
-.poster .tag{font:800 calc(var(--u)*5.6)/1.04 var(--font-sans);letter-spacing:-.025em}
+.poster .tag{font:800 calc(var(--u)*5)/1.04 var(--font-sans);letter-spacing:-.025em}
 .poster .tag{text-wrap:balance}.poster .tag span{display:block;color:var(--ink-muted)}
-.poster .big{--hit:15;--from:6.2}
+.poster .big{--hit:12.6;--from:5.4}
 .poster .sub{font-size:calc(var(--u)*2.6);max-width:40ch}
 .poster .card p{font-size:calc(var(--u)*1.7)}
 .poster .qr .code{width:calc(var(--u)*14.5);height:calc(var(--u)*14.5)}
@@ -100,15 +105,15 @@ html,body{width:var(--w);height:var(--h);background:var(--paper);color:var(--ink
 .qr span{display:block;font:400 calc(var(--u)*1.9)/1.35 var(--font-mono);color:var(--ink-muted)}
 .qr .stack-line{font-family:var(--font-sans)}
 .poster-square{grid-template-rows:auto auto auto 1fr;padding:calc(var(--u)*5.6);gap:calc(var(--u)*3)}
-.poster-square .big{--hit:11.5;--from:4.8}
-.poster-square .qr .code{width:calc(var(--u)*20);height:calc(var(--u)*20)}
+.poster-square .big{--hit:10;--from:4.3}
+.poster-square .qr .code{width:calc(var(--u)*17);height:calc(var(--u)*17)}
 .poster-square .qr b{font-size:calc(var(--u)*3.4)}
 .poster-square .qr span{font-size:calc(var(--u)*1.9)}
 .poster-square .foot svg{height:calc(var(--u)*4)}
 `;
 
 const big = `<p class="big"><span class="hit">${FACT.orders}</span><span class="from">${FACT.from}</span></p>`;
-const card = `<figure class="card"><img src="${TIMELINE}" alt=""><p>The real report: the race window, and buyer B's read at <code>${FACT.line}</code>.</p></figure>`;
+const card = `<figure class="card"><img src="${TIMELINE}" alt=""><p>writeskew's report on our benchmark bookshop, which has this race planted in it. Two of the 20 buyers. Read: <code>${FACT.line}</code>.</p></figure>`;
 const foot = `<div class="foot">${LOCKUP}<span>${FACT.repo}</span></div>`;
 
 function body(f, qr) {
@@ -116,9 +121,9 @@ function body(f, qr) {
     case "wide":
       return `<div class="text"><p class="kicker">${FACT.stack}</p>${big}<p class="sub">${FACT.burst} ${FACT.why}</p></div>${card}${foot}`;
     case "stack":
-      return `<p class="kicker">${FACT.stack}</p>${big}${card}${foot}`;
+      return `<p class="kicker">${FACT.stack}</p><div>${big}<p class="sub lead">${FACT.burst}</p></div>${card}${foot}`;
     case "banner":
-      return `<div class="text">${LOCKUP.replace("<svg", '<svg style="height:calc(var(--u)*3.4);width:auto"')}${big}<p class="sub">${FACT.why}</p></div>${card}`;
+      return `<div class="text">${LOCKUP.replace("<svg", '<svg style="height:calc(var(--u)*3.4);width:auto"')}${big}<p class="sub">${FACT.burst}</p></div>${card}`;
     case "poster":
       return `<div class="lockup">${LOCKUP}</div>
 <p class="tag">${FACT.tagline[0]}<span>${FACT.tagline[1]}</span></p>
@@ -131,7 +136,7 @@ ${card}
 </div>
 <div class="qr"><div class="code">${qr}</div><div><b>Scan for the site</b><span>${SITE.replace(/^https:\/\//, "")}</span><span class="stack-line">${FACT.stack}. Apache-2.0.</span></div></div>`;
     case "poster-square":
-      return `${foot}${big}${card}<div class="qr"><div class="code">${qr}</div><div><b>Your tests send one request at a time. writeskew sends them together.</b><span>${SITE.replace(/^https:\/\//, "")}</span></div></div>`;
+      return `${foot}<div>${big}<p class="sub lead">${FACT.burst}</p></div>${card}<div class="qr"><div class="code">${qr}</div><div><b>Your tests send one request at a time. writeskew sends them together.</b><span>${SITE.replace(/^https:\/\//, "")}</span></div></div>`;
     default:
       throw new Error(f.layout);
   }
@@ -145,7 +150,7 @@ ${card}
   const out = HERE;
   for (const f of FORMATS) {
     const u = f.w / 100;
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${f.name}</title><style>${FONTS}\n${CSS}\n:root{--w:${f.w}px;--h:${f.h}px;--u:${u}px}</style></head><body><main class="page ${f.layout}">${body(f, qr)}</main></body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${f.name}</title><style>${FONTS}\n${CSS}\n:root{--w:${f.w}px;--h:${f.h}px;--u:${u}px}</style></head><body><main class="page ${f.layout}${f.tight ? " tight" : ""}">${body(f, qr)}</main></body></html>`;
     const file = path.join(tmp, `${f.name}.html`);
     fs.writeFileSync(file, html);
     const scale = f.a3 ? 1754 / 1123 : 1; // the A3 preview at 150 dpi
@@ -154,7 +159,7 @@ ${card}
     await page.evaluate(() => document.fonts.ready);
     const overflow = await page.evaluate(() => {
       const m = document.querySelector("main");
-      return [...m.children].filter((c) => { const r = c.getBoundingClientRect(); return r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5; }).map((c) => `${c.className || c.tagName} (bottom ${Math.round(c.getBoundingClientRect().bottom)} of ${innerHeight})`);
+      return [...m.children].filter((c) => { const r = c.getBoundingClientRect(); const edge = innerWidth * 0.03; return r.bottom > innerHeight - edge || r.right > innerWidth - edge; }).map((c) => `${c.className || c.tagName} (bottom ${Math.round(c.getBoundingClientRect().bottom)} of ${innerHeight})`);
     });
     if (overflow.length) throw new Error(`${f.name}: content runs off the image: ${overflow.join(", ")}`);
     await page.screenshot({ path: path.join(out, `${f.name}.png`) });

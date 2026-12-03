@@ -89,7 +89,7 @@ const SCENES = () => [
   { a: 0.0, b: 2.6, cap: "Your tests send one request at a time.", draw: (u) => term(DATA.scan, u / 2.2, null, false) },
   { a: 2.6, b: 6.6, cap: "writeskew sends them together, in a sandbox.", draw: (u) => term(DATA.scan, 1, u / 4, false) },
   { a: 6.6, b: 12.4, cap: `1 copy in stock. ${DATA.scan.atOnce} orders.`, draw: () => term(DATA.scan, 1, 1, true) },
-  { a: 12.4, b: 15.0, cap: "Both buyers read stock = 1 before either saved.", draw: () => report(DATA.stills.timeline) },
+  { a: 12.4, b: 15.0, cap: "Two buyers read stock = 1 before either saved.", draw: () => report(DATA.stills.timeline) },
   { a: 15.0, b: 17.6, cap: "The report shows the line of code.", draw: () => report(DATA.stills.hover) },
   { a: 17.6, b: 21.8, cap: "The fix is one line: lock the row.", draw: (u) => editor(u / 3) },
   { a: 21.8, b: 30.0, cap: "0 of 50 bursts broke it. Fix verified.", draw: (u) => term(DATA.verify, u / 1.6, Math.max(0, (u - 1.8) / 3.4), true) },
