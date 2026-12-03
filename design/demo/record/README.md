@@ -20,7 +20,7 @@ Task S5-E-01. Owner: Javeria (lane E). The shot list is [`../storyboard.md`](../
 | The fix | The real line 23 of `app/checkout.py`, and the real fix (the clean twin's line). |
 | Captions | Burned in, 29 px on an 800 px frame (about 13 px on a 360 px phone). |
 
-The count at once changes from run to run (see the storyboard). On 30 Nov three takes printed 2, 12 and 2 rows. In two of them the 20-request impact burst missed, so the scan showed its 2-request detection burst instead (`pipeline.py` does this on purpose). As the storyboard allows, the clearest take, take 2, is used, and this paragraph says so. The cut says whatever the recorded scan printed: `make.cjs` reads it from the cast, so a new take updates the caption by itself.
+The count at once changes from run to run (see the storyboard). On 30 Nov three takes printed 2, 12 and 2 rows. In take 1 the 20-request impact burst missed, so the scan showed its 2-request detection burst (`pipeline.py` does this on purpose). In take 3 the impact burst hit, but made only 2 orders. The clearest take, take 2, is used, and it is the largest of the three. The cut says whatever the recorded scan printed: `make.cjs` reads it from the cast, so a new take updates the caption by itself.
 
 ## Make it again
 
@@ -57,5 +57,5 @@ Before the fix, copy the report somewhere: `writeskew report` after the fix woul
 
 ## Checks
 
-- **GIF on a phone.** Not checked on a real phone. On a 360 px phone, GitHub shows the GIF about 328 px wide, so the 29 px caption is about 12 px high and the terminal text about 7 px. The caption carries the story; the terminal is legible from the MP4. Check by hand on GitHub once this is merged.
+- **GIF on a phone.** Checked on 3 December on the public README in an emulated 360 px phone (3x screen): GitHub shows the GIF 294 px wide, the caption reads easily and the terminal text is small but legible. Not checked on a real phone.
 - **MP4.** Frames pulled back out of each file with AVFoundation, at 10, 16 and 28 s for the README cut and at several times for each clip: every frame decodes, and the durations are as written.

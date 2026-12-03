@@ -90,7 +90,7 @@ module.exports = {
       title: "A coding agent found, fixed and proved all three",
       layout: "terminal",
       code: agent,
-      codeCaption: "Claude Code over writeskew mcp, on a copy of the bookshop app, 24 November 2026. Tool calls shortened.",
+      codeCaption: "A summary of the recorded session of 24 November 2026, not its raw output. The log is in docs/agents.md.",
       points: [
         "Agents test one request at a time too. writeskew gives them an MCP server.",
         "One prompt. Scan, read each finding, fix the code, verify until every finding says Fix verified.",
@@ -112,7 +112,7 @@ module.exports = {
         ],
       },
       points: [
-        "Held-out code was frozen before the run, and nothing was tuned after it.",
+        "The code was frozen before the held-out run, and nothing was tuned on its results.",
         "Missed on the held-out set: one limit overrun and one duplicate creation. They are the next fixes.",
       ],
       notes: "Say the miss plainly. Stability was 100% over 3 runs on both. Sources: racebench/results/2026-11-21-public.md, racebench/results/2026-11-30-heldout.md.",
