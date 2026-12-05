@@ -19,9 +19,6 @@ README_PATH = ROOT / "README.md"
 
 
 def _load_build_pdf():  # type: ignore[no-untyped-def]
-    # build_pdf.py needs `markdown`, which only the docs group installs. To run this test:
-    # uv run --group docs pytest tests/test_cca_report.py
-    pytest.importorskip("markdown", reason="needs the docs group")
     spec = importlib.util.spec_from_file_location("build_pdf", BUILD_PDF_PATH)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
@@ -55,7 +52,8 @@ def test_conclusion_section_exists_and_links_limitations_and_references() -> Non
     assert "racebench/results/2026-11-30-heldout.md" in text
 
 
-def test_build_html_assembles_all_eight_sections_and_nine_figures() -> None:
+def test_build_html_assembles_all_eight_sections_and_twenty_figures() -> None:
+    pytest.importorskip("markdown", reason="needs the docs group")
     mod = _load_build_pdf()
     html_text = mod.build_html()
     assert 'id="sec-1"' in html_text
@@ -77,12 +75,40 @@ def test_build_html_assembles_all_eight_sections_and_nine_figures() -> None:
         "fig-5-3a",
         "fig-5-3b",
         "fig-5-4",
+        *(f"fig-6-{i}" for i in range(1, 12)),
     ):
         assert f'id="{fig_id}"' in html_text, f"Missing figure {fig_id}"
 
     assert mod.GITHUB_REPO_URL in html_text
     assert mod.JIRA_BOARD_URL in html_text
     assert "|---|" not in html_text
+
+
+def test_all_eleven_evidence_screenshots_exist_and_links_resolve() -> None:
+    evidence_dir = ROOT / "course" / "evidence"
+    expected_files = (
+        "jira-board.png",
+        "jira-backlog.png",
+        "jira-timeline.png",
+        "jira-sprint-2-burndown.png",
+        "jira-sprint-3-burndown.png",
+        "jira-sprint-report.png",
+        "github-repo-home.png",
+        "github-tree.png",
+        "github-commits.png",
+        "github-reviewed-pr.png",
+        "github-ci-checks.png",
+    )
+    for name in expected_files:
+        path = evidence_dir / name
+        assert path.is_file(), f"Missing evidence screenshot: {path}"
+        assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG header: {path}"
+
+    mod = _load_build_pdf()
+    for rel_path in mod.SECTION_ANCHORS:
+        src = ROOT / rel_path
+        assert src.is_file(), f"Missing report source file: {src}"
+        mod._rewrite_links(src.read_text(encoding="utf-8"), src)
 
 
 def test_cca_report_pdf_exists_and_has_valid_links() -> None:
@@ -95,6 +121,7 @@ def test_cca_report_pdf_exists_and_has_valid_links() -> None:
     assert not any(u.startswith("file://") for u in uris), f"Found local file:// URIs: {uris}"
     assert "https://github.com/writeskew/writeskew" in uris
     assert "https://smrafi405.atlassian.net/jira/software/projects/SKEW/boards/1" in uris
+    assert "https://pypi.org/project/writeskew/" in uris
 
 
 def test_readme_has_team_and_tools_sections() -> None:

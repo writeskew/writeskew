@@ -2,7 +2,7 @@
 
 Screenshots for report section 6 ([`../report/06-tools.md`](../report/06-tools.md)). Take them in a desktop browser at **1440 × 900, 100% zoom, light theme**, so the text stays readable when the report is printed at A4 width. Crop to the content, not the whole screen. Save as PNG with the file name below.
 
-**Taken on 3 December 2026** (logged out, so nothing personal is on screen): the five `github-*.png`. **Still to take:** the six `jira-*.png`. They need a Jira login. The repository is public, so crop out email addresses and anything about a bug in someone else's project.
+**Captured and committed:** the five `github-*.png` screenshots (taken on 3 December 2026 while logged out, so nothing personal is on screen) and the six `jira-*.png` screenshots (taken on 5 December 2026).
 
 | File | Where to go | What must be visible | Caption (paste under the figure) |
 |---|---|---|---|

@@ -41,20 +41,64 @@ For design tasks the agent offers two or three options and the designer chooses.
 
 How to take each screenshot, and its caption, is in [`course/evidence/README.md`](../evidence/README.md).
 
+![Figure 6.1 — The Jira board for Sprint 5](../evidence/jira-board.png)
+
+*Figure 6.1 — The Jira board for Sprint 5: To Do, In Progress, In Review and Done, with one card per task.*
+
+![Figure 6.2 — The backlog](../evidence/jira-backlog.png)
+
+*Figure 6.2 — The backlog: five sprints, and the stretch tasks that have no sprint.*
+
+![Figure 6.3 — The Timeline view](../evidence/jira-timeline.png)
+
+*Figure 6.3 — The Timeline view: the Gantt chart, built from each task's start and due dates.*
+
+![Figure 6.4 — Sprint 2 burndown](../evidence/jira-sprint-2-burndown.png)
+
+*Figure 6.4 — Sprint 2 burndown.*
+
+![Figure 6.5 — Sprint 3 burndown](../evidence/jira-sprint-3-burndown.png)
+
+*Figure 6.5 — Sprint 3 burndown.*
+
+![Figure 6.6 — Sprint 3 report](../evidence/jira-sprint-report.png)
+
+*Figure 6.6 — Sprint 3 report: what was completed and what moved on.*
+
+![Figure 6.7 — The repository home page](../evidence/github-repo-home.png)
+
+*Figure 6.7 — The repository home page.*
+
+![Figure 6.8 — The folder tree](../evidence/github-tree.png)
+
+*Figure 6.8 — The folder tree: the tool, the benchmark, design, docs, the plan and the course files.*
+
+![Figure 6.9 — The history of main](../evidence/github-commits.png)
+
+*Figure 6.9 — The history of `main` in late November: one squash-merged commit per task, with its task ID.*
+
+![Figure 6.10 — A reviewed pull request](../evidence/github-reviewed-pr.png)
+
+*Figure 6.10 — A reviewed pull request.*
+
+![Figure 6.11 — The eight CI checks on a pull request](../evidence/github-ci-checks.png)
+
+*Figure 6.11 — The eight CI checks on a pull request, all passing.*
+
 ## 6.3 Contribution
 
-Table 6.1. Contribution by member. GitHub PR and review counts were taken from the GitHub API on 2 December 2026 (`gh pr list` and GraphQL `reviews`). Tasks are counted from `scrum/sprints/*.yaml` (scheduled + stretch) and commits on `origin/main` that carry the task ID (done), which is the rule `scripts/scrum.py` uses for task status.
+Table 6.1. Contribution by member. GitHub PR and review counts were taken from the GitHub API on 5 December 2026 (`gh pr list` and GraphQL `reviews`). Tasks are counted from `scrum/sprints/*.yaml` (scheduled + stretch) and commits on `origin/main` that carry the task ID (done), which is the rule `scripts/scrum.py` uses for task status.
 
 | Member | GitHub | Lanes | Tasks planned | Tasks done | PRs opened | PRs merged | Reviews given |
 |---|---|---|---|---|---|---|---|
-| Shaik Mohammed Mustaqeem Rafi | `Mustaqeem-Rafi` | C Execution and oracle, D Output and agents | 28 (26 + 2 stretch) | 27 | 42 | 41 | 77 (on 70 PRs) |
-| Tejas | `theo-73` | A Discovery | 26 (24 + 2 stretch) | 25 | 26 | 25 | 3 |
+| Shaik Mohammed Mustaqeem Rafi | `Mustaqeem-Rafi` | C Execution and oracle, D Output and agents | 28 (26 + 2 stretch) | 28 | 43 | 42 | 81 (on 74 PRs) |
+| Tejas | `theo-73` | A Discovery | 26 (24 + 2 stretch) | 26 | 27 | 26 | 3 |
 | Pawan | `Pawanrudupa` | B Sandbox, CI and RaceBench | 25 (24 + 1 stretch) | 23 | 25 | 25 | 0 |
-| Javeria Taj | `Javeria-taj` | E Experience | 23 (23 + 0 stretch) | 22 | 23 | 23 | 1 |
-| **Team** | | | **102 (97 + 5 stretch)** | **97** | **116** | **114** | **81** |
+| Javeria Taj | `Javeria-taj` | E Experience | 23 (23 + 0 stretch) | 22 | 26 | 26 | 1 |
+| **Team** | | | **102 (97 + 5 stretch)** | **99** | **121** | **119** | **85** |
 
 - "Reviews given" counts formal GitHub reviews (approve, comment or request changes) on other members' PRs (excluding automated bot reviews). Comments without a review are not counted.
-- "Tasks done" counts commits carrying `[<task id>]` merged on `origin/main` as of 2 December 2026 (prior to `S5-D-05`). Note that `S5-B-05` (`#151`) is closed on GitHub; remaining open Sprint 5 items are tracked in [`scrum/reports/sprint-5.md`](../../scrum/reports/sprint-5.md).
+- "Tasks done" counts commits carrying `[<task id>]` merged on `origin/main` as of 5 December 2026 (all 102 Sprint 0–5 task issues are closed on GitHub; the remaining three tasks were merged under follow-up/earlier PR titles).
 - **Jira numbers:** live Sprint board, timeline, and sprint reports are hosted on Jira (`SKEW`, board 1); `scripts/scrum.py` and GitHub remain the canonical task-state record ([`scrum/jira-setup.md`](../../scrum/jira-setup.md)).
 
 ## 6.4 Links
