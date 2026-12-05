@@ -9,7 +9,7 @@
 
 writeskew finds data-corruption bugs that appear only when requests arrive at the same moment (`limit_overrun`, `duplicate_creation`, `lost_update`, and `retry_duplication`). It proves each one against real PostgreSQL, points to the read and write lines of code, and generates a failing pytest regression test with no user-written scenarios.
 
-> **Status: pre-alpha.** Version 0.1.0 is planned for **6 December 2026** and is not on PyPI yet; install from source below until the release goes out.
+> **Release: `v0.1.0`** is live on [PyPI](https://pypi.org/project/writeskew/) ([release notes](https://github.com/writeskew/writeskew/releases/tag/v0.1.0)) — install with `pipx install writeskew`.
 
 <a href="design/demo/readme.mp4"><img src="design/demo/readme.gif" width="720" alt="A 30-second recording. writeskew scans the bookshop app: with 1 copy in stock, 20 requests at once made 12 orders. The report's timeline shows two buyers read stock = 1 before either one saved, at app/checkout.py line 23. The fix locks the row in one line, and writeskew verify reports Fix verified, 0 of 50 bursts."></a>
 
@@ -17,7 +17,14 @@ writeskew finds data-corruption bugs that appear only when requests arrive at th
 
 ## Install
 
-**Prerequisites:** Docker with Compose v2, [`uv`](https://docs.astral.sh/uv/getting-started/installation/), and Git (macOS, Linux, or Windows WSL2). v0.1 targets **FastAPI + SQLAlchemy 2 (sync or async) + PostgreSQL 14+**.
+**Prerequisites:** Docker with Compose v2, Python 3.11+ (with [`pipx`](https://pipx.pypa.io/) or [`uv`](https://docs.astral.sh/uv/getting-started/installation/)), and Git (macOS, Linux, or Windows WSL2). v0.1 targets **FastAPI + SQLAlchemy 2 (sync or async) + PostgreSQL 14+**.
+
+```bash
+pipx install writeskew
+writeskew --version
+```
+
+Or run from source against the built-in RaceBench apps:
 
 ```bash
 git clone https://github.com/writeskew/writeskew
@@ -27,7 +34,7 @@ uv run writeskew doctor racebench/apps/bookshop/planted
 uv run writeskew scan racebench/apps/bookshop/planted
 ```
 
-To scan your own Docker Compose app, run `uv run writeskew init /path/to/app` then `uv run writeskew scan /path/to/app` (or pass `--changed` in CI). Once `0.1.0` ships on PyPI, you will be able to install globally with `pipx install writeskew`. See [`docs/getting-started.md`](docs/getting-started.md) for the full walkthrough.
+To scan your own Docker Compose app, run `writeskew init /path/to/app` then `writeskew scan /path/to/app` (or pass `--changed` in CI). See [`docs/getting-started.md`](docs/getting-started.md) for the full walkthrough.
 
 ## Real terminal output
 

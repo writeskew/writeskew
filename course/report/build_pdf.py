@@ -1,8 +1,8 @@
 """Assemble the 8-section writeskew CCA report into print HTML and export PDF.
 
 Usage:
-    uv run python course/report/build_pdf.py
-    uv run python course/report/build_pdf.py --html-only /tmp/cca-report.html
+    uv run --group docs python course/report/build_pdf.py
+    uv run --group docs python course/report/build_pdf.py --html-only /tmp/cca-report.html
 """
 
 from __future__ import annotations
@@ -16,8 +16,6 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-
-import markdown
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = Path(__file__).resolve().parent
@@ -64,6 +62,17 @@ FIGURE_ANCHORS: dict[str, str] = {
     "course/diagrams/sequence-scan.png": "fig-5-3a",
     "course/diagrams/state-finding.png": "fig-5-3b",
     "course/diagrams/architecture.png": "fig-5-4",
+    "course/evidence/jira-board.png": "fig-6-1",
+    "course/evidence/jira-backlog.png": "fig-6-2",
+    "course/evidence/jira-timeline.png": "fig-6-3",
+    "course/evidence/jira-sprint-2-burndown.png": "fig-6-4",
+    "course/evidence/jira-sprint-3-burndown.png": "fig-6-5",
+    "course/evidence/jira-sprint-report.png": "fig-6-6",
+    "course/evidence/github-repo-home.png": "fig-6-7",
+    "course/evidence/github-tree.png": "fig-6-8",
+    "course/evidence/github-commits.png": "fig-6-9",
+    "course/evidence/github-reviewed-pr.png": "fig-6-10",
+    "course/evidence/github-ci-checks.png": "fig-6-11",
 }
 
 LIST_OF_FIGURES: list[tuple[str, str, str]] = [
@@ -76,6 +85,17 @@ LIST_OF_FIGURES: list[tuple[str, str, str]] = [
     ("Figure 5.3a", "writeskew scan: Transaction Sequence & Alternative Flows", "fig-5-3a"),
     ("Figure 5.3b", "writeskew Finding Lifecycle & State Transitions", "fig-5-3b"),
     ("Figure 5.4", "writeskew Architecture and Deployment Model (v0.1)", "fig-5-4"),
+    ("Figure 6.1", "The Jira board for Sprint 5 (To Do, In Progress, In Review, Done)", "fig-6-1"),
+    ("Figure 6.2", "The Jira backlog: five sprints and stretch tasks", "fig-6-2"),
+    ("Figure 6.3", "The Jira Timeline view (Gantt chart by lane epic)", "fig-6-3"),
+    ("Figure 6.4", "Sprint 2 burndown chart", "fig-6-4"),
+    ("Figure 6.5", "Sprint 3 burndown chart", "fig-6-5"),
+    ("Figure 6.6", "Sprint 3 report: completed and not-completed issues", "fig-6-6"),
+    ("Figure 6.7", "The GitHub repository home page", "fig-6-7"),
+    ("Figure 6.8", "The GitHub repository folder tree", "fig-6-8"),
+    ("Figure 6.9", "The commit history of main in late November", "fig-6-9"),
+    ("Figure 6.10", "A reviewed pull request on GitHub", "fig-6-10"),
+    ("Figure 6.11", "The eight CI checks on a pull request, all passing", "fig-6-11"),
 ]
 
 TOC_ITEMS: list[tuple[str, str, int]] = [
@@ -239,6 +259,8 @@ def _shift_headings(md_text: str, delta: int) -> str:
 
 
 def _render_md(md_text: str, source_file: Path) -> str:
+    import markdown
+
     prepared = _convert_inline_math(_rewrite_links(md_text, source_file))
     return markdown.markdown(
         prepared,
@@ -393,10 +415,6 @@ def _cover_and_toc_html() -> str:
   <ul class="lof-list">
     {fig_rows}
   </ul>
-  <p class="toc-note">
-    Repository and Jira evidence artifacts (Figures 6.1–6.11) are indexed in
-    <a href="#sec-6">Section 6.2</a>.
-  </p>
 </section>
 """
 

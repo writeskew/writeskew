@@ -25,7 +25,7 @@ On the frozen detection commit [`ef3eb79`](https://github.com/writeskew/writeske
 
 In the recorded 24 November 2026 autonomous agent session ([`docs/agents.md`](../../docs/agents.md)), Claude Code connected over `writeskew mcp` reproduced all `3` planted bugs in `racebench/apps/bookshop/planted`, patched each handler, and reached `fix_verified` (`0 of 50 bursts`) in **104.27s** with **0** human interventions.
 
-In accordance with the project's no-tuning rule (`S5-B-01`), no fixes were tuned against the held-out suite after measurement; improvements for the two missed held-out targets are deferred to `v0.2` and will be evaluated on a fresh held-out batch. Release readiness and pre-demo checklist status are tracked in [`scrum/release.md`](../../scrum/release.md) and [`scrum/reports/sprint-5.md`](../../scrum/reports/sprint-5.md).
+In accordance with the project's no-tuning rule (`S5-B-01`), no fixes were tuned against the held-out suite after measurement; improvements for the two missed held-out targets are deferred to `v0.2` and will be evaluated on a fresh held-out batch. `writeskew 0.1.0` is published on [PyPI](https://pypi.org/project/writeskew/) and [GitHub Releases (`v0.1.0`)](https://github.com/writeskew/writeskew/releases/tag/v0.1.0) via OIDC Trusted Publishing with Sigstore build provenance attestations, and all `102` Sprint 0–5 planned task issues are closed. Release records and Sprint 5 outcomes are tracked in [`scrum/release.md`](../../scrum/release.md) and [`scrum/reports/sprint-5.md`](../../scrum/reports/sprint-5.md).
 
 ---
 
